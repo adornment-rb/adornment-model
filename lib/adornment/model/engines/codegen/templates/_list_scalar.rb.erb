@@ -1,0 +1,33 @@
+<%# Scalar items: the caller's Array is reused when it is frozen and no item changed; otherwise a
+    copy holds the coerced items and frozen string copies (with item validators: their results,
+    copied when not the item itself). In a dump validator, the caller's Array is reused whenever
+    no item changed, and its Strings are kept as given. -%>
+<%= l.out %> = nil
+<%= l.index %> = 0
+<%= l.size %> = <%= l.list %>.size
+while <%= l.index %> < <%= l.size %>
+  <%= l.item %> = <%= l.list %>[<%= l.index %>]
+  <%- if l.validators -%>
+  <%= l.validators.errors_before %> = errors ? errors.size : 0
+  <%- end -%>
+<%= indent(render__checks(l.checks), 1) -%>
+  <%- if l.freeze_copy && !l.validators -%>
+  elsif !<%= l.item %>.frozen?
+    (<%= l.out %> ||= <%= l.list %>.dup)[<%= l.index %>] = <%= l.item %>.dup.freeze
+  <%- end -%>
+  <%- if l.coerced && !l.validators -%>
+  elsif !<%= l.item %>.equal?(<%= l.list %>[<%= l.index %>])
+    (<%= l.out %> ||= <%= l.list %>.dup)[<%= l.index %>] = <%= l.item %>
+  <%- end -%>
+  end
+  <%- if l.validators -%>
+<%= indent(render__custom_validators(l.validators), 1) -%>
+  (<%= l.out %> ||= <%= l.list %>.dup)[<%= l.index %>] = <%= l.item %> unless <%= l.item %>.equal?(<%= l.list %>[<%= l.index %>])
+  <%- end -%>
+  <%= l.index %> += 1
+end
+<%- if l.dump -%>
+<%= l.list %> = <%= l.out %> if <%= l.out %>
+<%- else -%>
+<%= l.list %> = <%= l.out %> ? <%= l.out %>.freeze : (<%= l.list %>.frozen? ? <%= l.list %> : <%= l.list %>.dup.freeze)
+<%- end -%>

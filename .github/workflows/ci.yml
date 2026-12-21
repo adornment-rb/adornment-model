@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  specs:
+    # Ruby 3.3 / 3.4 / 4.0 x json (the oldest supported: 2.13.x, or the json that ships with that
+    # Ruby when it is newer; or the newest 3.x) x YJIT. validate_json's text checks depend on it.
+    name: Ruby ${{ matrix.ruby }} / json ${{ matrix.json }}${{ matrix.yjit && ' / YJIT' || '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ["3.3", "3.4", "4.0"]
+        json: [oldest, latest]
+        yjit: [false, true]
+    env:
+      RUBYOPT: ${{ matrix.yjit && '--yjit' || '' }}
+      JSON_GEM: ${{ matrix.json }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+      - name: Versions
+        # Fails when the job does not run the json it names, or YJIT is not what it says.
+        run: |
+          bundle exec ruby -rjson -e '
+            default = Gem::Specification.default_stubs("json*.gemspec").first.version
+            version = Gem::Version.new(JSON::VERSION)
+            oldest = default >= Gem::Version.new("2.13") ? version == default : version.segments.first(2) == [2, 13]
+            ok = ENV["JSON_GEM"] == "oldest" ? oldest : version >= Gem::Version.new("3.0")
+            yjit = defined?(RubyVM::YJIT) && RubyVM::YJIT.enabled?
+            puts "Ruby #{RUBY_VERSION}, json #{JSON::VERSION} (default #{default}), YJIT #{yjit ? "on" : "off"}"
+            abort "json #{JSON::VERSION} is not the #{ENV["JSON_GEM"]} json" unless ok
+            abort "YJIT: expected #{ENV["RUBYOPT"].to_s.include?("--yjit")}" unless !!yjit == ENV["RUBYOPT"].to_s.include?("--yjit")'
+      - name: Specs
+        run: bundle exec rspec
+
+  installed-gem:
+    name: Installed gem
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.0"
+      # Builds and installs the gem (adornment-core from rubygems.org), then uses it with no
+      # Bundler, -I or RUBYLIB: only the packaged files can load (a file or template missing from
+      # spec.files fails here).
+      - run: |
+          gem build adornment-model.gemspec --strict --output "$RUNNER_TEMP/adornment-model.gem"
+          gem install --no-document --install-dir "$RUNNER_TEMP/gems" "$RUNNER_TEMP/adornment-model.gem"
+          cd "$RUNNER_TEMP"
+          env -u BUNDLE_GEMFILE -u RUBYOPT -u RUBYLIB GEM_HOME="$RUNNER_TEMP/gems" GEM_PATH="$RUNNER_TEMP/gems:$(gem env gempath)" ruby -e '
+            require "adornment/model"
+            home = File.realpath(ENV.fetch("GEM_HOME"))
+            files = $LOADED_FEATURES.grep(%r{adornment/model})
+            abort "loaded from outside the installed gem: #{files}" unless files.all? { |f| File.realpath(f).start_with?(home) }
+            class Address
+              include Adornment::Model[]
+              Field String, min_length: 1
+              attr_reader :city
+            end
+            class User
+              include Adornment::Model[]
+              Field Integer, ge: 0
+              attr_reader :age
+              Field Address
+              attr_reader :address
+            end
+            user = User.validate_json(%q({"age": 3, "address": {"city": "Kyiv"}}))
+            abort "validate_json failed: #{user.inspect}" unless user.is_a?(User) && user.address.city == "Kyiv"
+            failure = User.validate({"age" => -1, "address" => {"city" => ""}})
+            locs = failure.errors.map { |e| e.to_h[:loc] }
+            abort "unexpected errors: #{locs}" unless locs == [[:age], [:address, :city]]
+            abort "to_json failed" unless user.to_json == %q({"age":3,"address":{"city":"Kyiv"}})
+            puts "adornment-model #{Adornment::Model::VERSION}: #{files.size} files, all from the installed gem"
+          '

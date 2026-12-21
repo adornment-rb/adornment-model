@@ -1,0 +1,11 @@
+# frozen_string_literal: true
+
+# The benchmark bundle: competitors live here, never in the gem's own Gemfile.
+source "https://rubygems.org"
+
+gemspec path: ".."
+
+gem "benchmark-ips", "~> 2.14"
+gem "dry-schema", "~> 1.13"
+gem "dry-struct", "~> 1.6"
+gem "stackprof", "~> 0.2" # profile.rb

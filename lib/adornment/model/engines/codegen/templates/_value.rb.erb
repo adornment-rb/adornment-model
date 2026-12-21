@@ -1,0 +1,34 @@
+<%# A map value: a nested class through its method (nil skipped when it may be nil), or the
+    checks (nil allowed first when it may be nil), then a list's or a map's loop, or a String's
+    frozen copy. -%>
+<%- if v.nested -%>
+  <%- if v.nullable -%>
+unless (<%= v.var %> ? false : <%= v.var %>.nil?)
+<%= indent(render__nested_call(v.nested), 1) -%>
+end
+  <%- else -%>
+<%= render__nested_call(v.nested) -%>
+  <%- end -%>
+<%- else -%>
+<%= render__checks(v.checks) -%>
+  <%- if v.list -%>
+else
+    <%- if v.list.copy -%>
+  <%= v.var %> = ::Array.new(<%= v.var %>) unless <%= v.var %>.instance_of?(::Array)
+    <%- end -%>
+    <%- if v.list.dto -%>
+<%= indent(render__list_dto(v.list.dto), 1) -%>
+    <%- elsif v.list.list -%>
+<%= indent(render__list_list(v.list.list), 1) -%>
+    <%- else -%>
+<%= indent(render__list_scalar(v.list.scalar), 1) -%>
+    <%- end -%>
+  <%- elsif v.map -%>
+else
+<%= indent(render__map(v.map), 1) -%>
+  <%- elsif v.freeze -%>
+elsif !<%= v.var %>.frozen?
+  <%= v.var %> = <%= v.var %>.dup.freeze
+  <%- end -%>
+end
+<%- end -%>

@@ -1,0 +1,35 @@
+def self.<%= v.name %>(<%= v.params %>)
+  <%- if v.depth_failure -%>
+  return <%= v.depth_failure %> if depth > <%= v.max_depth %> # depth_exceeded
+  <%- end -%>
+  <%- if v.trusted -%>
+  return MODEL_FAILURE.new(<%= v.root %>, input, self, <%= v.keys %>) unless ::Hash === input
+  <%- else -%>
+  <%- # Why: the fast path reads `input[key]`, right only for an exact Hash with no default, no
+      # default proc and no identity comparison; anything else is read through a plain copy. -%>
+  unless ::Hash === input && input.instance_of?(::Hash) && ((dflt = input.default) ? false : dflt.nil?) && (input.default_proc ? false : true) && !input.compare_by_identity?
+    return MODEL_FAILURE.new(<%= v.root %>, input, self, <%= v.keys %>) unless ::Hash === input
+    given = input
+    input = MODEL_INPUT.plain(input)
+  end
+  <%- end -%>
+  errors = nil
+  <%- if v.forbid_keys -%>
+  seen = 0
+  <%- end -%>
+  <%- v.fields.each do |f| -%>
+<%= indent(render_field(f), 1) -%>
+  <%- end -%>
+  <%- if v.forbid_keys -%>
+  errors = MODEL_EXTRA.forbid(input, <%= v.forbid_keys %>, errors) if seen != input.size
+  <%- end -%>
+  <%- # Why `given || input`: a Failure keeps the input as given, not its plain copy. -%>
+  return MODEL_FAILURE.new(errors, <%= v.trusted ? "input" : "given || input" %>, self, <%= v.keys %>) if errors
+  <%- v.freeze_vars.each do |var| -%>
+  <%= var %> = <%= var %>.dup.freeze unless <%= var %>.frozen?
+  <%- end -%>
+  <%- v.conversions.each do |line| -%>
+  <%= line %>
+  <%- end -%>
+  <%= v.result %>
+end

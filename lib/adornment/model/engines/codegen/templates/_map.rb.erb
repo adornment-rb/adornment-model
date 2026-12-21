@@ -1,0 +1,40 @@
+<%# A Hash's entries, in input order, read with Hash's own methods (MODEL_MAP), into a new frozen
+    Hash; the caller's Hash is kept when it is a frozen plain Hash and nothing changed. Per entry:
+    the key's checks and validators, the duplicate check (keys that are the same once converted),
+    then the value's code and, when the entry recorded no error, the value's validators. Every
+    key goes into the new Hash; only a key with no error of its own is checked for a duplicate. In
+    a dump validator, the result is always the new Hash, not frozen. -%>
+<%= m.keys %> = MODEL_MAP.keys(<%= m.map %>)
+<%= m.values %> = MODEL_MAP.values(<%= m.map %>)
+<%= m.out %> = {}
+<%= m.changed %> = !MODEL_MAP.reusable?(<%= m.map %>)
+<%= m.index %> = 0
+<%= m.size %> = <%= m.keys %>.size
+while <%= m.index %> < <%= m.size %>
+  <%= m.key %> = <%= m.given %> = <%= m.keys %>[<%= m.index %>]
+  <%- if m.read_key -%>
+  <%= m.key %> = MODEL_CASING.read_key(<%= m.key %>) # into snake_case
+  <%- end -%>
+  <%= m.var %> = <%= m.values %>[<%= m.index %>]
+  <%= m.errors_before %> = errors ? errors.size : 0
+<%= indent(render__checks(m.key_checks), 1) -%>
+  end
+  <%- if m.key_validators -%>
+<%= indent(render__custom_validators(m.key_validators), 1) -%>
+  <%- end -%>
+  if (errors ? errors.size : 0) == <%= m.errors_before %> && <%= m.out %>.key?(<%= m.key %>)
+    (errors ||= []) << <%= m.duplicate %> # duplicate_key
+  end
+<%= indent(render__value(m.value), 1) -%>
+  <%- if m.value_validators -%>
+<%= indent(render__custom_validators(m.value_validators), 1) -%>
+  <%- end -%>
+  <%= m.changed %> = true unless <%= m.key %>.equal?(<%= m.given %>) && <%= m.var %>.equal?(<%= m.values %>[<%= m.index %>])
+  <%= m.out %>[<%= m.key %>] = <%= m.var %>
+  <%= m.index %> += 1
+end
+<%- if m.dump -%>
+<%= m.map %> = <%= m.out %>
+<%- else -%>
+<%= m.map %> = <%= m.changed %> ? <%= m.out %>.freeze : <%= m.map %>
+<%- end -%>

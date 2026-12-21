@@ -1,0 +1,3242 @@
+[
+  {
+    "impl": "codegen",
+    "case": "flat lax valid (typed)",
+    "ips": 1983094.6365790088,
+    "error": 0.6740979352886975,
+    "allocs": 3.0001,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 2194844.504148422,
+    "error": 1.4357736933271605,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "flat lax valid (text)",
+    "ips": 1039763.435805726,
+    "error": 2.4877774221744327,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "flat lax invalid",
+    "ips": 988064.7149993374,
+    "error": 2.109882043507037,
+    "allocs": 2.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "flat strict valid",
+    "ips": 1978648.5539193414,
+    "error": 0.4279688772028989,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "flat strict invalid",
+    "ips": 1911647.692647646,
+    "error": 0.5307986423976654,
+    "allocs": 2.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "defaults lax valid (all given)",
+    "ips": 2083833.9988565964,
+    "error": 3.289705419799015,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 3090882.857623563,
+    "error": 0.47636874893798475,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "defaults lax invalid",
+    "ips": 1079461.707032051,
+    "error": 0.5173875056073826,
+    "allocs": 2.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "nested lax valid",
+    "ips": 1062197.2251550665,
+    "error": 2.126252965564177,
+    "allocs": 6.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 1180410.3174500663,
+    "error": 2.1305303442558103,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 840717.0104700401,
+    "error": 0.7931325186666508,
+    "allocs": 8.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "array 1000 lax valid",
+    "ips": 2462.744875755987,
+    "error": 2.2738855555555557,
+    "allocs": 2002.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 2658.9079077398346,
+    "error": 1.3539393333333334,
+    "allocs": 1002.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "array 1000 lax every item invalid",
+    "ips": 2185.4303337730325,
+    "error": 3.0657577578475337,
+    "allocs": 3003.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax valid (typed)",
+    "ips": 68480.27380478538,
+    "error": 0.7681044055101943,
+    "allocs": 51.0001,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 69261.86421429619,
+    "error": 0.6612585514345212,
+    "allocs": 51.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax valid (text)",
+    "ips": 68541.31066178944,
+    "error": 0.6346537523136463,
+    "allocs": 51.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax invalid",
+    "ips": 46427.216440006414,
+    "error": 0.8787948778433025,
+    "allocs": 183.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "flat strict valid",
+    "ips": 72353.92231071694,
+    "error": 0.9025080868397909,
+    "allocs": 51.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "flat strict invalid",
+    "ips": 54940.93040439331,
+    "error": 0.9683126879799966,
+    "allocs": 160.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "defaults lax valid (all given)",
+    "ips": 54194.34817578753,
+    "error": 6.897398208158596,
+    "allocs": 83.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 96580.31147372155,
+    "error": 2.9426287373004354,
+    "allocs": 47.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "defaults lax invalid",
+    "ips": 46971.71822390369,
+    "error": 5.390477708161582,
+    "allocs": 168.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "nested lax valid",
+    "ips": 49669.55205279178,
+    "error": 3.370274002513194,
+    "allocs": 91.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 48042.32594249883,
+    "error": 6.0717293402724,
+    "allocs": 91.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 36931.12614009566,
+    "error": 4.513807658278147,
+    "allocs": 226.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "array 1000 lax valid",
+    "ips": 112.3420005843755,
+    "error": 8.011251315789474,
+    "allocs": 59011.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 113.98958105621463,
+    "error": 6.1409121212121205,
+    "allocs": 59011.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "array 1000 lax every item invalid",
+    "ips": 90.46806453388604,
+    "error": 9.948261904761905,
+    "allocs": 117024.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax valid (typed)",
+    "ips": 2396346.316904876,
+    "error": 0.6229066264211649,
+    "allocs": 3.0001,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 2791177.913982829,
+    "error": 3.032590634081691,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax valid (text)",
+    "ips": 1358209.6046483607,
+    "error": 4.225194683029608,
+    "allocs": 4.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax invalid",
+    "ips": 1299963.0988403512,
+    "error": 1.5236586344388614,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "flat strict valid",
+    "ips": 2413220.5532406443,
+    "error": 0.7019665060142042,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "flat strict invalid",
+    "ips": 2200163.4207446193,
+    "error": 2.5754450540234295,
+    "allocs": 2.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "defaults lax valid (all given)",
+    "ips": 2376595.78650443,
+    "error": 1.0023160074282829,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 3572161.5566396597,
+    "error": 3.721836145761178,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "defaults lax invalid",
+    "ips": 1316446.5247034784,
+    "error": 1.9456164393589153,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "nested lax valid",
+    "ips": 1600399.6082580462,
+    "error": 2.321295244531826,
+    "allocs": 6.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 1902059.5934535973,
+    "error": 0.46570570293838165,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 542652.527988099,
+    "error": 0.5038214804114871,
+    "allocs": 13.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "array 1000 lax valid",
+    "ips": 2989.8853648542404,
+    "error": 3.1439332459016396,
+    "allocs": 2003.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 3282.821972564428,
+    "error": 1.8886190149253732,
+    "allocs": 1003.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "array 1000 lax every item invalid",
+    "ips": 1327.2931598914224,
+    "error": 5.34923272005772,
+    "allocs": 5003.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax valid (typed)",
+    "ips": 1653291.8322651887,
+    "error": 0.2963784072704496,
+    "allocs": 3.0001,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 1851175.0692901483,
+    "error": 0.8216942985210368,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax valid (text)",
+    "ips": 998950.1462500626,
+    "error": 0.3910105038437252,
+    "allocs": 4.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax invalid",
+    "ips": 1012348.3748768412,
+    "error": 0.45537683611739255,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "flat strict valid",
+    "ips": 1692244.509125189,
+    "error": 0.2965883460064874,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "flat strict invalid",
+    "ips": 2022880.6014442577,
+    "error": 0.8211557314920315,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "defaults lax valid (all given)",
+    "ips": 1637663.9683949833,
+    "error": 0.33498935714978423,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 2906712.254831619,
+    "error": 0.471770123692356,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "defaults lax invalid",
+    "ips": 1103891.4729910695,
+    "error": 0.4564760325891896,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "nested lax valid",
+    "ips": 1012643.1750638054,
+    "error": 0.35392526096610255,
+    "allocs": 6.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 1113604.0013880413,
+    "error": 0.26418726911298557,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 433734.1120873365,
+    "error": 7.248219386920081,
+    "allocs": 13.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "array 1000 lax valid",
+    "ips": 2283.6207303118385,
+    "error": 1.5764439130434782,
+    "allocs": 2002.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 2445.302509268044,
+    "error": 1.1041578658536586,
+    "allocs": 1002.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "array 1000 lax every item invalid",
+    "ips": 1131.219483266452,
+    "error": 5.127210135430318,
+    "allocs": 5002.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "flat lax valid (typed)",
+    "ips": 5206057.52853682,
+    "error": 2.4611522115855506,
+    "allocs": 3.0001,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 6492421.938300052,
+    "error": 2.17060753813082,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "flat lax valid (text)",
+    "ips": 1418794.500368279,
+    "error": 1.4601832749296992,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "flat lax invalid",
+    "ips": 2153290.519784019,
+    "error": 1.4661746619850748,
+    "allocs": 2.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "flat strict valid",
+    "ips": 5374329.97328598,
+    "error": 2.4526220134452843,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "flat strict invalid",
+    "ips": 4323069.279009494,
+    "error": 2.098162072960867,
+    "allocs": 2.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "defaults lax valid (all given)",
+    "ips": 6475604.658344082,
+    "error": 2.7874462621403735,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 8391437.01292802,
+    "error": 1.7608783784273572,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "defaults lax invalid",
+    "ips": 2273882.9070335757,
+    "error": 1.6401460200364357,
+    "allocs": 2.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "nested lax valid",
+    "ips": 3621299.817296303,
+    "error": 1.9036810945819387,
+    "allocs": 6.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 4503906.915418336,
+    "error": 1.814846566215231,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 2731808.8466474614,
+    "error": 1.8473474109263917,
+    "allocs": 8.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "array 1000 lax valid",
+    "ips": 7136.015516014801,
+    "error": 2.186093901420217,
+    "allocs": 2002.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 8138.982540289411,
+    "error": 3.0593504626334522,
+    "allocs": 1002.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "array 1000 lax every item invalid",
+    "ips": 6887.725728292711,
+    "error": 1.4228208826237867,
+    "allocs": 3003.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax valid (typed)",
+    "ips": 163085.35497992006,
+    "error": 0.4004038253958492,
+    "allocs": 51.00075642965204,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 163414.87073651253,
+    "error": 0.5415663801043906,
+    "allocs": 51.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax valid (text)",
+    "ips": 161494.8826819069,
+    "error": 0.5684390642941706,
+    "allocs": 51.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax invalid",
+    "ips": 83555.5232176861,
+    "error": 0.672606643292543,
+    "allocs": 183.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "flat strict valid",
+    "ips": 164169.7008412592,
+    "error": 0.5616139855742994,
+    "allocs": 51.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "flat strict invalid",
+    "ips": 95859.99415155406,
+    "error": 0.6582516571014942,
+    "allocs": 160.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "defaults lax valid (all given)",
+    "ips": 100831.82200427563,
+    "error": 0.8013343247588425,
+    "allocs": 83.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 194297.0940936434,
+    "error": 0.5285719813725198,
+    "allocs": 47.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "defaults lax invalid",
+    "ips": 81948.03444167084,
+    "error": 0.6455310412314195,
+    "allocs": 168.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "nested lax valid",
+    "ips": 94005.36609283068,
+    "error": 0.6361338983664747,
+    "allocs": 91.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 94265.59148407754,
+    "error": 0.42221132200419753,
+    "allocs": 91.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 56909.12698507562,
+    "error": 0.5341849648822127,
+    "allocs": 226.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "array 1000 lax valid",
+    "ips": 171.686673728076,
+    "error": 6.407020277777777,
+    "allocs": 59041.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 172.29381455633865,
+    "error": 9.866866111111111,
+    "allocs": 59041.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "dry",
+    "case": "array 1000 lax every item invalid",
+    "ips": 125.84332506029993,
+    "error": 12.71422222222222,
+    "allocs": 117054.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax valid (typed)",
+    "ips": 5450771.318826566,
+    "error": 3.1725051352406988,
+    "allocs": 3.0001,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 6989525.786634039,
+    "error": 2.664587064778381,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax valid (text)",
+    "ips": 1740707.4868341207,
+    "error": 1.0811695900859555,
+    "allocs": 4.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax invalid",
+    "ips": 1973348.366381529,
+    "error": 1.0988936555466458,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "flat strict valid",
+    "ips": 5535077.366192761,
+    "error": 3.1214559177668963,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "flat strict invalid",
+    "ips": 4545938.613678463,
+    "error": 2.8394576119353183,
+    "allocs": 2.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "defaults lax valid (all given)",
+    "ips": 6551560.8916725,
+    "error": 2.0509158385567323,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 9167655.586552648,
+    "error": 2.379616009135371,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "defaults lax invalid",
+    "ips": 2134978.3370589428,
+    "error": 0.9688154507690891,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "nested lax valid",
+    "ips": 4314696.880186388,
+    "error": 1.872947329651325,
+    "allocs": 6.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 5740956.4279967975,
+    "error": 2.1828592773996562,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 646689.8373793741,
+    "error": 0.6137408956485002,
+    "allocs": 13.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "array 1000 lax valid",
+    "ips": 6759.604031025144,
+    "error": 4.615654978723405,
+    "allocs": 2003.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 7730.470109821295,
+    "error": 2.7812021383647796,
+    "allocs": 1003.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "plain",
+    "case": "array 1000 lax every item invalid",
+    "ips": 1715.3842753792692,
+    "error": 6.762333178922988,
+    "allocs": 5003.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax valid (typed)",
+    "ips": 4840651.844154515,
+    "error": 2.2775445032910913,
+    "allocs": 3.0001,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 5808496.522081627,
+    "error": 6.864185912555445,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax valid (text)",
+    "ips": 1526183.7402377932,
+    "error": 1.156938023546816,
+    "allocs": 4.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax invalid",
+    "ips": 1921127.4947725807,
+    "error": 0.7280099857014245,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "flat strict valid",
+    "ips": 4857652.303120356,
+    "error": 2.6594122415269794,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "flat strict invalid",
+    "ips": 5260708.291501575,
+    "error": 2.0595705748412447,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "defaults lax valid (all given)",
+    "ips": 5755729.946836579,
+    "error": 2.258740441278929,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 8573123.834408753,
+    "error": 1.7941301557159621,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "defaults lax invalid",
+    "ips": 2100187.2051301184,
+    "error": 0.5447609609302028,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "nested lax valid",
+    "ips": 3444924.0575067066,
+    "error": 1.6106595986954346,
+    "allocs": 6.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 4279182.013375487,
+    "error": 1.5426312737730143,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 621641.2986818138,
+    "error": 0.4727806865843904,
+    "allocs": 13.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "array 1000 lax valid",
+    "ips": 7066.952573284373,
+    "error": 2.1650067467326033,
+    "allocs": 2002.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 8125.154528222307,
+    "error": 3.175324224343676,
+    "allocs": 1002.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "robust",
+    "case": "array 1000 lax every item invalid",
+    "ips": 1690.6877208520873,
+    "error": 6.151342954545455,
+    "allocs": 5002.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "codegen",
+    "case": "flat lax valid (typed)",
+    "ips": 1995097.8724562346,
+    "error": 0.3178290191946009,
+    "allocs": 3.0001,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 2216330.0163856847,
+    "error": 0.22690664128626123,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "flat lax valid (text)",
+    "ips": 1045066.3155298479,
+    "error": 0.3585418402946299,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "flat lax invalid",
+    "ips": 988848.7018094048,
+    "error": 0.8349103340979356,
+    "allocs": 2.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "flat strict valid",
+    "ips": 2007708.3794754525,
+    "error": 0.35876724297389767,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "flat strict invalid",
+    "ips": 1909913.4824734328,
+    "error": 0.6180384665756291,
+    "allocs": 2.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "defaults lax valid (all given)",
+    "ips": 2103135.666423462,
+    "error": 0.4499471979424196,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 3060142.5079997475,
+    "error": 0.24567483312775903,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "defaults lax invalid",
+    "ips": 1088351.3802404872,
+    "error": 0.2962278597273989,
+    "allocs": 2.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "nested lax valid",
+    "ips": 1068565.8272263112,
+    "error": 1.1565033884789113,
+    "allocs": 6.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 1185965.5259832523,
+    "error": 4.844154298023945,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 841197.4171022745,
+    "error": 0.20827453394177364,
+    "allocs": 8.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "array 1000 lax valid",
+    "ips": 2499.942403287768,
+    "error": 2.0000460784313723,
+    "allocs": 2002.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 2680.5001497926555,
+    "error": 1.1565005882352941,
+    "allocs": 1002.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "array 1000 lax every item invalid",
+    "ips": 2208.869535602209,
+    "error": 2.4446894273127753,
+    "allocs": 3003.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax valid (typed)",
+    "ips": 69541.51580488996,
+    "error": 1.1216321516321515,
+    "allocs": 51.0001,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 69381.34210637961,
+    "error": 0.5159888654951256,
+    "allocs": 51.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax valid (text)",
+    "ips": 69099.8184555681,
+    "error": 0.5426931768874746,
+    "allocs": 51.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax invalid",
+    "ips": 46712.970568849174,
+    "error": 0.9012486144067797,
+    "allocs": 183.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "flat strict valid",
+    "ips": 73222.45883577423,
+    "error": 0.6172969430236707,
+    "allocs": 51.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "flat strict invalid",
+    "ips": 55500.411651838505,
+    "error": 0.6162116456818585,
+    "allocs": 160.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "defaults lax valid (all given)",
+    "ips": 55375.22588393875,
+    "error": 1.1575573548782907,
+    "allocs": 83.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 99714.86178551403,
+    "error": 0.6909702201483607,
+    "allocs": 47.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "defaults lax invalid",
+    "ips": 49275.8412562839,
+    "error": 0.4221135442786069,
+    "allocs": 168.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "nested lax valid",
+    "ips": 50927.31933619088,
+    "error": 0.8718306908498066,
+    "allocs": 91.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 51179.8191498685,
+    "error": 0.3497472303992304,
+    "allocs": 91.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 37486.9766642053,
+    "error": 0.43215008094981106,
+    "allocs": 226.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "array 1000 lax valid",
+    "ips": 114.77981405670123,
+    "error": 6.098633333333334,
+    "allocs": 59011.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 115.20964074273735,
+    "error": 5.2078975,
+    "allocs": 59011.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "array 1000 lax every item invalid",
+    "ips": 90.56078689178129,
+    "error": 9.938076190476192,
+    "allocs": 117024.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax valid (typed)",
+    "ips": 2371199.765452862,
+    "error": 1.135416778976365,
+    "allocs": 3.0001,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 2768884.2181724915,
+    "error": 1.6509538282597935,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax valid (text)",
+    "ips": 1364296.7356671945,
+    "error": 1.4040933690742847,
+    "allocs": 4.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax invalid",
+    "ips": 1267367.8073505748,
+    "error": 1.2669565935690814,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "flat strict valid",
+    "ips": 2404345.6960093267,
+    "error": 0.7308849151420792,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "flat strict invalid",
+    "ips": 2113067.048672985,
+    "error": 1.227552150618685,
+    "allocs": 2.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "defaults lax valid (all given)",
+    "ips": 2393819.0427352064,
+    "error": 1.0997489588820213,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 3588237.8945873035,
+    "error": 0.3637997363466724,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "defaults lax invalid",
+    "ips": 1296122.8301927282,
+    "error": 1.095420871329673,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "nested lax valid",
+    "ips": 1612790.025655771,
+    "error": 0.944698302793939,
+    "allocs": 6.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 1878289.4005391023,
+    "error": 0.7914115894884719,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 526770.9560158708,
+    "error": 1.7630053240293295,
+    "allocs": 13.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "array 1000 lax valid",
+    "ips": 2980.89765536482,
+    "error": 3.0192247572815534,
+    "allocs": 2003.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 3267.9674032592793,
+    "error": 1.9584038670694863,
+    "allocs": 1003.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "array 1000 lax every item invalid",
+    "ips": 1292.7020116206077,
+    "error": 5.879158484848484,
+    "allocs": 5003.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax valid (typed)",
+    "ips": 1669863.551814431,
+    "error": 0.9278003572906124,
+    "allocs": 3.0001,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 1847594.6400483623,
+    "error": 0.35965681302399,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax valid (text)",
+    "ips": 994823.7131557175,
+    "error": 0.2535122521355939,
+    "allocs": 4.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax invalid",
+    "ips": 1001733.0088805481,
+    "error": 0.21642493366798138,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "flat strict valid",
+    "ips": 1677838.8155891658,
+    "error": 0.31933937576229937,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "flat strict invalid",
+    "ips": 2029834.805375689,
+    "error": 0.380671371854315,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "defaults lax valid (all given)",
+    "ips": 1642737.6838946722,
+    "error": 0.43512729208556405,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 2888412.7327793664,
+    "error": 0.28067318454863144,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "defaults lax invalid",
+    "ips": 1102662.3572023406,
+    "error": 0.37436663843984874,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "nested lax valid",
+    "ips": 1027045.5939726019,
+    "error": 0.3812878437901624,
+    "allocs": 6.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 1122054.8522594944,
+    "error": 0.539011082018056,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 458554.62831581733,
+    "error": 0.3469597517406892,
+    "allocs": 13.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "array 1000 lax valid",
+    "ips": 2293.5328280342555,
+    "error": 1.787635193133047,
+    "allocs": 2002.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 2450.933158210206,
+    "error": 1.0200196572580646,
+    "allocs": 1002.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "array 1000 lax every item invalid",
+    "ips": 1129.270098812367,
+    "error": 5.490271996505024,
+    "allocs": 5002.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "flat lax valid (typed)",
+    "ips": 5289331.120888524,
+    "error": 2.491865171372731,
+    "allocs": 3.0001,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 6679265.575785511,
+    "error": 2.5843410183566435,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "flat lax valid (text)",
+    "ips": 1426199.7169568574,
+    "error": 1.0721499813944049,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "flat lax invalid",
+    "ips": 2141874.4316244526,
+    "error": 1.5178294077372023,
+    "allocs": 2.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "flat strict valid",
+    "ips": 5452018.398040057,
+    "error": 2.5152703088694244,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "flat strict invalid",
+    "ips": 4371234.11751837,
+    "error": 1.692656993673116,
+    "allocs": 2.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "defaults lax valid (all given)",
+    "ips": 6553015.947998486,
+    "error": 1.808480262224861,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 8413477.691378584,
+    "error": 1.4918682214920491,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "defaults lax invalid",
+    "ips": 2251636.302484977,
+    "error": 1.5521600873741987,
+    "allocs": 2.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "nested lax valid",
+    "ips": 3585790.3359866245,
+    "error": 2.136265448407013,
+    "allocs": 6.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 4507504.051347018,
+    "error": 2.3213955840756344,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 2699631.439626336,
+    "error": 2.0244615319624772,
+    "allocs": 8.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "array 1000 lax valid",
+    "ips": 7225.799061696106,
+    "error": 2.0758949801849407,
+    "allocs": 2002.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 8284.339408515567,
+    "error": 2.5952582263710617,
+    "allocs": 1002.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "array 1000 lax every item invalid",
+    "ips": 6992.427266441093,
+    "error": 0.5005414953399123,
+    "allocs": 3003.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax valid (typed)",
+    "ips": 161753.8254749811,
+    "error": 0.3276584021698927,
+    "allocs": 51.000835421888056,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 162799.2647614637,
+    "error": 1.2242070029739864,
+    "allocs": 51.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax valid (text)",
+    "ips": 162725.7765255292,
+    "error": 0.47626136224239457,
+    "allocs": 51.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax invalid",
+    "ips": 84476.48491559092,
+    "error": 0.6262097677579481,
+    "allocs": 183.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "flat strict valid",
+    "ips": 164016.37664278824,
+    "error": 0.4999500761962816,
+    "allocs": 51.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "flat strict invalid",
+    "ips": 95935.07809793748,
+    "error": 0.8276430433396086,
+    "allocs": 160.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "defaults lax valid (all given)",
+    "ips": 101414.68369123622,
+    "error": 0.7661612418627941,
+    "allocs": 83.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 195180.88594376275,
+    "error": 1.1327953499693884,
+    "allocs": 47.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "defaults lax invalid",
+    "ips": 82628.29719044402,
+    "error": 0.8435366862196554,
+    "allocs": 168.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "nested lax valid",
+    "ips": 94319.15791925692,
+    "error": 0.7177757042525276,
+    "allocs": 91.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 94400.01824873623,
+    "error": 0.6896185107556536,
+    "allocs": 91.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 56938.87130357336,
+    "error": 0.5813251868574134,
+    "allocs": 226.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "array 1000 lax valid",
+    "ips": 170.8219181503283,
+    "error": 7.610264619883041,
+    "allocs": 59041.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 171.51686177503754,
+    "error": 8.745495833333333,
+    "allocs": 59041.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "dry",
+    "case": "array 1000 lax every item invalid",
+    "ips": 123.59090429797179,
+    "error": 12.136815476190476,
+    "allocs": 117054.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax valid (typed)",
+    "ips": 5525483.142011973,
+    "error": 3.3349300914327307,
+    "allocs": 3.0001,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 7081639.910856207,
+    "error": 2.4769686429706086,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax valid (text)",
+    "ips": 1783340.3290309792,
+    "error": 0.9606130541167395,
+    "allocs": 4.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax invalid",
+    "ips": 1981832.8039782154,
+    "error": 0.6142294130748381,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "flat strict valid",
+    "ips": 5549938.311398267,
+    "error": 2.4364054591794653,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "flat strict invalid",
+    "ips": 4495291.435465832,
+    "error": 2.3418058987112396,
+    "allocs": 2.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "defaults lax valid (all given)",
+    "ips": 6564254.15689787,
+    "error": 2.091920829355792,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 9140862.162386445,
+    "error": 2.322144194159726,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "defaults lax invalid",
+    "ips": 2119290.599027536,
+    "error": 0.7674266099921808,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "nested lax valid",
+    "ips": 4327165.848530928,
+    "error": 1.6371223678438511,
+    "allocs": 6.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 5668756.564981917,
+    "error": 2.1204297383756754,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 650511.9972825629,
+    "error": 0.8791536549503234,
+    "allocs": 13.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "array 1000 lax valid",
+    "ips": 6750.5615917113655,
+    "error": 5.066245161290322,
+    "allocs": 2003.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 7740.842791534156,
+    "error": 2.67412742481203,
+    "allocs": 1003.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "plain",
+    "case": "array 1000 lax every item invalid",
+    "ips": 1699.8293970327388,
+    "error": 6.235919921436588,
+    "allocs": 5003.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax valid (typed)",
+    "ips": 4817347.8785135355,
+    "error": 2.6642460382081246,
+    "allocs": 3.0001,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 5914812.425117406,
+    "error": 2.6648013270999265,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax valid (text)",
+    "ips": 1527264.393906325,
+    "error": 0.9142490361008457,
+    "allocs": 4.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax invalid",
+    "ips": 1941201.2937190884,
+    "error": 0.9537908335372925,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "flat strict valid",
+    "ips": 4936643.162798335,
+    "error": 2.698372063912566,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "flat strict invalid",
+    "ips": 5290507.677724016,
+    "error": 2.594401300614843,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "defaults lax valid (all given)",
+    "ips": 5747816.204285785,
+    "error": 3.529931939172215,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 8530401.90129692,
+    "error": 2.0968531385702414,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "defaults lax invalid",
+    "ips": 2105242.079444627,
+    "error": 0.8255582657071403,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "nested lax valid",
+    "ips": 3461391.558824457,
+    "error": 2.4555442097647564,
+    "allocs": 6.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 4275845.178924152,
+    "error": 1.9967982101139246,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 618099.3534434055,
+    "error": 0.6160821846497319,
+    "allocs": 13.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "array 1000 lax valid",
+    "ips": 6950.740554760504,
+    "error": 2.0573347382684353,
+    "allocs": 2002.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 7771.807407485878,
+    "error": 2.6248720446096656,
+    "allocs": 1002.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "robust",
+    "case": "array 1000 lax every item invalid",
+    "ips": 1657.0592316594878,
+    "error": 6.155483041958043,
+    "allocs": 5002.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "codegen",
+    "case": "flat lax valid (typed)",
+    "ips": 1957545.6427918773,
+    "error": 0.34415544918746327,
+    "allocs": 3.0001,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 2174737.9634002955,
+    "error": 0.3159920926406846,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "flat lax valid (text)",
+    "ips": 1044723.1320059074,
+    "error": 0.3380800033802667,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "flat lax invalid",
+    "ips": 990417.2836105276,
+    "error": 0.40154791983253774,
+    "allocs": 2.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "flat strict valid",
+    "ips": 1969011.6770100396,
+    "error": 0.37521362043005957,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "flat strict invalid",
+    "ips": 1908622.1348313536,
+    "error": 0.6204475880212068,
+    "allocs": 2.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "defaults lax valid (all given)",
+    "ips": 2129388.947297653,
+    "error": 0.4474992702527635,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 3049255.457423285,
+    "error": 0.1985402694045128,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "defaults lax invalid",
+    "ips": 1089096.2329796017,
+    "error": 0.5633111027494395,
+    "allocs": 2.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "nested lax valid",
+    "ips": 1066205.513784461,
+    "error": 0.26430176580100423,
+    "allocs": 6.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 1193018.1071241603,
+    "error": 0.2849914833393349,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 833794.2007425025,
+    "error": 0.8006771927719036,
+    "allocs": 8.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "array 1000 lax valid",
+    "ips": 2464.306516873194,
+    "error": 2.150706482213439,
+    "allocs": 2002.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 2646.1295418641394,
+    "error": 1.3982686567164178,
+    "allocs": 1002.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "array 1000 lax every item invalid",
+    "ips": 2194.64680205156,
+    "error": 2.232705506607929,
+    "allocs": 3003.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax valid (typed)",
+    "ips": 69925.41958361461,
+    "error": 0.5191245217569785,
+    "allocs": 51.0001,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 69870.60627720355,
+    "error": 0.593955057944589,
+    "allocs": 51.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax valid (text)",
+    "ips": 70594.456440312,
+    "error": 0.594947565543071,
+    "allocs": 51.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax invalid",
+    "ips": 47303.95052975698,
+    "error": 0.5623208992506245,
+    "allocs": 183.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "flat strict valid",
+    "ips": 74377.69822732384,
+    "error": 0.6305653592110024,
+    "allocs": 51.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "flat strict invalid",
+    "ips": 55827.4979371298,
+    "error": 0.6072276432337433,
+    "allocs": 160.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "defaults lax valid (all given)",
+    "ips": 55746.86639748829,
+    "error": 0.6565391449814125,
+    "allocs": 83.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 100451.59414671964,
+    "error": 0.4071612834761133,
+    "allocs": 47.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "defaults lax invalid",
+    "ips": 49668.02304659541,
+    "error": 0.589916775477707,
+    "allocs": 168.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "nested lax valid",
+    "ips": 51508.96002226275,
+    "error": 0.5008837295268426,
+    "allocs": 91.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 51474.292134809155,
+    "error": 0.4701375967759041,
+    "allocs": 91.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 37990.40059812685,
+    "error": 0.526448778773502,
+    "allocs": 226.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "array 1000 lax valid",
+    "ips": 114.59572513297569,
+    "error": 6.108430303030303,
+    "allocs": 59011.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 114.80052042902595,
+    "error": 6.968609523809523,
+    "allocs": 59011.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "array 1000 lax every item invalid",
+    "ips": 90.07729489781232,
+    "error": 6.660946031746032,
+    "allocs": 117024.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax valid (typed)",
+    "ips": 2397727.047146402,
+    "error": 0.1684512006822011,
+    "allocs": 3.0001,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 2834689.6469528694,
+    "error": 0.33855558086636506,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax valid (text)",
+    "ips": 1403024.913251395,
+    "error": 0.3825306271691511,
+    "allocs": 4.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax invalid",
+    "ips": 1283973.2176802335,
+    "error": 0.2752393859417809,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "flat strict valid",
+    "ips": 2426479.865274799,
+    "error": 0.20910950354930594,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "flat strict invalid",
+    "ips": 2173531.201673179,
+    "error": 0.3935531265166634,
+    "allocs": 2.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "defaults lax valid (all given)",
+    "ips": 2395747.531657386,
+    "error": 0.25077767672137163,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 3621881.2871744386,
+    "error": 0.2940460814580826,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "defaults lax invalid",
+    "ips": 1295309.0515428153,
+    "error": 0.2808596138247359,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "nested lax valid",
+    "ips": 1630310.4449486597,
+    "error": 0.3315932874471795,
+    "allocs": 6.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 1889792.9837301248,
+    "error": 0.2602930607928676,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 543695.1530885919,
+    "error": 0.8817441120757694,
+    "allocs": 13.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "array 1000 lax valid",
+    "ips": 3056.850606648553,
+    "error": 2.3880787579617833,
+    "allocs": 2003.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 3301.511259343128,
+    "error": 1.3024338438438439,
+    "allocs": 1003.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "array 1000 lax every item invalid",
+    "ips": 1328.9660713182127,
+    "error": 5.568238467261905,
+    "allocs": 5003.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax valid (typed)",
+    "ips": 1659510.6680630834,
+    "error": 0.3059938147867916,
+    "allocs": 3.0001,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 1846799.6367908902,
+    "error": 0.24122811761763582,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax valid (text)",
+    "ips": 1002221.7103024706,
+    "error": 0.4604769536081185,
+    "allocs": 4.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax invalid",
+    "ips": 1027164.2378644102,
+    "error": 0.47324466923678776,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "flat strict valid",
+    "ips": 1681938.8225240214,
+    "error": 0.5051907885239771,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "flat strict invalid",
+    "ips": 2064011.0306735733,
+    "error": 0.4486410131722055,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "defaults lax valid (all given)",
+    "ips": 1659932.8966479737,
+    "error": 0.40067884752635846,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 2871495.1100993394,
+    "error": 0.2761975798637396,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "defaults lax invalid",
+    "ips": 1102796.2745549073,
+    "error": 1.079709849836563,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "nested lax valid",
+    "ips": 1034858.1510596136,
+    "error": 0.407785356445137,
+    "allocs": 6.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 1127928.5740819587,
+    "error": 0.28539041158878364,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 458568.59775767475,
+    "error": 0.3257964037017395,
+    "allocs": 13.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "array 1000 lax valid",
+    "ips": 2293.0209510528407,
+    "error": 0.654158872517617,
+    "allocs": 2002.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 2447.6554569639497,
+    "error": 1.0213855846774194,
+    "allocs": 1002.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "array 1000 lax every item invalid",
+    "ips": 1135.8518101839195,
+    "error": 5.106299913419914,
+    "allocs": 5002.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "flat lax valid (typed)",
+    "ips": 5294355.621816903,
+    "error": 2.1951113280168544,
+    "allocs": 3.0001,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 6650607.117989776,
+    "error": 2.873948146523092,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "flat lax valid (text)",
+    "ips": 1422760.912556831,
+    "error": 1.9002489990685676,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "flat lax invalid",
+    "ips": 2155175.05447609,
+    "error": 1.69986191719845,
+    "allocs": 2.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "flat strict valid",
+    "ips": 5381768.05368476,
+    "error": 2.5637113793028186,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "flat strict invalid",
+    "ips": 4358560.579993427,
+    "error": 2.57211063016059,
+    "allocs": 2.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "defaults lax valid (all given)",
+    "ips": 6412822.372031041,
+    "error": 2.4368989336360736,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 8350559.531288739,
+    "error": 1.9458097315656595,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "defaults lax invalid",
+    "ips": 2274015.26566707,
+    "error": 1.6691180825853345,
+    "allocs": 2.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "nested lax valid",
+    "ips": 3590438.1082833307,
+    "error": 2.1597921384885392,
+    "allocs": 6.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 4488440.639897522,
+    "error": 2.1392061899295216,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 2686439.524195916,
+    "error": 1.792335154628574,
+    "allocs": 8.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "array 1000 lax valid",
+    "ips": 7183.852776217697,
+    "error": 2.714420883534136,
+    "allocs": 2002.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 8264.955244306311,
+    "error": 2.940124813953488,
+    "allocs": 1002.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "codegen",
+    "case": "array 1000 lax every item invalid",
+    "ips": 6914.722598875231,
+    "error": 0.40493309166957125,
+    "allocs": 3003.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax valid (typed)",
+    "ips": 163104.10123643384,
+    "error": 0.6112660518295369,
+    "allocs": 51.0007745933385,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 164271.90968097653,
+    "error": 0.44560266050451175,
+    "allocs": 51.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax valid (text)",
+    "ips": 162705.86480428977,
+    "error": 0.5777296357022386,
+    "allocs": 51.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax invalid",
+    "ips": 83605.51444065863,
+    "error": 0.6745966504402229,
+    "allocs": 183.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "flat strict valid",
+    "ips": 163895.91355825047,
+    "error": 0.4277104808661728,
+    "allocs": 51.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "flat strict invalid",
+    "ips": 94875.4889861601,
+    "error": 0.6302997817352307,
+    "allocs": 160.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "defaults lax valid (all given)",
+    "ips": 101594.42012529458,
+    "error": 0.9065458505143759,
+    "allocs": 83.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 196183.9616594844,
+    "error": 0.5367411235316408,
+    "allocs": 47.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "defaults lax invalid",
+    "ips": 82297.03141256727,
+    "error": 0.5625962347036699,
+    "allocs": 168.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "nested lax valid",
+    "ips": 93774.11054103875,
+    "error": 1.3809781746031746,
+    "allocs": 91.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 94405.9380385492,
+    "error": 0.7457158041399181,
+    "allocs": 91.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 56783.59082117529,
+    "error": 0.7783938874030715,
+    "allocs": 226.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "array 1000 lax valid",
+    "ips": 171.44391974138637,
+    "error": 9.332497777777778,
+    "allocs": 59041.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 172.40966451952778,
+    "error": 9.280222222222223,
+    "allocs": 59041.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "array 1000 lax every item invalid",
+    "ips": 122.67283498393721,
+    "error": 13.0428224,
+    "allocs": 117054.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax valid (typed)",
+    "ips": 5445662.419640115,
+    "error": 2.0705102760933065,
+    "allocs": 3.0001,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 6863354.503237589,
+    "error": 2.5793509561030428,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax valid (text)",
+    "ips": 1745689.66143097,
+    "error": 0.9728533298455099,
+    "allocs": 4.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax invalid",
+    "ips": 1993131.1931864712,
+    "error": 0.8716937479777099,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "flat strict valid",
+    "ips": 5596353.1774027245,
+    "error": 2.7661227784027,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "flat strict invalid",
+    "ips": 4536737.901499137,
+    "error": 2.392644282230432,
+    "allocs": 2.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "defaults lax valid (all given)",
+    "ips": 6690493.525949601,
+    "error": 2.8802807932266674,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 9339653.384254426,
+    "error": 2.905835889558177,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "defaults lax invalid",
+    "ips": 2138364.295074385,
+    "error": 0.8708993150931834,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "nested lax valid",
+    "ips": 4340759.400717084,
+    "error": 1.906601872159237,
+    "allocs": 6.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 5760710.923195684,
+    "error": 2.2357483601789996,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 647267.0593377479,
+    "error": 0.5541762010367164,
+    "allocs": 13.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "array 1000 lax valid",
+    "ips": 6865.055383227982,
+    "error": 0.6554936193222782,
+    "allocs": 2003.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 7793.496428382199,
+    "error": 3.3617773794808405,
+    "allocs": 1003.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "plain",
+    "case": "array 1000 lax every item invalid",
+    "ips": 1690.892250694659,
+    "error": 6.328020011685655,
+    "allocs": 5003.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax valid (typed)",
+    "ips": 4782949.399045568,
+    "error": 2.7187408678408462,
+    "allocs": 3.0001,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 5890006.748892302,
+    "error": 2.078045157130227,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax valid (text)",
+    "ips": 1522355.8400409564,
+    "error": 1.2985137561181606,
+    "allocs": 4.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "flat lax invalid",
+    "ips": 1925770.6929391935,
+    "error": 1.3101248291141505,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "flat strict valid",
+    "ips": 4900349.830629831,
+    "error": 2.4546002664577142,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "flat strict invalid",
+    "ips": 5452001.208532237,
+    "error": 2.621220989026033,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "defaults lax valid (all given)",
+    "ips": 5745944.30998665,
+    "error": 2.2831234157976863,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 8521530.950601649,
+    "error": 2.1848890895227533,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "defaults lax invalid",
+    "ips": 2118878.782906303,
+    "error": 0.6578007251968571,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "nested lax valid",
+    "ips": 3410253.3608893617,
+    "error": 1.689991736712778,
+    "allocs": 6.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 4259498.111486604,
+    "error": 1.884189120393566,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 604803.2881569933,
+    "error": 0.44163119683745305,
+    "allocs": 13.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "array 1000 lax valid",
+    "ips": 6944.269283935597,
+    "error": 2.073652303966954,
+    "allocs": 2002.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 8037.379171399789,
+    "error": 2.6127920000000002,
+    "allocs": 1002.0,
+    "jit": "YJIT",
+    "round": 3
+  },
+  {
+    "impl": "robust",
+    "case": "array 1000 lax every item invalid",
+    "ips": 1686.6350757239784,
+    "error": 7.82623354037267,
+    "allocs": 5002.0,
+    "jit": "YJIT",
+    "round": 3
+  }
+]

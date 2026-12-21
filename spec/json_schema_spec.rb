@@ -1,0 +1,136 @@
+# frozen_string_literal: true
+
+# JSON Schema from the IR: what `validate` accepts (`:input`) and what `to_h` gives (`:output`).
+RSpec.describe "JSON Schema" do
+  let(:address) do
+    dto("Address", extra: :forbid) do
+      Field(String, pattern: /\A\d{5}\z/)
+      attr_reader :zip
+    end
+  end
+
+  let(:user) do
+    address
+    dto("User") do
+      Field(Integer, gt: 0, le: 100)
+      attr_reader :id
+
+      Field(String, min_length: 1, max_length: 50, in: %w[ada bob])
+      attr_reader :name
+
+      Field(Optional[String], default: nil)
+      attr_reader :nick
+
+      Field(Optional[Address])
+      attr_reader :home
+
+      Field(List[Optional[Integer], ge: 0], max_items: 3, default: [1])
+      attr_reader :scores
+
+      Field(Map[Key[String, min_length: 1], Float], max_entries: 2, default: -> { {} })
+      attr_reader :weights
+
+      Field(Any, default: nil)
+      attr_reader :meta
+
+      Field(Model::Boolean, default: true)
+      attr_reader :active
+
+      Field(Symbol)
+      attr_reader :role
+    end
+  end
+
+  it "maps every type and constraint, with titles and literal defaults in input mode" do
+    schema = user.json_schema
+    expect(schema.slice("$schema", "type", "title", "required")).to eq(
+      "$schema" => "https://json-schema.org/draft/2020-12/schema", "type" => "object", "title" => "User",
+      "required" => %w[id name home role]
+    )
+    expect(schema["properties"]).to eq(
+      "id" => { "type" => "integer", "exclusiveMinimum" => 0, "maximum" => 100, "title" => "Id" },
+      "name" => { "type" => "string", "minLength" => 1, "maxLength" => 50, "enum" => %w[ada bob], "title" => "Name" },
+      "nick" => { "type" => %w[string null], "title" => "Nick", "default" => nil },
+      "home" => { "anyOf" => [{ "$ref" => "#/$defs/Address" }, { "type" => "null" }], "title" => "Home" },
+      "scores" => { "type" => "array", "items" => { "type" => %w[integer null], "minimum" => 0 }, "maxItems" => 3, "title" => "Scores",
+                    "default" => [1] },
+      "weights" => { "type" => "object", "additionalProperties" => { "type" => "number" }, "propertyNames" => { "type" => "string", "minLength" => 1 },
+                     "maxProperties" => 2, "title" => "Weights" },
+      "meta" => { "title" => "Meta", "default" => nil },
+      "active" => { "type" => "boolean", "title" => "Active", "default" => true },
+      "role" => { "type" => "string", "title" => "Role" }
+    )
+    expect(schema.key?("additionalProperties")).to be(false) # extra: :ignore
+    expect(schema["$defs"]).to eq(
+      "Address" => { "type" => "object", "title" => "Address", "properties" => { "zip" => { "type" => "string", "pattern" => "^\\d{5}$", "title" => "Zip" } },
+                     "required" => ["zip"], "additionalProperties" => false }
+    )
+  end
+
+  it "requires every field and documents no default in output mode" do
+    schema = user.json_schema(mode: :output)
+    expect(schema["required"]).to eq(%w[id name nick home scores weights meta active role])
+    expect(schema["properties"].values.none? { |property| property.key?("default") }).to be(true)
+    expect(schema.dig("$defs", "Address").key?("additionalProperties")).to be(false)
+  end
+
+  it "ends recursion with references, to the class itself as #" do
+    tree = dto("Tree") do
+      Field(String)
+      attr_reader :name
+    end
+    tree.class_eval do
+      Field(List[tree], default: [])
+      attr_reader :children
+    end
+    schema = tree.json_schema
+    expect(schema.dig("properties", "children", "items")).to eq("$ref" => "#")
+    expect(schema.key?("$defs")).to be(false)
+  end
+
+  it "places definitions with a custom prefix and namer, once per class and mode" do
+    generator = Model::JSONSchema::Generator.new(prefix: "#/components/schemas/", namer: ->(klass, mode) { "#{klass.name}_#{mode}" })
+    expect(generator.ref(user, :input)).to eq("$ref" => "#/components/schemas/User_input")
+    expect(generator.ref(user, :input)).to eq("$ref" => "#/components/schemas/User_input")
+    generator.ref(user, :output)
+    expect(generator.definitions.keys).to eq(%w[User_input User_output Address_input Address_output])
+    expect { generator.ref(user, :both) }.to raise_error(ArgumentError, /mode: must be :input or :output/)
+  end
+
+  it "names anonymous classes Model1, Model2, ..." do
+    anonymous = Class.new { include Adornment::Model[] }
+    anonymous.Field(Integer)
+    anonymous.attr_reader(:n)
+    generator = Model::JSONSchema::Generator.new
+    expect(generator.ref(anonymous, :input)).to eq("$ref" => "#/$defs/Model1")
+    expect(generator.short_name(anonymous)).to eq("Model1")
+  end
+
+  it "documents a default only when JSON can hold it, as JSON reads it back" do
+    point = dto("Point") do
+      Field(Integer)
+      attr_reader :x
+    end
+    holder = dto("Holder") do
+      Field(Map[Symbol, Symbol], default: { a: :b })
+      attr_reader :tags
+
+      Field(Float, default: 1.5)
+      attr_reader :ratio
+    end
+    expect(holder.json_schema.dig("properties", "tags", "default")).to eq("a" => "b")
+    expect(holder.json_schema.dig("properties", "ratio", "default")).to eq(1.5)
+    expect(Model::JSONSchema.json_value?(point.new(x: 1))).to be(true)
+    expect(Model::JSONSchema.json_value?(Float::NAN)).to be(false)
+    cyclic = []
+    cyclic << cyclic
+    expect(Model::JSONSchema.json_value?(cyclic)).to be(false)
+  end
+
+  it "translates Ruby's absolute anchors to ECMA-262, outside character classes only" do
+    expect(Model::JSONSchema.pattern(/\A[a-z]+\z/)).to eq("^[a-z]+$")
+    expect(Model::JSONSchema.pattern(/\Aa\Z/)).to eq("^a$")
+    expect(Model::JSONSchema.pattern(/[\A]\d\\A/)).to eq("[\\A]\\d\\\\A")
+    expect(Model::JSONSchema.title(:item_id)).to eq("Item Id")
+  end
+end

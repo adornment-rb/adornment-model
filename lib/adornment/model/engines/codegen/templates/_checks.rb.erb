@@ -1,0 +1,9 @@
+<%# An if/elsif chain, left open: each check's test and the error it records. -%>
+<%- c.each_with_index do |check, k| -%>
+<%= k.zero? ? "if" : "elsif" %> <%= check.test %>
+  <%- if check.record -%>
+  (errors ||= []) << <%= check.record %> # <%= check.code %>
+  <%- else -%>
+  # nil is allowed
+  <%- end -%>
+<%- end -%>
