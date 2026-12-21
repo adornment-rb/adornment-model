@@ -3,13 +3,13 @@
 module Adornment
   module Model
     # Every error type (`code`) with its message and its `ctx`: the one table all engines report
-    # from. The types and the wording are Pydantic v2's where Pydantic has the error
-    # (`int_parsing`, "Input should be a valid integer, unable to parse string as an integer");
-    # the rest are this gem's own (`symbol_type`, `duplicate_key`, `depth_exceeded`,
-    # `pattern_timeout`, `validator_error`, `custom`). A message is formatted from the error's
-    # `ctx` (`%<gt>s`), so both always agree; a Time or Date in `ctx` reads as ISO 8601.
-    # `datetime_parsing` and `date_parsing` name the field's formats (`ctx: {format:}`) where
-    # Pydantic names the parser's complaint: a field here may declare formats of its own.
+    # from: the common types (`int_parsing`, "Input should be a valid integer, unable to parse
+    # string as an integer") and those of Ruby values and this gem's checks (`symbol_type`,
+    # `duplicate_key`, `depth_exceeded`, `pattern_timeout`, `validator_error`, `custom`). A message
+    # is formatted from the error's `ctx` (`%<gt>s`), so both always agree; a Time or Date in
+    # `ctx` reads as ISO 8601.
+    # `datetime_parsing` and `date_parsing` name the field's formats (`ctx: {format:}`), not the
+    # parser's complaint: a field may declare formats of its own.
     module Messages
       TEXT = {
         missing: "Field required",
@@ -52,7 +52,7 @@ module Adornment
       }.freeze
 
       # The `model_type` message of a class's own input (`User.validate(nil)`): `validate` takes a
-      # Hash, never an instance, so Pydantic's "or instance of User" is left out. Nested, the
+      # Hash, never an instance, so "or instance of User" is left out. Nested, the
       # message is {TEXT}'s: an instance of the class passes there.
       ROOT_MODEL_TYPE = "Input should be a valid dictionary"
 
@@ -79,7 +79,7 @@ module Adornment
       TYPES = { integer: "an integer", float: "a float", string: "a string", symbol: "a symbol",
                 boolean: "true or false", time: "a Time", date: "a Date", any: "any value", dto: "an object", list: "an array", map: "an object", any_of: "a value of one of its types" }.freeze
 
-      # Who the `ctx` keys of the size errors name: Pydantic's `field_type`.
+      # Who the `ctx` keys of the size errors name (`field_type`).
       FIELD_TYPES = { min_items: "List", max_items: "List", min_entries: "Dictionary", max_entries: "Dictionary" }.freeze
 
       MODULE_NAME = ::Module.instance_method(:name)
@@ -122,7 +122,7 @@ module Adornment
         # The type error of a value that failed a kind's type check (and its coercion, when
         # `coerced`). Only `Module#===` and the exact class's own methods run on the value:
         # a String with broken text is `string_unicode` for a Symbol, a parsing error otherwise;
-        # an Integer other than 1 and 0 is `bool_parsing` (Pydantic's).
+        # an Integer other than 1 and 0 is `bool_parsing`.
         # @param kind [Symbol]
         # @param coerced [Boolean] whether a coercer was tried
         # @param value [Object] the value as given
@@ -162,7 +162,7 @@ module Adornment
         # @return [Hash] frozen
         def model(klass) = { class_name: MODULE_NAME.bind_call(klass) || "an anonymous model" }.freeze
 
-        # `in:` as Pydantic's `expected`: `'admin' or 'user'`, `1, 2 or 3`. Strings are quoted
+        # `in:` as its `expected`: `'admin' or 'user'`, `1, 2 or 3`. Strings are quoted
         # with single quotes unless they hold one or need an escape (then `inspect`'s).
         # @param values [Enumerable]
         # @return [String] frozen

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# The error record, Pydantic v2's: `type` (the code), `loc` (the path), `msg`, `input` and `ctx`.
-# Types and messages follow Pydantic's table (Messages); `ctx` holds the failed check's values
+# The error record: `type` (the code), `loc` (the path), `msg`, `input` and `ctx`.
+# Types and messages follow the Messages table; `ctx` holds the failed check's values
 # from the IR; `input` is the value the check failed on, as the input gave it, read on demand.
 # In Adornment::Model lexically, so class bodies written as blocks resolve List and Boolean.
 module Adornment::Model
@@ -82,7 +82,7 @@ module Adornment::Model
         ])
       end
 
-      it "writes in: as Pydantic's expected" do
+      it "writes in: as the expected values" do
         three = dto("EIn") { Field(Integer, in: [1, 2, 3]); attr_reader :n; Field(Symbol, in: %i[a]); attr_reader :s; Field(String, in: ["it's", "a\"b", "c"]); attr_reader :t }
         expect(three.validate("n" => 4, "s" => :b, "t" => "x").errors.map(&:ctx)).to eq([{ expected: "1, 2 or 3" }, { expected: ":a" }, { expected: %("it's", "a\\"b" or 'c') }])
       end
@@ -97,7 +97,7 @@ module Adornment::Model
         ])
       end
 
-      it "keeps Pydantic's key order and leaves out ctx when the check has none" do
+      it "keeps the key order and leaves out ctx when the check has none" do
         result = dto("EOrder") { Field(Integer, gt: 0); attr_reader :a; Field(Integer); attr_reader :b }.validate("a" => 0)
         expect(result.errors.map { |e| e.to_h.keys }).to eq([%i[type loc msg input ctx], %i[type loc msg input]])
         expect(result.errors.map(&:ctx)).to eq([{ gt: 0 }, nil])

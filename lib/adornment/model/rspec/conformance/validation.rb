@@ -99,7 +99,7 @@ module Adornment::Model
       expect(codes(user.validate(valid.merge("score" => Float::NAN)))).to eq([:score] => :finite_number)
     end
 
-    it "coerces Boolean as Pydantic's lax mode: 1 and 0, and boolean text in any case" do
+    it "coerces Boolean in lax mode: 1 and 0, and boolean text in any case" do
       flag = dto("Flag") { Field(Boolean); attr_reader :b }
       { 1 => true, 0 => false, "true" => true, "FALSE" => false, "1" => true, "0" => false, "Yes" => true, "no" => false,
         "On" => true, "OFF" => false, "t" => true, "F" => false, "y" => true, "N" => false }.each do |given, value|

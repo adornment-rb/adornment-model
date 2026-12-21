@@ -38,7 +38,7 @@ module Adornment
       SCALARS = KINDS.filter_map { |kind, k| [k.type, kind] if k.type }.to_h.freeze
 
       # How a constraint's declared value is checked (`check`, `expected` for the message),
-      # stored (`store`: the value engines use) and shown in messages (`show`; `in:` as Pydantic's
+      # stored (`store`: the value engines use) and shown in messages (`show`; `in:` as its
       # `expected`, `'a' or 'b'`, which is also its error's `ctx`).
       Value = Data.define(:check, :expected, :store, :show)
 

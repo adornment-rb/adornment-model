@@ -90,7 +90,7 @@ attr_reader :name
 
 Field list of a class = parent's list, then `own_annotated_methods` with a `Field`, in
 declaration order. A redefined parent field keeps the parent's position and takes the child's
-type/constraints (Pydantic behaves the same).
+type/constraints.
 
 ## 2. Compilation
 
@@ -313,7 +313,7 @@ array is frozen; a caller's array is never frozen in place (`dup.freeze` if it w
 ### Issues and failures
 
 - `Failure#errors`: `Hash{Array<Symbol|Integer> => Issue}`, frozen; one error per path (the
-  first failing check of a field, like Pydantic). `[]` is the root path ("must be a Hash").
+  first failing check of a field). `[]` is the root path ("must be a Hash").
 - `Issue`: frozen `code` (`:missing`, `:type`, `:gt`, `:min_length`, `:pattern`, `:in`,
   `:extra`, `:custom`) + `message`. Built-in errors are precompiled constants, so a failing flat
   DTO allocates only the errors Hash and the Failure.
@@ -468,7 +468,7 @@ Where the phase-1 code differs from, or adds to, the sections above:
   `allocate.__model_init`. Invalid input never copies, so it allocates exactly the errors Hash and
   the `Failure`.
 - **Record name:** the per-check record is `Issue` (code, message), not `Error`.
-- **Defaults:** `mode: :lax, extra: :ignore, keys: :string` (Pydantic's defaults).
+- **Defaults:** `mode: :lax, extra: :ignore, keys: :string`.
 - **Coercion tables:** `Coerce::LAX` / `Coerce::STRICT` (empty), selected by `Coerce::TABLES[mode]`.
   Each coercer is a module whose `coerce(value)` returns the value or `INVALID`. Lax String also
   takes String subclasses and Symbols. Lax Boolean compares
@@ -491,7 +491,7 @@ Where the phase-1 code differs from, or adds to, the sections above:
 - **Missing key:** the default (a literal constant, or `::Adornment.immutable_copy(factory.call)`),
   else `nil` with `optional: true`, else `:missing`.
 - **Explicit `nil`:** kept with `optional: true`; otherwise a `:type` issue, even when the field has
-  a default (Pydantic does the same).
+  a default.
 - **Literal defaults** are checked at the `Field(...)` line: the type's exact check, and every
   constraint, using the same condition templates the generator emits (`Emitters.holds?`,
   evaluated once). `nil` needs `optional: true`. Factories must take no arguments; their results
@@ -837,8 +837,7 @@ The rules (decided 2026-10-22):
 - **IR:** `IR.lineage` lists the DTO classes from the root down. `IR.declared` merges their own
   `Field`s by name: a Ruby Hash keeps a key's position when it is reassigned. The backend is
   unchanged: it reads the flattened `fields`.
-- **Nesting:** `Field(User)` takes an `Admin` instance as it is (`User === admin`), as Pydantic
-  does. A parent may nest its own subclass; that makes the subclass recursive (it inherits the
+- **Nesting:** `Field(User)` takes an `Admin` instance as it is (`User === admin`). A parent may nest its own subclass; that makes the subclass recursive (it inherits the
   field).
 
 **Evidence:**
@@ -891,8 +890,7 @@ validators, `__model_json_str` and `__model_json_sym`. Nested classes are called
 
 `to_h` is the dump. It returns a new Hash of the fields; a nested DTO and each DTO list item go
 through the **declared** class's generated `__model_dump`, never the value's own class or
-`to_h`. A field declared `User` that holds an `Admin` therefore dumps `User`'s fields only, as
-in Pydantic v2's default (`serialize_as_any=False`).
+`to_h`. A field declared `User` that holds an `Admin` therefore dumps `User`'s fields only.
 - **Reading fields:** `__model_dump(dto)` reads each field with its reader. Readers are always
   `attr_reader`s: `Attach` rejects a `def` after a `Field`, and `IR.check_reader!` rejects a
   subclass's redefinition. A value that is not an instance of the declared class is kept as it
@@ -923,8 +921,7 @@ in Pydantic v2's default (`serialize_as_any=False`).
   frozen first (a copy), so a validator never sees the caller's mutable object.
 - **What it returns:** `Validators.run(self, names, value)` calls each method on the class by
   name (private ones too). The first `CustomError` (`Model.error(message, code:)`) stops the
-  chain. The kept value goes through `Adornment.immutable_copy`, and is not checked again (as
-  Pydantic's after validators).
+  chain. The kept value goes through `Adornment.immutable_copy`, and is not checked again.
 - **Inheritance:** by field name; a subclass replaces a validator by redefining its method,
   since the call is by name on `self`.
 - **Raising:** anything raised becomes `validator_error`, `"validator <method> raised
@@ -1011,5 +1008,4 @@ filled from views (`Views`, plain `Data`) that the compiler builds.
    and frozen. The caller's objects are never frozen.
 4. `Validates(:field)` above `def self.x(value)`, one field per validator. No cross-field
    validation for now.
-5. Form-style text rules for now, kept in one frozen table per mode, so a later switch (for
-   example to Pydantic's rules) swaps the table and leaves the codegen alone.
+5. Form-style text rules for now, kept in one frozen table per mode, so a later switch swaps the table and leaves the codegen alone.

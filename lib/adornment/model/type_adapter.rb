@@ -2,7 +2,7 @@
 
 module Adornment
   module Model
-    # One type validated on its own, outside a class (Pydantic's `TypeAdapter`): the same checks,
+    # One type validated on its own, outside a class: the same checks,
     # coercions, error codes and messages as a field of that type, because it is one. The type and
     # its keywords are what `Field` takes.
     #

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# `to_h` dumps the fields as their classes declare them (Pydantic v2's model_dump default): a
+# `to_h` dumps the fields as their classes declare them: a
 # field declared `Account` that holds a subclass instance dumps only `Account`'s fields, in a
 # nested field and in each list item. The generated `__model_dump` of the declared class does it.
 # In Adornment::Model lexically, so class bodies written as blocks resolve List and Boolean.

@@ -74,7 +74,7 @@ module Adornment
           else value
           end
         end
-        # An `Any` value as `to_h` gives it (Pydantic's `model_dump`): a model instance dumped by its
+        # An `Any` value as `to_h` gives it: a model instance dumped by its
         # own class, also inside Arrays and Hash values, at any depth, in new Arrays and Hashes; any
         # other value, and a container with no instance inside, as stored. Read with Ruby's own
         # methods (a value kept as given may be a subclass); a cycle is kept as stored where it closes.

@@ -49,7 +49,7 @@ module Adornment
       INTEGER_TEXT = /\A[+-]?[0-9]+\z/
       # Float text (digits on either side of the point, optional exponent).
       FLOAT_TEXT = /\A[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\z/
-      # Boolean text, compared case-insensitively: Pydantic's.
+      # Boolean text, compared case-insensitively.
       TRUE_TEXT = %w[true 1 on yes t y].freeze
       FALSE_TEXT = %w[false 0 off no f n].freeze
 
@@ -96,7 +96,7 @@ module Adornment
         end
       end
 
-      # Boolean as Pydantic's lax mode: the Integers 1 and 0, and boolean text. `casecmp` folds
+      # Boolean in lax mode: the Integers 1 and 0, and boolean text. `casecmp` folds
       # ASCII only, without allocating; no non-ASCII character downcases to a letter of these
       # words, so it agrees with `downcase` here.
       module LaxBoolean
@@ -145,8 +145,8 @@ module Adornment
 
       # The coercer of a value of type `node` (an IR or {Field#node} type node), or nil for none.
       # A Time or Date field reads text in its formats ({Temporal::Parser}) in lax mode, and in
-      # strict mode only on the JSON path, where text is all JSON has for them (Pydantic's strict
-      # JSON); every other kind takes its mode's table.
+      # strict mode only on the JSON path, where text is all JSON has for
+      # them; every other kind takes its mode's table.
       # @param node [Hash]
       # @param mode [Symbol] `:lax` or `:strict`
       # @param json [Boolean] whether the value comes from JSON.parse

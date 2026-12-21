@@ -40,7 +40,7 @@ failure = User.validate("id" => 0, "name" => "", "role" => "root", "x" => 1)
 failure.errors.map(&:to_s)
 # => ["id: Input should be greater than 0", "name: String should have at least 1 character",
 #     "role: Input should be 'admin' or 'user'", "x: Extra inputs are not permitted"]
-failure.errors.first.to_h # Pydantic v2's error record (see Errors, below)
+failure.errors.first.to_h # the error record (see Errors, below)
 # => {type: :greater_than, loc: [:id], msg: "Input should be greater than 0", input: 0, ctx: {gt: 0}}
 
 User.validate!(input)                                    # raises Adornment::Model::ValidationError
@@ -53,7 +53,7 @@ User.__model_source                                        # the generated code
 ## Declaring
 
 - `include Adornment::Model[mode:, extra:, keys:, max_depth:, pattern_timeout:, frozen:]`: `mode: :lax` (default) coerces text and
-  numbers with the rules in `Coerce::LAX` (Boolean as Pydantic's lax mode: the Integers 1 and 0,
+  numbers with the rules in `Coerce::LAX` (Boolean: the Integers 1 and 0,
   and `true`/`false`, `1`/`0`, `yes`/`no`, `on`/`off`, `t`/`f`, `y`/`n` in any case); `:strict`
   takes exact types only. `extra: :ignore`
   (default) drops undeclared keys; `:forbid` reports them. `keys: :string` (default) or `:symbol`
@@ -149,12 +149,12 @@ Field List[Address, validate: :deliverable]                     # an item valida
 Field List[List[Integer, gt: 0], max_items: 3], max_items: 100  # a list of lists
 ```
 
-| adornment-model | Pydantic v2 | Java (Bean Validation) |
-|---|---|---|
-| `List[String, min_length: 1]` | `list[Annotated[str, Field(min_length=1)]]` | `List<@Size(min = 1) String>` |
-| `Field List[String], max_items: 10` | `Annotated[list[str], Field(max_length=10)]` | `@Size(max = 10) List<String>` |
-| `List[List[Integer, gt: 0], max_items: 3]` | `list[Annotated[list[Annotated[int, Field(gt=0)]], Field(max_length=3)]]` | `List<@Size(max = 3) List<@Positive Integer>>` |
-| `List[Address, validate: :deliverable]` | `list[Annotated[Address, AfterValidator(deliverable)]]` | `List<@Deliverable Address>` |
+| adornment-model | Java (Bean Validation) |
+|---|---|
+| `List[String, min_length: 1]` | `List<@Size(min = 1) String>` |
+| `Field List[String], max_items: 10` | `@Size(max = 10) List<String>` |
+| `List[List[Integer, gt: 0], max_items: 3]` | `List<@Size(max = 3) List<@Positive Integer>>` |
+| `List[Address, validate: :deliverable]` | `List<@Deliverable Address>` |
 
 A frozen list whose items need no change is kept as it is; otherwise the result is a new frozen
 Array (coerced items, frozen string copies, items an item validator transformed). A literal
@@ -168,7 +168,7 @@ an unknown keyword gets a did-you-mean, `List[]` and `List[A, B]` raise. A model
 ## Maps
 
 `Map[K, V, **value_constraints]` (`Adornment::Model::Map`): a Hash from keys of type K to values
-of type V, Pydantic's `dict[K, V]` and Java's `Map<K, V>`, without a model class. The keyword
+of type V, Java's `Map<K, V>`, without a model class. The keyword
 rule is the List one: keywords constrain the type immediately to their left, so those inside
 `Map[...]` constrain each value (and `validate:` runs on each value), and `min_entries:` /
 `max_entries:` go where the map is used (the `Field`, or an enclosing `List[...]` or
@@ -212,12 +212,12 @@ attr_reader :attributes                               # free-form values
 - **Defaults:** a literal default Hash is checked at every level (size, each key, each value);
   a factory's result is frozen by the same rule as everything else.
 
-| adornment-model | Pydantic v2 | Java |
-|---|---|---|
-| `Map[String, Integer]` | `dict[str, int]` | `Map<String, Integer>` |
-| `Map[String, Integer, gt: 0]` | `dict[str, Annotated[int, Field(gt=0)]]` | `Map<String, @Positive Integer>` |
-| `Field Map[String, Integer], max_entries: 5` | `Annotated[dict[str, int], Field(max_length=5)]` | `@Size(max = 5) Map<String, Integer>` |
-| `Map[Key[String, pattern: /…/], V]` | `dict[Annotated[str, StringConstraints(pattern=…)], V]` | `Map<@Pattern(…) String, V>` |
+| adornment-model | Java |
+|---|---|
+| `Map[String, Integer]` | `Map<String, Integer>` |
+| `Map[String, Integer, gt: 0]` | `Map<String, @Positive Integer>` |
+| `Field Map[String, Integer], max_entries: 5` | `@Size(max = 5) Map<String, Integer>` |
+| `Map[Key[String, pattern: /…/], V]` | `Map<@Pattern(…) String, V>` |
 
 Mistakes raise at the `Field` line: `Map[]`, `Map[String]`, three types, `Key[...]` outside
 Map's key position, key types other than String / Symbol / Integer, `Key[Optional[...]]`,
@@ -229,7 +229,7 @@ and a constant `Map` or `Key` in your namespace that shadows `Adornment::Model::
 
 Whether a value may be `nil` belongs to its type: `Optional[T]` (`Adornment::Model::Optional`,
 visible where `List` is). Whether a key may be left out belongs to the field: `default:`. The
-two are independent, as in Pydantic v2:
+two are independent:
 
 | Declared as | Key missing | `nil` given |
 |---|---|---|
@@ -252,15 +252,15 @@ Field Optional[List[Optional[String], min_length: 1]], max_items: 10, default: n
 attr_reader :tags # nil, [], or up to 10 items, each nil or a non-empty String
 ```
 
-| adornment-model | Pydantic v2 |
+| Declared as | Means |
 |---|---|
-| `Field Optional[String]` | `name: str \| None` (required, may be None) |
-| `Field Optional[String], default: nil` | `name: str \| None = None` |
-| `Field String, default: "x"` | `name: str = "x"` |
-| `List[Optional[String]]` | `list[str \| None]` |
+| `Field Optional[String]` | required, may be nil |
+| `Field Optional[String], default: nil` | may be left out (nil) or nil |
+| `Field String, default: "x"` | may be left out ("x"), never nil |
+| `List[Optional[String]]` | a list whose items may be nil |
 
-Pydantic v1 made `Optional[str]` without a default omittable (default None); v2, and this
-gem, make it required: a missing key is an error. Write `default: nil` to allow leaving it out.
+`Optional[T]` without a default is required: a missing key is an error. Write `default: nil` to
+allow leaving it out.
 
 Mistakes raise at the `Field` line: `Optional[]`, `Optional[A, B]`, keywords inside
 `Optional[...]`, `Optional[Optional[T]]`, `default: nil` (or a nil in a literal list default)
@@ -341,7 +341,7 @@ engine that compiles none (the native one) raises `Engine::Unsupported`.
 
 ## Any
 
-`Any` (`Adornment::Model::Any`) accepts every value, nil included, as Pydantic's `Any` does:
+`Any` (`Adornment::Model::Any`) accepts every value, nil included:
 no type check, no coercion in either mode (`"42"` stays `"42"`), no constraints. It goes
 wherever a type goes: `Field Any`, `List[Any]`. The presence rules do not change: `Field Any`
 is a required key, `Field Any, default: nil` an omittable one.
@@ -376,14 +376,14 @@ Nothing is checked inside: invalid UTF-8, NaN and Infinity pass as they are.
 first.
 
 **`to_h`** dumps the model instances found inside an Any value by their own class, through
-Arrays and Hash values at any depth, as Pydantic's `model_dump` does; everything else is
+Arrays and Hash values at any depth; everything else is
 returned as stored (a container with no instance inside is the stored object).
 
-| adornment-model | Pydantic v2 |
+| Declared as | Means |
 |---|---|
-| `Field Any` | `value: Any` (required) |
-| `Field Any, default: nil` | `value: Any = None` |
-| `List[Any]` | `list[Any]` |
+| `Field Any` | required, any value |
+| `Field Any, default: nil` | may be left out (nil) |
+| `List[Any]` | a list of any values |
 
 Mistakes raise at the `Field` line: `Optional[Any]` (Any takes nil already), a constraint on
 Any (`Field Any, min_length: 1`: "Any has no constraints"), and a constant `Any` in your
@@ -412,7 +412,7 @@ end
 ```
 
 **Text** becomes a value in lax mode, and on the `validate_json` path in strict mode too (JSON has
-no other way to hold them, as in Pydantic's strict JSON); strict `validate` takes only Time and Date
+no other way to hold them); strict `validate` takes only Time and Date
 values. `format:` (one format or a list, tried in order) says what text a field reads:
 
 | `format:` | Reads | With |
@@ -437,7 +437,7 @@ values. `format:` (one format or a list, tried in order) says what text a field 
 - Errors: `datetime_type` / `date_type` for a value that is not text, `datetime_parsing` /
   `date_parsing` for text no format reads, with `ctx: {format: "%d/%m/%Y or ISO 8601"}`.
 
-**Output.** `to_h` keeps the Time and Date values. `to_json` (Pydantic's `model_dump_json`)
+**Output.** `to_h` keeps the Time and Date values. `to_json`
 writes them as ISO 8601: `2026-10-25T10:00:00Z` for UTC, the offset otherwise, microseconds only
 when there is a fraction, `2026-10-25` for a Date, whatever format the field reads. It writes
 through `Adornment::Model::JSONOutput.generate`, which is `JSON.generate` for every other value
@@ -460,20 +460,20 @@ older json, so Bundler installs a newer one there.
 
 `validate` returns a `Failure` for invalid input; `failure.errors` lists every error in input
 order (fields as declared, nested errors at their field, then undeclared keys). Each is an
-`Adornment::Model::Error`, Pydantic v2's error record:
+`Adornment::Model::Error`:
 
 | Reader | `to_h` key | What |
 |---|---|---|
 | `code` | `type` | the error type, a Symbol: `:int_parsing`, `:greater_than`, ... |
 | `path` | `loc` | where: `[]` the input, `[:address, :zip]`, `[:tags, 3]`, `[:scores, "math", :"[key]"]` |
-| `message` | `msg` | Pydantic's wording: "Input should be greater than 0" |
+| `message` | `msg` | the message: "Input should be greater than 0" |
 | `input` | `input` | the value the check failed on, as the input gave it (before any coercion) |
 | `ctx` | `ctx` | the check's values, frozen (`{gt: 0}`, `{pattern: "\\A\\d+\\z"}`), or nil: then `to_h` has no `ctx` key |
 
 `input` is read when asked: the Failure keeps a reference to the input (never a copy), and each
 error walks its path into it, guided by the class's schema, without calling any method of the
 input (odd Hashes are read pair by pair with Hash's own `each_pair`). For `missing` it is the
-object the key is missing from (as in Pydantic); for a map key's own error, the key; for
+object the key is missing from; for a map key's own error, the key; for
 `validate_json`, the parsed document (the source for `json_type` and `json_invalid`).
 `Failure#input` is the input itself. Reading `errors` builds the list on each call; validating
 allocates nothing more for it.
@@ -510,17 +510,16 @@ Strict mode gives the `*_type` error whatever the value is; the lax ones depend 
 was. The input itself not being a Hash is `model_type` too, with the message "Input should be a
 valid dictionary".
 
-**Differences from Pydantic**, on purpose:
+**Notes on the messages:**
 - The input's own `model_type` message leaves out "or instance of User": `validate` takes a
-  Hash, never an instance. Nested, the message is Pydantic's (an instance passes there).
-- `too_short` / `too_long` leave out Pydantic's ", not N" and its `actual_length` in `ctx`:
-  errors are prebuilt, and a count would allocate one per failure.
+  Hash, never an instance. Nested, the message includes it (an instance passes there).
+- `too_short` / `too_long` do not report the actual length (no ", not N", no `actual_length` in
+  `ctx`): errors are prebuilt, and a count would allocate one per failure.
 - `json_type` says "JSON input should be a string" (Ruby has no bytes or bytearray), and
   `json_invalid`'s message is "Invalid JSON" with the parser's message in `ctx[:error]`.
 - `symbol_type`, `duplicate_key`, `depth_exceeded`, `pattern_timeout`, `validator_error` and
-  `custom` are this gem's own (Pydantic has no Symbols, no key conversion, no depth limit, no
-  regexp timeouts; a raising validator never shows its message here).
-- `code` is a Symbol; Pydantic's `type` is a string.
+  `custom` cover Symbols, key conversion, the depth limit, regexp timeouts and validators (a
+  raising validator never shows its message here).
 
 ## JSON Schema
 
@@ -552,7 +551,7 @@ of one IR type node.
 ## TypeAdapter
 
 `Adornment::Model::TypeAdapter[type, mode: :lax, casing: :declared, **constraints]` validates one value of a type,
-outside a class (Pydantic's `TypeAdapter`), with exactly a field's checks, coercions, codes and
+outside a class, with exactly a field's checks, coercions, codes and
 messages: it compiles one anonymous Model class with one field of that type.
 
 ```ruby
@@ -583,13 +582,13 @@ is valid. The caller's objects are never frozen. `Adornment::Model[frozen: false
 the other keys) leaves the instance itself unfrozen, for an exception class: Ruby sets no backtrace
 or cause on a frozen exception when it is raised. Its field values are frozen all the same.
 
-`to_h` dumps the fields as declared (Pydantic v2's `model_dump`): a new Hash, nested DTOs as
+`to_h` dumps the fields as declared: a new Hash, nested DTOs as
 Hashes, lists as new Arrays. A nested value or list item is dumped by its *declared* class:
 where `User` is declared and an `Admin` instance is held, only `User`'s fields appear. `==`,
 `hash` and `inspect` use the stored values (`==` also needs the same class).
 
 `validate_to_h(input)` is `validate(input)` then `to_h` in one call, for input that is validated
-only to be serialized (a web response; Pydantic's `dump_python` of validated input): the Hash
+only to be serialized (a web response): the Hash
 `to_h` would give, or the same Failure `validate` returns. With the default engine it builds no
 instance, and it keeps the input's own Strings, Arrays and Hashes where `validate` stores frozen
 copies (so the Hash may share them with the input: serialize it, don't keep it). A field whose

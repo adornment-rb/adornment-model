@@ -11,8 +11,8 @@ module Adornment
     def INVALID.inspect = "Adornment::Model::INVALID"
     INVALID.freeze
 
-    # One failed check, Pydantic v2's error record: where (`path`, Pydantic's `loc`), what
-    # (`code`, Pydantic's `type`: `:missing`, `:int_parsing`, `:greater_than`, ...; see
+    # One failed check: where (`path`, `loc` in {#to_h}), what
+    # (`code`, `type` in {#to_h}: `:missing`, `:int_parsing`, `:greater_than`, ...; see
     # {Messages}), a message, the check's context (`ctx`: `{ ge: 1 }`, from the IR) and the value
     # it failed on (`input`, read on demand). A record, not an exception. Generated code appends
     # precompiled, frozen errors, so reporting a failing field allocates nothing.
@@ -49,7 +49,7 @@ module Adornment
 
       # The value the check failed on, as the input gave it (before any coercion), found by
       # walking {#path} into the input when asked (see {Failure#input_at}): the field's value; for
-      # `missing`, the object the key is missing from (as Pydantic); for a map key's own error,
+      # `missing`, the object the key is missing from; for a map key's own error,
       # the key; for the input itself, the input. nil for an error read outside a {Failure}.
       # @return [Object]
       def input = @failure&.input_at(self)
@@ -58,7 +58,7 @@ module Adornment
       # @return [Error] this error, its {#input} read from `failure`
       def bound(failure) = Error.new(@path, @code, @message, @ctx, failure)
 
-      # @return [Hash{Symbol => Object}] Pydantic's order: `{ type:, loc:, msg:, input:, ctx: }`
+      # @return [Hash{Symbol => Object}] in this order: `{ type:, loc:, msg:, input:, ctx: }`
       #   (no `ctx` key when there is none)
       def to_h
         hash = { type: @code, loc: @path, msg: @message, input: input }
@@ -149,7 +149,7 @@ module Adornment
     EXTRA_MESSAGE = Messages.message(:extra_forbidden)
 
     # What `validate` returns for invalid input. The list of errors is the primary API:
-    # `errors` maps to FastAPI's `detail` and JSON:API's `errors`; `to_h` keys them by path.
+    # `errors` maps to a 422 body's `detail` and JSON:API's `errors`; `to_h` keys them by path.
     # It keeps a reference to the input (never a copy), from which each error's `input` is read.
     class Failure
       # @api private

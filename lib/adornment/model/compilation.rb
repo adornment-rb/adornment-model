@@ -36,7 +36,7 @@ module Adornment
         # @raise [ValidationError]
         def validate!(input) = __model_compile!.validate!(input)
 
-        # `validate(input)` then `to_h`, in one pass (Pydantic's `dump_python` of validated input):
+        # `validate(input)` then `to_h`, in one pass:
         # the Hash `to_h` would give (Symbol keys, nested values dumped by their declared classes),
         # or the same {Failure} `validate` returns. No instance is built when the engine has its own
         # (codegen does), and the Hash may hold the input's own Strings, Arrays and Hashes, where

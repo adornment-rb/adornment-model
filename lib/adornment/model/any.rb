@@ -2,7 +2,7 @@
 
 module Adornment
   module Model
-    # The type that accepts every value, nil included (Pydantic's `Any`): no type check, no
+    # The type that accepts every value, nil included: no type check, no
     # coercion, no constraints. `Field Any`, `List[Any]`. The value is stored as a deeply frozen
     # copy ({Frozen}); `to_h` dumps the model instances inside it by their own class.
     #

@@ -3,7 +3,7 @@
 module Adornment
   module Model
     # The map type: `Map[K, V, **value_constraints]`, a Hash from keys of type K to values of type
-    # V (Pydantic's `dict[K, V]`, Java's `Map<K, V>`). As in `List[...]`, keyword arguments
+    # V (Java's `Map<K, V>`). As in `List[...]`, keyword arguments
     # constrain the type immediately to their left: those inside `Map[...]` each value (and
     # `validate:` runs on each value), `min_entries:` / `max_entries:` the map (given where it is
     # used: the `Field`, or an enclosing `List[...]` / `Map[...]`). Key constraints go in
@@ -41,8 +41,7 @@ module Adornment
 
       def self.inspect = "Adornment::Model::Map"
 
-      # The path element after a key that failed its own checks: `[:scores, "Bad Key", :"[key]"]`
-      # (Pydantic's `[key]`).
+      # The path element after a key that failed its own checks: `[:scores, "Bad Key", :"[key]"]`.
       KEY = :"[key]"
       # The path of a key's own error, put under the map and the key by the engines.
       KEY_PATH = [KEY].freeze

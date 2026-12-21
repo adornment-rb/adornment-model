@@ -2,7 +2,7 @@
 
 module Adornment
   module Model
-    # The default of a field whose absence means something other than nil (Pydantic's `MISSING`):
+    # The default of a field whose absence means something other than nil:
     #
     #   Field Optional[String], default: Unset
     #   attr_reader :break_start    # nil: clear it; Unset: the client did not send it

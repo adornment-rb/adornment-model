@@ -77,7 +77,7 @@ module Adornment
       # @return [false] (a {Failure} answers true)
       def failure? = false
 
-      # The fields as plain data, as their classes declare them (Pydantic v2's `model_dump`): a new
+      # The fields as plain data, as their classes declare them: a new
       # Hash of field name => value, nested DTOs as Hashes of *their declared class's* fields, lists
       # as new Arrays. A field declared `User` that holds an `Admin` dumps only `User`'s fields;
       # so does each item of a `[User]` list. Strings and other scalars are the frozen values.
@@ -89,7 +89,7 @@ module Adornment
       # @return [Hash{String => Object}]
       def to_wire = Shared::Wire.dump(self.class, self)
 
-      # The fields as JSON text (Pydantic's `model_dump_json`), under their names outside Ruby
+      # The fields as JSON text, under their names outside Ruby
       # ({#to_wire}): Times and Dates as ISO 8601 ({JSONOutput}). Arguments (a JSON generator's state) are ignored.
       # @return [String]
       def to_json(*) = JSONOutput.generate(Shared::Wire.renames?(self.class) ? to_wire : to_h)

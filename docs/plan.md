@@ -20,8 +20,8 @@ the code generator (its README). When the IR changes, it changes with the other 
 
 1. The benchmark gate: `AFTER=<HEAD>` against 7c1f53d (`Optional[T]`), with the information-only
    Any and Map profiles.
-2. The public API freeze, with the error contract: Pydantic v2 error types and messages, and
-   `ctx` and `input` on every error (`Error#to_h` as Pydantic's `type, loc, msg, input, ctx`).
+2. The public API freeze, with the error contract: error types and messages, and
+   `ctx` and `input` on every error (`Error#to_h` as `type, loc, msg, input, ctx`).
    Pinned by spec/api_snapshot_spec.rb: `extra:` defaults to `:ignore`, `to_h` keys by Symbol.
 
 `Optional[T]` (IR version 4), `Any` (version 5) and `Map` (version 6) are done.
@@ -43,15 +43,15 @@ Each started only when asked:
 
 ## Opt-in, not designed: which fields were set
 
-`fields_set` / `to_h(only_set: true)` (Pydantic's `model_fields_set`, `exclude_unset`): telling
+`fields_set` / `to_h(only_set: true)`: telling
 a field the input gave (nil included) from one that took its default. Instances do not record it
 today; it would cost every instance, so it would be opt-in per class.
 
 ## 0.2: API support (additive, after 0.1.0)
 
 What adornment-api needs from this gem (from the gap analysis of
-2026-10-23). Every item adds API; none changes 0.1.0 behavior. The error contract (Pydantic
-error types, `ctx`, `input`) is not here: it is part of 0.1.0.
+2026-10-23). Every item adds API; none changes 0.1.0 behavior. The error contract (error
+types, `ctx`, `input`) is not here: it is part of 0.1.0.
 
 adornment-api switched on 2026-10-24. Done for it: `json_schema` (with the generator's prefix and
 namer) and the standalone type adapter (`TypeAdapter`). adornment-api reads application objects
@@ -73,8 +73,7 @@ their class).
   `Field T, from: :unit_price` reads another name (the field's own name stays the one dumped);
   `computed: true` fields are output only, the value of the class's own reader, validated and
   kept. Builds on the IR; not a new validation path for Hash input.
-- **A standalone type adapter** for a lone type (`TypeAdapter[List[Integer, gt: 0]]`, Pydantic's
-  `TypeAdapter`): validate one value with the same checks, codes and messages as a field, and
+- **A standalone type adapter** for a lone type (`TypeAdapter[List[Integer, gt: 0]]`): validate one value with the same checks, codes and messages as a field, and
   give its JSON Schema. adornment-api uses it for query, header, cookie and path parameters
   instead of reaching into the engines.
 - **Field metadata**: `description:`, `title:`, `examples:`, `deprecated:`, `json_schema_extra:`

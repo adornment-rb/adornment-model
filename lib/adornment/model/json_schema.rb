@@ -5,7 +5,7 @@ module Adornment
     # JSON Schema (draft 2020-12) of Model classes and type nodes, read from the {IR} only: the
     # declaration that validates a value describes it.
     #
-    # Two modes, as Pydantic's validation and serialization schemas:
+    # Two modes, a validation schema and a serialization schema:
     # - `:input`, what `validate` accepts: a field with a default is not required, and its literal
     #   default is documented when JSON can hold it; `additionalProperties: false` under
     #   `extra: :forbid`.
@@ -60,7 +60,7 @@ module Adornment
           schema
         end
 
-        # Default title of a field: "item_id" => "Item Id" (Pydantic's).
+        # Default title of a field: "item_id" => "Item Id".
         # @return [String]
         def title(name) = name.to_s.downcase.gsub(/(?<![A-Za-z])[a-z]/, &:upcase).tr("_", " ")
 

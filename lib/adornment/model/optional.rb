@@ -4,7 +4,7 @@ module Adornment
   module Model
     # The nullable type: `Optional[T]`, a `T` or `nil`. Nullability is the type's; whether the key
     # may be missing is the field's (`default:`): a field of `Optional[T]` without a default is
-    # still required, as in Pydantic v2.
+    # still required.
     #
     #   Field Optional[String], min_length: 1           # required, nil allowed
     #   Field Optional[String], default: nil            # may be missing, nil allowed

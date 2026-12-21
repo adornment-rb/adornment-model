@@ -36,8 +36,6 @@ return FAILURE.new(errors) if errors
 | `failure.messages` | `["address.zip: must match /\A\d{5}\z/", ...]` | built on each call |
 
 `Failure` stays frozen, so nothing is memoized. Callers that need the Hash call `to_h` once.
-Pydantic exposes the same shape: `errors()` is a list of dicts with `loc`, and nothing is keyed
-by path.
 
 ### Nested and array prefixing (phases 3 and 4)
 

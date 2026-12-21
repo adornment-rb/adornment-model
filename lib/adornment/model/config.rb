@@ -64,7 +64,7 @@ module Adornment
       end
     end
 
-    # The configuration of a class that sets nothing (Pydantic's defaults; `max_depth` is ours).
+    # The configuration of a class that sets nothing.
     DEFAULT_CONFIG = Config.new(mode: :lax, extra: :ignore, keys: :string, max_depth: 64, pattern_timeout: nil, engine: nil, frozen: true)
 
     # The module `Adornment::Model[...]` returns. Including it makes the includer a DTO class (once)

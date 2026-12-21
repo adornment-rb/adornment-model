@@ -2,7 +2,7 @@
 
 module Adornment
   module Model
-    # A value of one of several types (Pydantic's union): `AnyOf[String, Integer]`.
+    # A value of one of several types (a union): `AnyOf[String, Integer]`.
     #
     #   Field AnyOf[String, Integer]                                       # "5" stays "5", 5 stays 5
     #   Field Optional[AnyOf[Boolean, String]], in: [true, false, "true", "false"]
