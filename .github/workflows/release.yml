@@ -3,6 +3,9 @@
 # Uses RubyGems trusted publishing (OIDC), so no API key is stored in the repository. Once, on
 # rubygems.org: Profile > Trusted publishers (a pending publisher before the first release) >
 # repository adornment-rb/adornment-model, workflow release.yml, environment release.
+# A new gem also needs the owning account's ID, shown on that Pending Trusted Publishers page, in
+# the release environment's variable RUBYGEMS_OWNER_ID. Unset, it is not sent, so it can be
+# deleted after the first push.
 #
 # To release: bump Adornment::Model::VERSION, date the CHANGELOG entry, commit, then
 #   git tag v0.1.0 && git push origin v0.1.0
@@ -55,7 +58,9 @@ jobs:
           version=$(ruby -r ./lib/adornment/model/version -e 'print Adornment::Model::VERSION')
           test "$GITHUB_REF_NAME" = "v$version" || { echo "tag $GITHUB_REF_NAME != v$version"; exit 1; }
           grep -q "^## $version " CHANGELOG.md || { echo "CHANGELOG.md has no $version entry"; exit 1; }
-      - uses: rubygems/configure-rubygems-credentials@v2.1.0
+      - uses: rubygems/configure-rubygems-credentials@v2.2.0
+        with:
+          owner: ${{ vars.RUBYGEMS_OWNER_ID }} # needed only for the first push of a new gem
       - name: Build and push
         run: |
           gem build adornment-model.gemspec --strict --output adornment-model.gem
