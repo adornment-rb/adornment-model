@@ -25,6 +25,10 @@ jobs:
         ruby: ["3.3", "3.4", "4.0"]
     steps:
       - uses: actions/checkout@v4
+      # As in ci.yml: the Gemfile's json requirement depends on JSON_GEM (unset here), so the
+      # committed Gemfile.lock may not fit, and setup-ruby installs frozen.
+      - name: Drop the committed lockfile
+        run: rm Gemfile.lock
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: ${{ matrix.ruby }}

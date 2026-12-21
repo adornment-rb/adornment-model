@@ -30,6 +30,10 @@ jobs:
       JSON_GEM: ${{ matrix.json }}
     steps:
       - uses: actions/checkout@v4
+      # The Gemfile's json requirement depends on JSON_GEM, so the committed Gemfile.lock fits one
+      # leg at most, and setup-ruby installs frozen: without it, setup-ruby locks this job's own.
+      - name: Drop the committed lockfile
+        run: rm Gemfile.lock
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: ${{ matrix.ruby }}
