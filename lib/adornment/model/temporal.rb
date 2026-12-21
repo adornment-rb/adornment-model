@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "date"
+require "time" # Time#xmlschema: core from Ruby 3.4, the time library before
 
 module Adornment
   module Model

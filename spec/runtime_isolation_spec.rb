@@ -35,6 +35,10 @@ RSpec.describe "Runtime isolation of the conformance suite" do
       File.write(File.join(dir, "Gemfile"), "source \"https://rubygems.org\"\ngemspec path: #{gem_dir.inspect}\n")
       FileUtils.cp(File.join(gem_dir, "Gemfile.lock"), File.join(dir, "Gemfile.lock"))
       env = { "BUNDLE_GEMFILE" => File.join(dir, "Gemfile"), "RUBYOPT" => nil, "RUBYLIB" => nil }
+      # Where this bundle installed its gems (CI: vendor/bundle, set in this project's
+      # .bundle/config, which the other bundle does not read); unset, the system gems.
+      path = Bundler.settings[:path]
+      env["BUNDLE_PATH"] = File.expand_path(path, gem_dir) if path
       out, status = Bundler.with_unbundled_env do
         Open3.capture2e(env, RbConfig.ruby, "-rbundler/setup", "-e", probe, chdir: dir)
       end
