@@ -620,3 +620,5 @@ Its generator ships in the gem too, for other engines' differential specs (loade
 `require "adornment/model/rspec/random_schemas"`): `Adornment::Model::RandomSchemas.new(random,
 engine:, features:)`, where `features:` (an engine's `SUPPORTS`) restricts every class it
 declares to those IR features. Without `features:` a seed always generates the same schemas.
+
+To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
