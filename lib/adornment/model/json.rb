@@ -55,17 +55,23 @@ module Adornment
     # `to_s`; a non-finite Float raises `JSON::GeneratorError`), so nothing else changes and no
     # core class is patched. {InstanceMethods#to_json} and adornment-api write through it.
     module JSONOutput
-      CODER = ::JSON::Coder.new do |value, key|
+      AS_JSON = proc do |value, key|
         if key then value.to_s
         elsif Temporal.value?(value) then Temporal.iso(value)
         else ::JSON::Fragment.new(::JSON.generate(value))
         end
       end
+      CODER = ::JSON::Coder.new(&AS_JSON)
+
+      # Before json 2.15.2 a Coder counts the nesting of all its calls together, and an error leaves the
+      # count where it was: after one value that contains itself, every later call would raise
+      # JSON::NestingError. There each call gets a Coder of its own.
+      SHARES_DEPTH = (::JSON::VERSION.split(".").map(&:to_i) <=> [2, 15, 2]).negative?
 
       # @param value [Object] plain data (a model's `to_h`), Times and Dates included
       # @return [String]
       # @raise [JSON::GeneratorError] for a value JSON cannot hold (NaN, Infinity)
-      def self.generate(value) = CODER.dump(value)
+      def self.generate(value) = (SHARES_DEPTH ? ::JSON::Coder.new(&AS_JSON) : CODER).dump(value)
     end
   end
 end

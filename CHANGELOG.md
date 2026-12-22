@@ -50,6 +50,8 @@
 - Fixed: `to_wire` and `cased(...).to_wire` raised `SystemStackError` for an `Any` value that
   contains itself. They keep the cycle as stored where it closes, as `to_h` does; `to_json` raises
   `JSON::NestingError`.
+- Fixed: with json 2.13.0 to 2.15.1, `to_json` could fail for every object until the process restarted, with
+  `JSON::NestingError`, after it had refused values JSON cannot hold (NaN, or a value that contains itself).
 - Fixed: with a casing, a map key that is not valid text (broken UTF-8, or UTF-16) raised instead of
   giving a `string_unicode` error, so an adornment-api app with a `casing:` answered 500 to such a JSON
   body; it answers 422 now. Writing such a key in a casing (one a validator returned) leaves it as it

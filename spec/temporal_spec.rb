@@ -27,6 +27,16 @@ RSpec.describe "Time and Date fields" do
     it "refuses what JSON refuses" do
       expect { described_class.generate(x: Float::NAN) }.to raise_error(JSON::GeneratorError)
     end
+
+    # json before 2.15.2 keeps the nesting depth of a failed call in the Coder.
+    it "still writes after values it refused" do
+      cycle = {}
+      cycle["self"] = cycle
+      expect { described_class.generate(cycle) }.to raise_error(JSON::NestingError)
+      expect(described_class.generate(a: 1)).to eq('{"a":1}')
+      101.times { expect { described_class.generate(x: Float::NAN) }.to raise_error(JSON::GeneratorError) }
+      expect(described_class.generate(a: 1)).to eq('{"a":1}')
+    end
   end
 
   describe "JSON Schema" do
