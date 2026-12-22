@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: a class's own `self.validate`, `self.new` or other method it is validated with was used for the first
+  call only, and then replaced by the generated one without a word. A subclass did not inherit it, and one from an
+  extended module could be missed too. It is now used on every call, and `super` calls the model's.
+- Fixed: `private_class_method :new` no longer ends when the class compiles.
+- `Error#input` and `Error#to_h` read an error under a Hash in one step. They walked every pair of the
+  Hash for each error, so 20,000 undeclared keys under `extra: :forbid`, or 20,000 bad values of a
+  `Map`, took 45 seconds to render.
+- A class that reaches itself through an `AnyOf` (`Field AnyOf[Integer, Expr]` in `Expr`) is bounded by
+  `max_depth:`: a deeper value is a `union_type` error. Nothing bounded it before, and deep input raised
+  `SystemStackError` out of `validate`. The README said such a class could not be declared; it can.
+- The cache of converted map keys of a casing starts again when it is full. It used to stop taking
+  keys, so one request with 4,096 made-up keys made every later `cased(...)` map 4.6 times slower (7.9
+  times with YJIT) for the life of the process.
+- A map key that is a String subclass is looked up in that cache as a plain copy: its own `eql?` ran
+  inside `cased(...).validate`.
+- Boolean text is looked up in one table of the 82 spellings of the twelve words, not compared with
+  each word: two Boolean text fields validate 1.9 to 2.5 times faster, 2.9 to 4.6 times with YJIT. The
+  same text is accepted and refused.
+- `Any`: a Hash nested `max_depth: 256` deep is copied within a Fiber's stack (232 levels before).
+- A `Map` in a Hash that compares by identity reports a key that is a `BasicObject` (it raised
+  `NoMethodError`: `nil?`).
+- The plain engine stores an `Adornment::Model::Error` given as an item of a `List[Any]` or a value of
+  a `Map[..., Any]`, as the other engines do; it took it for the item's failure.
+- The conformance suite covers all of the above on every engine, and spec/engines_together_spec.rb
+  checks a class of each engine inside a class of each engine on every entry point.
+
 ## 0.2.0 (2026-12-23)
 
 - `validate_attributes(object)` and `validate_attributes_to_h(object)` read an ORM row, a Struct, any

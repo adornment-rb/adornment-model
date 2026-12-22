@@ -221,5 +221,50 @@ module Adornment::Model
         expect(user.schema[:fields]).to all(be_frozen)
       end
     end
+
+    describe "boolean text" do
+      let(:flag) { dto("FlagText") { Field(Boolean); attr_reader :b } }
+      let(:words) { { true => %w[true 1 on yes t y], false => %w[false 0 off no f n] } }
+
+      def spellings(word)
+        first, *rest = word.chars.map { |char| [char, char.upcase].uniq }
+        first.product(*rest).map(&:join)
+      end
+
+      it "is one of twelve words, in ASCII letters of either case, in any ASCII-compatible encoding" do
+        words.each do |value, texts|
+          texts.flat_map { |word| spellings(word) }.each do |text|
+            expect([text, flag.validate("b" => text).b]).to eq([text, value])
+            expect([text, flag.validate("b" => text.b).b]).to eq([text, value])
+            expect([text, flag.validate("b" => text.dup.force_encoding(Encoding::ISO_8859_1)).b]).to eq([text, value])
+          end
+        end
+        expect(words.values.flatten.sum { |word| spellings(word).size }).to eq(82)
+      end
+
+      it "is read from a String subclass as a plain copy: none of its own methods run" do
+        liar = Class.new(String) do
+          %i[hash eql? == casecmp casecmp? downcase bytesize length size ascii_only? valid_encoding? encoding to_s to_str].each do |name|
+            define_method(name) { |*| raise "called #{name}" }
+          end
+        end
+        expect(flag.validate("b" => liar.new("Yes")).b).to be(true)
+        expect(flag.validate("b" => liar.new("OFF")).b).to be(false)
+        expect(error_list(flag.validate("b" => liar.new("maybe")))).to eq([[[:b], :bool_parsing]])
+      end
+
+      it "is nothing else: no other letters, no other encoding, no broken byte, nothing after the word" do
+        refused = words.values.flatten.flat_map do |word|
+          [
+            "#{word}\n", " #{word}", "#{word} ", "#{word}\0", word * 2, "#{word}\xFF", "\xFF#{word}",
+            word.encode(Encoding::UTF_16LE), word.encode(Encoding::UTF_16BE), word.encode(Encoding::UTF_32LE), word.dup.force_encoding(Encoding::UTF_7),
+            word.tr("a-z0-9", "\uFF41-\uFF5A\uFF10-\uFF19")
+          ]
+        end
+        # Letters that fold to ASCII ones: the long s (to "s"), the Kelvin sign (to "k"), a dotted capital I.
+        refused += ["ye\u017F", "fal\u017Fe", "FAL\u017FE", "o\uFB00", "\u212A", "", "tru", "truee", "yes!", "x" * 100_000]
+        refused.each { |text| expect([text, error_list(flag.validate("b" => text))]).to eq([text, [[[:b], :bool_parsing]]]) }
+      end
+    end
   end
 end

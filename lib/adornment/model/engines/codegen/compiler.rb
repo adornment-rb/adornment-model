@@ -19,7 +19,7 @@ module Adornment
         #   input's own; see {Dump} for the fields that still build instances);
         # - the same for a casing ({Casing}): `__model_validate_str_camel`, `__model_json_str_camel`, and
         #   `__model_validate_to_wire_camel`, `validate` and the casing's `to_wire` in one pass;
-        # - `validate_attributes(input)`, `validate_attributes_to_h(input)` and, for a casing,
+        # - `__model_validate_attributes(input)`, `__model_validate_attributes_to_h(input)` and, for a casing,
         #   `__model_validate_attributes_to_wire_camel`: the same three results, each field read from an
         #   application object ({Attributes}).
         #
@@ -164,7 +164,7 @@ module Adornment
             own = @part.equal?(Part.keys(@ir[:config][:keys]))
             Compiler.evaluate(@klass, source, [@part], (@part.title unless own))
             @klass.instance_variable_set(:@__model_parts, Compiler.generated(@klass).merge(@part.name => source).freeze)
-            Compilation.bind_validate_to_h(@klass) if @part.returns == :to_h && !@part.attributes? # the alias still names the stub, which takes the lock
+            Compilation.rebind(@klass, @part.validators.keys) if @klass.model_compiled? # their other names still are the stubs, which take the lock
             source
           end
 

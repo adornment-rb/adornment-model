@@ -7,7 +7,8 @@
 # `__model_validate_sym` returns (the top-level call and every nested one; `validate`, `validate!`
 # and `new` all go through them) its input, depth and result are recorded. In an `after` hook
 # (the example's own assertions done, its stubbed constants still there), each input goes through
-# `__model_validate_to_h_*` at the same depth: valid input must give the instance's `__model_dump`,
+# `__model_validate_to_h_*` at the same depth (the engine's own, and the count of `AnyOf` readers around
+# the call, which a class that reaches itself through an `AnyOf` is bounded by): valid input must give the instance's `__model_dump`,
 # compared strictly ({ValidateToHCheck.difference}); invalid input the same Failure (errors with
 # their paths, codes, messages, ctx and inputs, and the input as given). Not compared: a call that
 # raised, and a call where a default factory ran (a factory may count its calls; spec/validate_to_h_spec.rb
@@ -21,6 +22,8 @@ module ValidateToHCheck
   # Leaves compared with their own `==` (core value classes, read before any other method).
   VALUES = [Integer, Symbol, NilClass, TrueClass, FalseClass, Rational, Complex, Date].freeze
   METHODS = { __model_validate_str: :__model_validate_to_h_str, __model_validate_sym: :__model_validate_to_h_sym }.freeze
+  # {Adornment::Model::AnyOf::Reader}'s Fiber-local count.
+  ANY_OF_DEPTH = :__adornment_model_any_of_depth
 
   @counts = Hash.new(0)
 
@@ -39,7 +42,7 @@ module ValidateToHCheck
         scope = tp.binding
         given = scope.local_variable_defined?(:given) && scope.local_variable_get(:given)
         depth = scope.local_variable_get(:depth) if scope.local_variable_defined?(:depth)
-        calls << [tp.self, METHODS.fetch(tp.method_id), given || scope.local_variable_get(:input), depth, result]
+        calls << [tp.self, METHODS.fetch(tp.method_id), given || scope.local_variable_get(:input), depth, result, Thread.current[ANY_OF_DEPTH]]
       end
       @trace.enable
     end
@@ -62,7 +65,7 @@ module ValidateToHCheck
 
     private
 
-    def check(klass, name, input, depth, result)
+    def check(klass, name, input, depth, result, readers)
       if factory_ran?(klass, input)
         @counts[:factory] += 1
         return
@@ -70,8 +73,14 @@ module ValidateToHCheck
 
       valid = result.instance_of?(klass)
       dump = klass.method(name)
+      outside = Thread.current[ANY_OF_DEPTH]
+      Thread.current[ANY_OF_DEPTH] = readers
       # The depth, when the dump method takes it (a recursive class's; plain's methods always do).
-      actual = dump.arity == 1 ? dump.call(input) : dump.call(input, depth)
+      actual = begin
+        dump.arity == 1 ? dump.call(input) : dump.call(input, depth)
+      ensure
+        Thread.current[ANY_OF_DEPTH] = outside
+      end
       @counts[valid ? :valid : :invalid] += 1
       problem = compare(klass, result, actual)
       return unless problem

@@ -3,8 +3,8 @@
 # Which engine compiles a class, the capabilities check, and the contract check after install.
 RSpec.describe "Model engine selection" do
   # A test engine: codegen's methods, with the features and the install it is given.
-  # `skip:` removes one installed method; `stub:` puts the compiling stub back in its place.
-  def fake_engine(supports: Model::IR::FEATURES, skip: nil, stub: nil)
+  # `skip:` removes one installed method.
+  def fake_engine(supports: Model::IR::FEATURES, skip: nil)
     Module.new do
       const_set(:SUPPORTS, supports)
       define_singleton_method(:installed) { @installed ||= [] }
@@ -12,7 +12,6 @@ RSpec.describe "Model engine selection" do
         installed << klass
         Model::Engines::Codegen::Engine.install(klass, ir)
         klass.singleton_class.remove_method(skip) if skip
-        klass.define_singleton_method(stub, Model::Compilation::Stubs.instance_method(stub)) if stub
       end
     end
   end
@@ -116,12 +115,13 @@ RSpec.describe "Model engine selection" do
       expect(klass).not_to be_model_compiled
     end
 
-    it "does not count a subclass's own stub as defined" do
-      with_engines(sloppy: fake_engine(stub: :__model_json_sym))
+    it "counts neither a subclass's stub nor what its parent has as defined" do
+      with_engines(sloppy: fake_engine(skip: :__model_json_sym))
       parent = dto("Base") { Field(Integer); attr_reader :a }
+      parent.__model_compile!
       child = Class.new(parent) { include Model[engine: :sloppy] }
       stub_const("Derived", child)
-      expect(child.singleton_methods(false)).to include(:__model_json_sym) # the stub
+      expect(child).to respond_to(:__model_json_sym) # the stub
       expect { child.__model_compile! }
         .to raise_error(Model::Engine::ContractError, "engine :sloppy did not define __model_json_sym on Derived")
     end

@@ -122,8 +122,8 @@ module Adornment::Model
     describe "installed methods" do
       # What compilation installs on a class: the engine's methods and the model's.
       def installed = Adornment::Model::Engine::REQUIRED +
-                      %i[validate validate! validate_json validate_json! __model_json new __model_dump __model_to_wire validate_to_h __model_validate_to_h_str
-                         __model_validate_to_h_sym validate_attributes validate_attributes_to_h]
+                      Adornment::Model::Compilation::ENTRY_POINTS.flat_map { |name| [name, :"__model_#{name}"] } +
+                      %i[__model_json __model_dump __model_to_wire __model_validate_to_h_str __model_validate_to_h_sym]
 
       # Every installed method is the class's own: a subclass never runs its parent's.
       def check_isolation
@@ -144,7 +144,11 @@ module Adornment::Model
 
       it "have a stub on every subclass, one per method compilation installs" do
         expect(Adornment::Model::Compilation::Stubs.instance_methods(false)).to match_array(installed)
-        expect(child(person, "Fresh").singleton_methods(false)).to match_array(installed)
+        fresh = child(person, "Fresh")
+        expect(fresh.singleton_methods(false)).to be_empty
+        stubs = fresh.singleton_class.ancestors[1]
+        expect(stubs).not_to equal(Adornment::Model::Compilation::Stubs)
+        expect(stubs.instance_methods(false)).to match_array(installed)
       end
 
       it "are each class's own when the parent compiles first" do

@@ -245,6 +245,41 @@ module Adornment::Model
       it "is nil for an error read outside a Failure" do
         expect(Error.of([:a].freeze, :missing).input).to be_nil
       end
+
+      # One step per error, whatever the size of the Hash it is in: walking every pair for each error took
+      # 45 s for 20,000 undeclared keys (a 250 KB document).
+      it "reads thousands of errors under one Hash in time that follows their number" do
+        many = (1..8_000).to_h { |i| ["k#{i}", i] }
+        seconds = lambda do |&read|
+          started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          read.call
+          Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+        end
+
+        undeclared = customer.validate(many.merge("id" => 1, "home" => { "zip" => "12345" }))
+        expect(undeclared.errors.size).to eq(8_000)
+        expect(seconds.call { expect(undeclared.errors.map(&:input)).to eq(many.values) }).to be < 1.5
+
+        scores = dto("EScores") { Field(Map[String, Integer, gt: 8_000]); attr_reader :scores }
+        low = scores.validate("scores" => many)
+        expect(seconds.call { expect(low.errors.map { |e| e.to_h[:input] }).to eq(many.values) }).to be < 1.5
+      end
+
+      it "reads a key that is a String subclass, a Symbol key and an Integer key of a map" do
+        text = Class.new(String)
+        keyed = dto("EKeyed") do
+          Field(Map[String, Integer], default: {})
+          attr_reader :by_text
+          Field(Map[Symbol, Integer], default: {})
+          attr_reader :by_name
+          Field(Map[Integer, Integer], default: {})
+          attr_reader :by_number
+        end
+        result = keyed.validate("by_text" => { text.new("a") => "x" }, "by_name" => { b: "y" }, "by_number" => { (2**70) => "z", 3 => "w" })
+        expect(result.errors.map { |e| [e.path, e.input] }).to eq([
+          [[:by_text, "a"], "x"], [[:by_name, :b], "y"], [[:by_number, 2**70], "z"], [[:by_number, 3], "w"]
+        ])
+      end
     end
   end
 end

@@ -52,8 +52,9 @@ module Adornment
 
       # Map keys as read or written, per casing: the keys a service sees repeat on every request.
       # Bounded, so that keys a client makes up cannot grow it: up to KEY_CACHE_SIZE keys of up to
-      # KEY_CACHE_LENGTH characters each, then no more are kept. (Model classes are not used from non-main
-      # Ractors.)
+      # KEY_CACHE_LENGTH characters each. A full cache is emptied and filled again: the keys that repeat
+      # come back with the next requests, and keys a client made up cannot keep the others out for the
+      # life of the process. (Model classes are not used from non-main Ractors.)
       KEY_CACHE = RENAMING.to_h { |casing| [casing, {}] }.freeze
       KEY_CACHE_SIZE = 4096
       KEY_CACHE_LENGTH = 64
@@ -146,14 +147,19 @@ module Adornment
         # @return [String] never of a subclass, nor the caller's own String made frozen
         def cached_key(key, casing)
           cache = KEY_CACHE.fetch(casing)
+          # A String subclass as a plain copy before the lookup, which would call its own `eql?`.
+          key = ::String.new(key) if ::String === key && !key.instance_of?(::String)
           found = cache[key]
           return found if found
 
-          name = ::Symbol === key ? key.name : Coerce.plain(key)
+          name = ::Symbol === key ? key.name : key
           return name unless words?(name)
 
           converted = -convert(name, casing) # a frozen copy: `convert` may return the name itself
-          cache[key] = converted if cache.size < KEY_CACHE_SIZE && name.length <= KEY_CACHE_LENGTH
+          if name.length <= KEY_CACHE_LENGTH
+            cache.clear if cache.size >= KEY_CACHE_SIZE
+            cache[key] = converted
+          end
           converted
         end
 

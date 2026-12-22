@@ -184,6 +184,76 @@ module Adornment::Model
       expect(properties["name"]["anyOf"]).to eq([{ "type" => "string" }, { "$ref" => "#/$defs/UnionOperators" }])
     end
 
+    describe "a class that reaches itself through an AnyOf" do
+      def nested(levels) = levels.times.inject({ "value" => 1 }) { |inner, _| { "value" => inner } }
+      def listed(levels) = levels.times.inject({ "items" => "leaf" }) { |inner, _| { "items" => [inner] } }
+
+      let(:expression) do
+        dto("UnionExpression") { Field(AnyOf[Integer, UnionExpression]); attr_reader :value }
+      end
+
+      it "accepts max_depth nestings, and refuses a deeper value at the outermost AnyOf" do
+        expect(expression.validate(nested(64)).value.value).to be_a(expression)
+        expect(error_list(expression.validate(nested(65)))).to eq([[[:value], :union_type]])
+        shallow = dto("UnionShallow", max_depth: 3) { Field(AnyOf[Integer, UnionShallow]); attr_reader :value }
+        expect(shallow.validate(nested(3))).to be_a(shallow)
+        expect(error_list(shallow.validate(nested(4)))).to eq([[[:value], :union_type]])
+      end
+
+      # Each member starts at depth 0, so before the reader counted, nothing stopped such input but the stack.
+      it "returns a Failure for input nested 100,000 deep instead of raising SystemStackError" do
+        expect(error_list(expression.validate(nested(100_000)))).to eq([[[:value], :union_type]])
+        tree = dto("UnionTree") { Field(AnyOf[String, List[UnionTree]]); attr_reader :items }
+        expect(tree.validate(listed(64))).to be_a(tree)
+        expect(error_list(tree.validate(listed(100_000)))).to eq([[[:items], :union_type]])
+      end
+
+      it "counts through a second class, and takes the smallest max_depth of the cycle" do
+        group = dto("UnionGroup", max_depth: 2)
+        filter = dto("UnionFilter") { Field(AnyOf[String, UnionGroup]); attr_reader :by }
+        group.class_eval { Field(List[UnionFilter]); attr_reader :all }
+        two = { "by" => { "all" => [{ "by" => { "all" => [{ "by" => "x" }] } }] } }
+        expect(filter.validate(two)).to be_a(filter)
+        expect(error_list(filter.validate("by" => { "all" => [two] }))).to eq([[[:by], :union_type]])
+      end
+
+      it "starts again for the next value: after a refusal, in another Fiber, and when a validator raised" do
+        expect(expression.validate(nested(65))).to be_failure
+        expect(expression.validate(nested(64))).to be_a(expression)
+        expect(Fiber.new { expression.validate(nested(64)).class }.resume).to eq(expression)
+        strict = dto("UnionChecked") do
+          Field(AnyOf[Integer, UnionChecked]); attr_reader :value
+          Validates(:value)
+          def self.small(value) = value == 13 ? raise(NoMemoryError) : value
+        end
+        expect { strict.validate(nested(40).merge("value" => nested(20).merge("value" => 13))) }.to raise_error(NoMemoryError)
+        expect(strict.validate(nested(64))).to be_a(strict)
+      end
+
+      it "reads the same through validate_json, a casing and validate_to_h" do
+        expect(expression.validate_json(JSON.generate(nested(64)))).to be_a(expression)
+        expect(expression.validate_json(JSON.generate(nested(65)))).to be_failure
+        expect(expression.cased(:camel).validate(nested(64))).to be_a(expression)
+        expect(error_list(expression.cased(:camel).validate(nested(65)))).to eq([[[:value], :union_type]])
+        expect(expression.validate_to_h(nested(2))).to eq(value: { value: { value: 1 } })
+        expect(expression.validate_to_h(nested(65))).to be_failure
+      end
+
+      it "stays within a Fiber's stack at the default max_depth" do
+        tree = dto("UnionFiberTree") { Field(AnyOf[String, List[UnionFiberTree]]); attr_reader :items }
+        outcome = Fiber.new { [tree.validate(listed(64)).class, tree.validate(listed(5_000)).failure?] }.resume
+        expect(outcome).to eq([tree, true])
+      end
+
+      it "leaves a class whose AnyOf holds no cycle uncounted" do
+        operators = self.operators
+        klass = dto("UnionPlain") { Field(AnyOf[String, operators]); attr_reader :name }
+        count = ->(model, input) { Fiber.new { [model.validate(input).class, Thread.current[:__adornment_model_any_of_depth]] }.resume }
+        expect(count.(klass, "name" => { "like" => "a" })).to eq([klass, nil])
+        expect(count.(expression, nested(2))).to eq([expression, 0])
+      end
+    end
+
     it "refuses declarations that mean nothing" do
       expect { Field.new(AnyOf[String]) }.to raise_error(DefinitionError, /at least two types/)
       expect { Field.new(AnyOf[String, Optional[Integer]]) }.to raise_error(DefinitionError, /cannot be a member/)

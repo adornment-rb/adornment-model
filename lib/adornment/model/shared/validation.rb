@@ -4,10 +4,9 @@ module Adornment
   module Model
     module Shared
       # The entry points built on an engine's methods, the same for every engine: `validate!`,
-      # `validate_json`, `validate_json!` and `new`. Compilation evaluates them on each class in
-      # place of its stubs ({Compilation::Stubs}), with `validate` and `__model_json` aliases of
-      # the engine's methods for the class's key style (`keys:`). An engine may still define its
-      # own: it installs after.
+      # `validate_json`, `validate_json!` and `new`, each defined as `__model_<name>` (see
+      # {Compilation}). `validate!` and `validate_json!` call the public `validate` and `validate_json`,
+      # so a class's own are used. An engine may define its own `__model_*`: it installs after.
       #
       # Evaluated on each class, not one method copied onto every class (`define_singleton_method`):
       # with one shared method, YJIT ran `new` and the generated methods it calls at about half
@@ -30,28 +29,28 @@ module Adornment
       #   Hash, then the two methods for String keys ({Attributes}). An engine may define its own here too.
       module Validation
         SOURCE = <<~RUBY
-          def self.validate!(input)
+          def self.__model_validate!(input)
             result = validate(input)
             raise ::Adornment::Model::ValidationError.new(self, result) if result.instance_of?(::Adornment::Model::Failure)
 
             result
           end
 
-          def self.validate_json(source)
+          def self.__model_validate_json(source)
             input = ::Adornment::Model::JSONInput.parse(source, @__model_symbolize, self)
             return input if input.instance_of?(::Adornment::Model::Failure)
 
             __model_json(input)
           end
 
-          def self.validate_json!(source)
+          def self.__model_validate_json!(source)
             result = validate_json(source)
             raise ::Adornment::Model::ValidationError.new(self, result) if result.instance_of?(::Adornment::Model::Failure)
 
             result
           end
 
-          def self.new(**fields)
+          def self.__model_new(**fields)
             result = __model_validate_sym(fields)
             raise ::Adornment::Model::ValidationError.new(self, result) if result.instance_of?(::Adornment::Model::Failure)
 
@@ -109,8 +108,8 @@ module Adornment
           names = parameters(ir)
           to_h = %w[str sym].map { |suffix| format(TO_H, suffix: suffix, **names) }
           attributes = [
-            format(ATTRIBUTES, name: "validate_attributes", instance: "input", validator: "__model_validate_str", **names),
-            format(ATTRIBUTES, name: "validate_attributes_to_h", instance: "__model_dump(input)", validator: "__model_validate_to_h_str", **names)
+            format(ATTRIBUTES, name: "__model_validate_attributes", instance: "input", validator: "__model_validate_str", **names),
+            format(ATTRIBUTES, name: "__model_validate_attributes_to_h", instance: "__model_dump(input)", validator: "__model_validate_to_h_str", **names)
           ]
           klass.class_eval([SOURCE, *to_h, *attributes].join("\n"), "(adornment-model) #{Shared.label(klass)} validation", 1)
         end

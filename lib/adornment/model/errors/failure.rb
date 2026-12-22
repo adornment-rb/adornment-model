@@ -116,7 +116,7 @@ module Adornment
       # @param outer [Array, nil] the prefix of the enclosing node
       def flatten_into(out, outer)
         prefix = outer ? [*outer, *@prefix] : @prefix
-        prefix = [*prefix, @index] unless @index.nil?
+        prefix = [*prefix, @index] unless nil.equal?(@index) # a map key may be a BasicObject, which has no `nil?`
         if @inner.instance_of?(Failure) then Failure.flatten(@inner.nodes, prefix, out)
         elsif @inner.instance_of?(Nested) then @inner.flatten_into(out, prefix)
         else out << Failure.prefixed(@inner, prefix)

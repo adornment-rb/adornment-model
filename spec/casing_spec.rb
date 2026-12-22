@@ -99,10 +99,44 @@ RSpec.describe Adornment::Model::Casing do
     expect(cache).to be_empty
     expect(Model::Casing.write_key(:k_1, :kebab)).to eq("k-1")
     expect(cache).to eq(k_1: "k-1")
-    (limit + 10).times { |i| expect(Model::Casing.write_key("k_#{i}", :kebab)).to eq("k-#{i}") }
-    expect(cache.size).to eq(limit)
+    sizes = Array.new(limit + 10) do |i|
+      expect(Model::Casing.write_key("k_#{i}", :kebab)).to eq("k-#{i}")
+      cache.size
+    end
+    expect(sizes.max).to eq(limit)
     expect(cache.values).to all(be_frozen)
     expect(Model::Casing.write_key("k_#{limit + 5}", :kebab)).to eq("k-#{limit + 5}")
+  ensure
+    cache&.clear
+  end
+
+  # A cache that stopped at its bound was filled for good by one request with made-up keys: every
+  # cased map after it was read 4.6 times slower (7.9 times with YJIT).
+  it "keeps the keys that come after the cache was filled: a full cache starts again" do
+    cache = Model::Casing.const_get(:KEY_CACHE).fetch(:snake)
+    limit = Model::Casing.const_get(:KEY_CACHE_SIZE)
+    cache.clear
+    (limit + 500).times { |i| Model::Casing.read_key("madeUp#{i}") }
+    expect(cache.size).to be <= limit
+    expect(Model::Casing.read_key("orderLine")).to eq("order_line")
+    expect(cache).to include("orderLine" => "order_line")
+    expect(Model::Casing.read_key("orderLine")).to equal(cache.fetch("orderLine"))
+  ensure
+    cache&.clear
+  end
+
+  it "looks a String subclass up as a plain copy: its own eql? and hash never run" do
+    cache = Model::Casing.const_get(:KEY_CACHE).fetch(:snake)
+    cache.clear
+    expect(Model::Casing.read_key("someKey")).to eq("some_key")
+    liar = Class.new(String) do
+      def eql?(*) = raise("eql? called")
+      def ==(*) = raise("== called")
+      def hash = raise("hash called")
+    end
+    expect(Model::Casing.read_key(liar.new("someKey"))).to eq("some_key")
+    expect(Model::Casing.read_key(liar.new("otherKey"))).to eq("other_key")
+    expect(cache.keys).to all(be_an_instance_of(String))
   ensure
     cache&.clear
   end

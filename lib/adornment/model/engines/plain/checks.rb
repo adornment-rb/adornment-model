@@ -189,8 +189,17 @@ module Adornment
                 item = list[i]
                 # A nil item of a nullable type passes: no checks, no item validators. (`nil.equal?`:
                 # never a method of the value.)
-                value = item_spec.nullable && !any && nil.equal?(item) ? nil : validated(checker.check(item, item_spec, depth), item_spec)
-                if value.instance_of?(Error) then (nodes ||= []) << Nested.new(spec.path, i, value)
+                if item_spec.nullable && !any && nil.equal?(item)
+                  value = nil
+                else
+                  value = checker.check(item, item_spec, depth)
+                  # An `Any` keeps any object as it is, an Error given as a value too: that is no failure.
+                  kept = any && value.equal?(item)
+                  value = validated(value, item_spec, EMPTY_PATH, kept)
+                  kept &&= value.equal?(item)
+                end
+                if kept then nil
+                elsif value.instance_of?(Error) then (nodes ||= []) << Nested.new(spec.path, i, value)
                 elsif value.instance_of?(Rejected) then value.each_node { |node| (nodes ||= []) << Nested.new(spec.path, i, node) }
                 elsif any then (out ||= list.dup)[i] = value unless value.equal?(item)
                 elsif !value.equal?(item) || !value.frozen? then (out ||= list.dup)[i] = value.frozen? ? value : Frozen.copy(value)
@@ -206,8 +215,10 @@ module Adornment
             # passed its checks: its value (transformed, or kept), or the validator's error as an item
             # Error (`path`: `[]`, or a key's `[:"[key]"]`). A String is frozen first, so a validator
             # never sees the caller's mutable object.
-            def validated(value, item_spec, path = EMPTY_PATH)
-              return value if !item_spec.validators || value.instance_of?(Error) || value.instance_of?(Rejected)
+            # @param kept [Boolean] whether the value is the object an `Any` was given (an Error given as a
+            #   value is one, and its validators see it)
+            def validated(value, item_spec, path = EMPTY_PATH, kept = false)
+              return value if !item_spec.validators || (!kept && (value.instance_of?(Error) || value.instance_of?(Rejected)))
 
               value = Fields.frozen_text(value)
               result = Validators.run(item_spec.owner, item_spec.validators, value)
@@ -242,11 +253,13 @@ module Adornment
                 end
                 raw = values[i]
                 value = value_spec.nullable && !any && nil.equal?(raw) ? nil : value_spec.checker.check(raw, value_spec, depth)
-                if value.instance_of?(Error) then (nodes ||= []) << Nested.new(spec.path, at ||= Model::Map.at(given), value)
-                elsif value.instance_of?(Rejected) then value.each_node { |node| (nodes ||= []) << Nested.new(spec.path, at ||= Model::Map.at(given), node) }
+                # An `Any` keeps any object as it is, an Error given as a value too: that is no failure.
+                kept = any && value.equal?(raw)
+                if !kept && value.instance_of?(Error) then (nodes ||= []) << Nested.new(spec.path, at ||= Model::Map.at(given), value)
+                elsif !kept && value.instance_of?(Rejected) then value.each_node { |node| (nodes ||= []) << Nested.new(spec.path, at ||= Model::Map.at(given), node) }
                 elsif clean && !(value_spec.nullable && !any && nil.equal?(value))
-                  value = validated(value, value_spec)
-                  (nodes ||= []) << Nested.new(spec.path, at ||= Model::Map.at(given), value) if value.instance_of?(Error)
+                  value = validated(value, value_spec, EMPTY_PATH, kept)
+                  (nodes ||= []) << Nested.new(spec.path, at ||= Model::Map.at(given), value) if value.instance_of?(Error) && !(kept && value.equal?(raw))
                 end
                 value = Fields.frozen_text(value)
                 changed = true unless key.equal?(given) && value.equal?(raw)

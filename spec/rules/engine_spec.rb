@@ -93,7 +93,7 @@ RSpec.describe "Rules engine: generated methods" do
     it "prints no name or key that is not an identifier, whatever the IR says" do
       klass = rules { Field(Integer); attr_reader :a }.__model_compile!
       field = klass.schema[:fields][0]
-      %i[__model_validate_str __model_validate_sym __model_validate_to_h_str validate_attributes validate_attributes_to_h].each do |method|
+      %i[__model_validate_str __model_validate_sym __model_validate_to_h_str __model_validate_attributes __model_validate_attributes_to_h].each do |method|
         entry = Model::Engines::Rules::Entry.fetch(method)
         ir = { **klass.schema, fields: [{ **field, name: :"a\"; raise 'boom'" }] }
         expect { Model::Engines::Rules::Compiler.new(klass, ir, entry).source }.to raise_error(Model::DefinitionError, /is not an identifier/), method.to_s
@@ -275,11 +275,11 @@ RSpec.describe "Rules engine: generated methods" do
 
     it "are generated on their first call, each on its own, once" do
       expect(tree.validate_attributes(row).to_h).to eq(leaves: [{ n: 1 }, { n: 2 }], any: 3)
-      expect(generated(tree).keys).to eq(%i[__model_validate_str __model_json_str validate_attributes])
+      expect(generated(tree).keys).to eq(%i[__model_validate_str __model_json_str __model_validate_attributes])
       expect(tree.validate_attributes_to_h(row)).to eq(leaves: [{ n: 1 }, { n: 2 }], any: 3)
       expect(tree.cased(:camel).validate_attributes_to_wire(row)).to eq("leaves" => [{ "n" => 1 }, { "n" => 2 }], "any" => 3)
       all = generated(tree)
-      expect(all.keys).to eq(%i[__model_validate_str __model_json_str validate_attributes validate_attributes_to_h
+      expect(all.keys).to eq(%i[__model_validate_str __model_json_str __model_validate_attributes __model_validate_attributes_to_h
                                 __model_validate_str_camel __model_json_str_camel __model_validate_attributes_to_wire_camel])
       expect(generated(leaf).keys).to eq(all.keys)
 
@@ -296,7 +296,7 @@ RSpec.describe "Rules engine: generated methods" do
       threads = Array.new(8) { Thread.new { gate.pop && [tree.validate_attributes(row).to_h, tree.validate_attributes_to_h(row)] } }
       8.times { gate << true }
       expect(threads.flat_map(&:value).uniq).to eq([{ leaves: [{ n: 1 }, { n: 2 }], any: 3 }])
-      %i[validate_attributes validate_attributes_to_h __model_validate_attributes_list __model_validate_attributes_to_h_list].each do |name|
+      %i[__model_validate_attributes __model_validate_attributes_to_h __model_validate_attributes_list __model_validate_attributes_to_h_list].each do |name|
         expect(Model::Engines::Rules::Compiler).to have_received(:evaluate).with(anything, anything, anything, name).exactly(name.end_with?("list") ? 1 : 2).times
       end
     end
@@ -348,14 +348,14 @@ RSpec.describe "Rules engine: generated methods" do
       expect(klass.validate_attributes({ n: 42 }).to_h).to eq(n: 42, s: boom)
       expect(klass.validate_attributes_to_h({ "the-n" => 41, s: "x" }).errors.map { |e| [e.path, e.code] })
         .to eq([[[:"the-n"], :greater_than], [[:s], :literal_error]])
-      source = generated(klass).values_at(:validate_attributes, :validate_attributes_to_h).join
+      source = generated(klass).values_at(:__model_validate_attributes, :__model_validate_attributes_to_h).join
       expect(source).to include("41", '"the-n"').and not_include_boom
     end
 
     def not_include_boom = satisfy("not print a declared value") { |source| !source.include?("boom") }
 
     it "keep their constants reserved" do
-      { validate_attributes: :MODEL_VALIDATE_ATTRIBUTES, validate_attributes_to_h: :MODEL_VALIDATE_ATTRIBUTES_TO_H_ROOT }.each do |method, name|
+      { __model_validate_attributes: :MODEL_VALIDATE_ATTRIBUTES, __model_validate_attributes_to_h: :MODEL_VALIDATE_ATTRIBUTES_TO_H_ROOT }.each do |method, name|
         klass = rules { Field(Integer); attr_reader :a }.__model_compile!
         klass.const_set(name, 1)
         expect { klass.public_send(method, { a: 1 }) }.to raise_error(Model::DefinitionError, /defines #{name}; DTO classes reserve/)

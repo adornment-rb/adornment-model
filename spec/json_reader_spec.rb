@@ -110,4 +110,15 @@ RSpec.describe "Model.json_reader" do
     expect(reader.built).to eq([klass])
     expect(reader.read).to eq(['{"id":1}'])
   end
+
+  it "is asked by the model's validate_json that a class's own calls with super" do
+    Model.json_reader = reader
+    klass = user
+    def klass.validate_json(source) = [super]
+    known = klass.new(id: 7)
+    reader.answers["known"] = known
+    2.times { expect(klass.validate_json("known")).to match([equal(known)]) }
+    expect(klass.validate_json('{"id":1}')).to eq([klass.new(id: 1)])
+    expect(reader.built).to eq([klass])
+  end
 end

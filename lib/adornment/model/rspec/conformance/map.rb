@@ -227,5 +227,19 @@ module Adornment::Model
         .to eq([:map, { max_entries: 2 }, :string, [:pattern], :list, [:v]])
       expect(klass.schema[:features]).to include(:maps, :map_key_constraints, :item_validators)
     end
+
+    # A BasicObject has no `nil?`; only a Hash that compares by identity can hold one as a key.
+    it "reports a key that is a BasicObject without calling it" do
+      key = BasicObject.new
+      given = {}.compare_by_identity
+      given[key] = "x"
+      [String, Symbol, Integer].each_with_index do |type, i|
+        klass = dto("MapOfBasic#{i}") { Field(Map[type, Integer]); attr_reader :m }
+        result = klass.validate("m" => given)
+        expect(result).to be_failure
+        expect(result.errors.map { |e| [e.path.size, e.path[1].equal?(key), e.code] }).to include([3, true, Messages::TYPE_CODES.fetch(IR.build(klass, warn: false)[:fields][0][:type][:key][:kind])])
+        expect(result.messages.first).to start_with("m.#<BasicObject>.[key]: ")
+      end
+    end
   end
 end

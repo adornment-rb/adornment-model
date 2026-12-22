@@ -15,17 +15,9 @@ gives up on anything it is not sure about (`lib/adornment/model/json_reader.rb`)
 
 Found while measuring 0.2.0 (2026-12-23, Ruby 4.0.5, Apple M5). Nothing here changes a result.
 
-1. **Boolean text, faster.** In lax mode the text of a Boolean field is compared with the 12 accepted words one by
-   one, so text that is none of them costs the most: a third to a half of the time of an invalid input with such a
-   field.
-   - Wanted: the same words accepted, in any ASCII case and also from a String subclass, and everything else refused
-     as now (non-ASCII letters that fold to ASCII ones, broken UTF-8, UTF-16, a line break after the word).
-   - A trial with one regular expression each for true and false took the "defaults lax invalid" case from 1112 to
-     697 ns, and from 571 to 296 ns with YJIT; text that is accepted took the same time.
-   - Done when the conformance suite covers the cases above for every engine, the golden file has not changed, and
-     `REUSE=1 ruby benchmarks/run.rb` shows the gain and no slower case.
-   - The four words added after the run of 2026-10-23 are about two thirds of what invalid lax input lost since
-     then. Find the rest.
+1. **Boolean text, faster.** Done on 2026-12-23: one lookup in a table of the 82 spellings (`Coerce::BOOLEAN_TEXT`).
+   Open from it: the four words added after the run of 2026-10-23 were about two thirds of what invalid lax input
+   lost since then. Find the rest.
 2. **Speed with YJIT that depends on earlier input.** Some calls stay slower when the class was first used with
    other input: `:rules` with defaults used takes 108 ns alone and 196 ns after inputs that gave every field, and
    some rows of `benchmarks/json.rb` change with their order. An application sees such mixed input, so find the
@@ -34,6 +26,19 @@ Found while measuring 0.2.0 (2026-12-23, Ruby 4.0.5, Apple M5). Nothing here cha
    every input of `json.rb` in a process of its own.
 3. **`:rules`, invalid input.** Five wrong values in strict mode take 1079 ns against codegen's 581 (342 against 240
    with YJIT). Profile it, and keep the rules as readable as they are.
+
+From the audit of 2026-12-23 (reports/adornment-model-audit.md in the monorepo):
+
+4. **`:rules` and `:plain` in a Fiber at `max_depth: 256`.** A map of the class reaches 235 levels on `:rules`, a
+   list of maps 157, the same with custom validators 174; `:plain` reaches 119 to 188. Codegen reaches 256. Done when
+   the conformance suite's Fiber example covers a map, a list of maps and validators, and passes on every engine.
+5. **`==`, `hash` and `inspect` of an instance nested deeper than about 130 in a Fiber** overflow its stack
+   (`hash` at 136, `inspect` at 173, `==` at 176).
+6. **Deeply nested frozen containers in an `Any`.** `Ractor.shareable?` walks them to the end before the depth is
+   counted, and overflows the stack on 200,000 levels. No parser gives such input by default. A rescue of the
+   overflow is not reliable: a test of it killed the test process (SIGILL) under a TracePoint.
+7. **Whitespace around Time and Date text** (`"2024-01-01\n"` is accepted, `" 2024-01-01"` is not), and **text of
+   millions of digits** for an Integer field (0.22 s per million digits, as `JSON.parse` takes for a number): decide.
 
 ## Next
 

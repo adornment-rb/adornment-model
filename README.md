@@ -67,7 +67,12 @@ User.__model_source                                        # the generated code
   `min_entries: max_entries:` (maps).
   **Keyword arguments constrain the type immediately to their left.**
 - `max_depth:` (default 64, at most 256): for classes that nest themselves (directly, through
-  others, or through a list), how deep one input may go; deeper input is a `depth_exceeded` error.
+  others, through a list or through an `AnyOf`), how deep one input may go; deeper input is a
+  `depth_exceeded` error. The default fits a Fiber's stack on every engine. Above about 110, some
+  shapes need more stack than a Fiber has by default (maps of the class on `:rules`, and `==`, `hash`
+  and `inspect` of an instance nested that deep): on a Fiber-based server set
+  `RUBY_FIBER_VM_STACK_SIZE` higher (with 524288 a list of maps 256 deep validates on `:rules`), or keep
+  `max_depth:` lower.
 - `pattern:` and untrusted input (ReDoS): a match is bounded by the Regexp's own `timeout:`
   (`Regexp.new(source, timeout: 0.1)`), else by `pattern_timeout: 0.1` (seconds, default nil,
   inherited), else by the global `Regexp.timeout`. A match past it is the value's
@@ -136,6 +141,33 @@ def self.pair(row) = row.size == 2 ? row : Adornment::Model.error("needs two") #
 Validates(:rows)
 def self.not_all_zero(rows) = rows.flatten.any?(&:positive?) ? rows : Adornment::Model.error("is empty")
 ```
+
+### A `validate` of your own
+
+A class can define `validate`, `new` or any other method it is validated with (`validate!`, `validate_json`,
+`validate_json!`, `validate_to_h`, `validate_attributes`, `validate_attributes_to_h`), and call the model's with
+`super`:
+
+```ruby
+class Contact
+  include Adornment::Model[]
+
+  Field String
+  attr_reader :email
+
+  # Older clients send "mail".
+  def self.validate(input)
+    input = input.merge("email" => input["mail"]) if input.is_a?(Hash) && input.key?("mail")
+    super
+  end
+end
+
+Contact.validate("mail" => "ada@example.com").email # => "ada@example.com"
+```
+
+It runs on every call, for subclasses too, and may also come from a module the class extends. `validate!` calls
+`validate`, and `validate_json!` calls `validate_json`. Nothing else goes through it: not the other methods, not
+another casing (`cased(:camel)`), and not another model with a field of this class. A check that must always run belongs in a validator.
 
 ## Lists
 
@@ -289,8 +321,10 @@ attr_reader :break_start # Unset, nil or a String
 
 `AnyOf[String, Integer]` takes a value of one of several types. They are tried in order and strictly,
 whatever the class's `mode:`, so `"5"` stays a String and `5` an Integer. A member may be a model class
-(`AnyOf[String, FilterOperators]`), which validates with its own `mode:`. `in:` is the only constraint,
-and a class cannot reach itself through an `AnyOf`.
+(`AnyOf[String, FilterOperators]`), which validates with its own `mode:`. `in:` is the only constraint.
+A class may reach itself through an `AnyOf` (`Field AnyOf[Integer, Expr]` in `Expr`, or a list of it):
+`max_depth:` bounds it, and a value nested deeper is a `union_type` error at the outermost `AnyOf`, as
+any value is that none of the types accepts.
 
 ## Names outside Ruby
 
@@ -458,6 +492,11 @@ check: JSON.parse passes broken UTF-8 through. Documents deeper than JSON.parse'
 (the gem requires json 2.13 or later, the oldest that can reject them: on json 2.x the parse
 passes `allow_duplicate_key: false`, json 3 rejects them by default). Ruby 3.3 and 3.4 ship an
 older json, so Bundler installs a newer one there.
+
+`to_json` has the same limit: an instance that needs more than 100 levels of JSON arrays and objects
+raises `JSON::NestingError`. `max_depth:` counts classes, not JSON levels: a class with a list of
+itself takes two levels each, so such an instance can be written up to 49 nestings deep. Only input
+that did not come from `validate_json` can be deeper.
 
 A gem may set `Adornment::Model.json_reader` to something that reads the text faster (adornment-model-native,
 experimental, does it in Rust). It returns an instance or gives up, so results and errors stay the same; the
