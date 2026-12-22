@@ -2,9 +2,9 @@
 
 # Golden generated source (spec/golden_spec.rb): a refactoring of the compiler must leave every
 # generated method byte for byte as it was. With MODEL_GOLDEN_OUT=<file>, every compiled
-# class's `__model_source` is recorded under the example that compiled it (its id and the order
-# within it), and after the suite under "benchmarks/profiles" for the benchmark profiles'
-# classes. The run is made deterministic by GOLDEN_ENV (fixed seeds, smaller random sizes).
+# class's source (its validators for String keys, then for Symbol keys), and every value validator's, is recorded under the
+# example that compiled it (its id and the order within it), and after the suite under
+# "benchmarks/profiles" for the benchmark profiles' classes. The run is made deterministic by GOLDEN_ENV (fixed seeds, smaller random sizes).
 module Golden
   # Gzipped (576 classes, ~4 MB of text): `rake golden` writes it, spec/golden_spec.rb reads it.
   FILE = File.expand_path("../golden/generated_sources.txt.gz", __dir__)
@@ -61,17 +61,33 @@ module Golden
     end
   end
 
-  # Records after the compiler evaluated the source.
+  # The validators of both key styles, whichever the class declares and whether or not the other is
+  # generated yet.
+  # @return [String]
+  def self.source(klass, ir = klass.schema)
+    codegen = Adornment::Model::Engines::Codegen
+    %i[str sym].map { |name| codegen::Compiler.new(klass, ir, codegen::Part.fetch(name)).render }.join
+  end
+
+  # Records after the compiler installed the class's methods.
   module Recorder
-    def install
+    def install(klass, ir)
       super
-      Golden.record(@klass.instance_variable_get(:@__model_source))
+      Golden.record(Golden.source(klass, ir))
+    end
+  end
+
+  # The same for the validators of values outside any class (a TypeAdapter's, an AnyOf member's).
+  module ValueRecorder
+    def build(...)
+      super.tap { Golden.record(new(...).render) }
     end
   end
 end
 
 if (out = ENV["MODEL_GOLDEN_OUT"])
-  Adornment::Model::Engines::Codegen::Compiler.prepend(Golden::Recorder)
+  Adornment::Model::Engines::Codegen::Compiler.singleton_class.prepend(Golden::Recorder)
+  Adornment::Model::Engines::Codegen::ValueCompiler.singleton_class.prepend(Golden::ValueRecorder)
   RSpec.configure do |config|
     config.around do |example|
       Golden.key = example.id

@@ -20,7 +20,7 @@ end
 # failure is reproduced with SEED=<n> bundle exec rspec spec/fuzz/differential_spec.rb.
 # SCHEMAS= and INPUTS= scale the run (default here: 1000 x 40).
 namespace :fuzz do
-  desc "Run the codegen-vs-plain differential fuzz on a random seed"
+  desc "Run the differential fuzz (codegen and rules against plain) on a random seed"
   task :random do
     seed = Random.new_seed % 1_000_000
     puts "SEED=#{seed}"

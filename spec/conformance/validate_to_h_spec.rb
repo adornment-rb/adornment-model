@@ -5,7 +5,7 @@ require_relative "../support/validate_to_h_check"
 # The conformance suite on each engine, every validate call checked against validate_to_h: see
 # {ValidateToHCheck} (spec/support/validate_to_h_check.rb).
 RSpec.describe "validate_to_h against validate + to_h (differential, conformance inputs)" do
-  %i[codegen plain].each do |engine|
+  %i[codegen plain rules].each do |engine|
     context "on #{engine}" do
       before { ValidateToHCheck.record }
       after { ValidateToHCheck.check_all }

@@ -72,6 +72,28 @@ module Adornment
           end
         end
 
+        # The validation of one value outside any class ({Engine.value_validator}): its checks alone.
+        class ValueValidator
+          # @param node [Hash] an IR type node
+          # @param config [Hash] a schema's `config:`
+          # @param casing [Symbol] one of {Casing::STYLES}
+          def initialize(node, config, casing)
+            renamed = casing unless casing == :declared
+            @spec = Planner.new(nil, { config: config, recursive: false }, casing: renamed).value(node)
+            @node = node
+            @keys = renamed || :string
+            freeze
+          end
+
+          # @return [Object, Failure] the value as a field stores it
+          def validate(value)
+            return if nil.equal?(value) && @spec.nullable
+
+            result = @spec.checker.check(value, @spec, 0)
+            Rejected === result ? Failure.new(result.into(nil), value, @node, @keys) : Fields.frozen_text(result)
+          end
+        end
+
         # Everything around a field's checks.
         module Fields
           class << self
@@ -91,8 +113,7 @@ module Adornment
             def custom(klass, value, spec)
               return value if !spec.validators || Rejected === value
 
-              value = value.dup.freeze if (::String === value || Temporal.value?(value)) && !value.frozen?
-              result = Validators.run(klass, spec.validators, value)
+              result = Validators.run(klass, spec.validators, frozen_text(value))
               CustomError === result ? Rejected.one(Validators.at(spec.path, result)) : result
             end
 
@@ -106,6 +127,10 @@ module Adornment
               Input.plain(input) if ::Hash === input
             end
 
+            # A String, Time or Date as stored: frozen, and copied when the caller's is not. Any other
+            # value as it is.
+            def frozen_text(value) = (::String === value || Temporal.value?(value)) ? frozen(value) : value
+
             # A String field's value as stored: frozen (copied once the whole input is valid).
             def frozen(value) = value.frozen? ? value : value.dup.freeze
           end
@@ -118,7 +143,7 @@ module Adornment
           VALIDATORS = { [:string, false] => :__model_validate_str, [:symbol, false] => :__model_validate_sym,
                          [:string, true] => :__model_json_str, [:symbol, true] => :__model_json_sym }.freeze
 
-          # @param klass [Class]
+          # @param klass [Class, nil] nil for a value outside any class ({#value})
           # @param ir [Hash] the class's {IR} (in a casing: {Casing.ir})
           # @param casing [Symbol, nil] the casing the plans read ({Casing}): its keys, its map keys
           #   read into snake_case, its nested classes' casing methods
@@ -141,6 +166,13 @@ module Adornment
             Plan.new(klass: @klass, keys: @casing || style, fields: fields, known: known, max_depth: (config[:max_depth] if @ir[:recursive]),
                      depth_failure: once(:depth) { depth_failure }, texts: fields.each_index.select { |i| fields[i].text || Temporal::KINDS.include?(@ir[:fields][i][:type][:kind]) }.freeze,
                      root: once(:root) { Failure.root(@klass) })
+          end
+
+          # @param node [Hash] an IR type node
+          # @return [Spec] a value's outside any class: its own errors have the path `[]`
+          def value(node)
+            record = ->(code, ctx = nil) { Rejected.one(Error.of(Checks::EMPTY_PATH, code, ctx)) }
+            value_spec(node, :string, Checks::EMPTY_PATH, record, nil, 0, false)
           end
 
           private

@@ -1,7 +1,7 @@
 # Benchmarks
 
-Version 0.1.0: flat scalars, optional fields and defaults, nested DTOs, lists, inheritance,
-custom validators, `validate_json` and `to_h`.
+Version 0.2.0: flat scalars, optional fields and defaults, nested DTOs, lists, invalid input, `validate_json`,
+`validate_attributes`, `to_h` and `to_wire`, the codegen and rules engines, and 0.2.0 against 0.1.0.
 
 ## How to run
 
@@ -9,7 +9,10 @@ custom validators, `validate_json` and `to_h`.
 cd benchmarks
 bundle install        # its own Gemfile: benchmark-ips, dry-schema, dry-struct, this gem
 ruby run.rb           # every implementation, interpreter and YJIT, 3 rounds
+REUSE=1 ruby run.rb   # this gem only; dry and plain Ruby from the last results
 ruby check_ratio.rb   # the speed gate (below); run after every phase
+ruby compare.rb 0.1.0 # this version against a published one (below)
+ruby attributes.rb    # validate_attributes vs a Hash copied by hand (below)
 ruby json.rb          # validate_json vs JSON.parse + validate (below)
 ruby codegen.rb       # adornment-model only: runtime per entry point, compile and require time (below)
 ```
@@ -18,6 +21,11 @@ ruby codegen.rb       # adornment-model only: runtime per entry point, compile a
 the machine spreads over every implementation. It writes the raw rounds to
 `benchmarks/results/<ruby>-<platform>.json` and the table to `.md`. Env: `ROUNDS=` (3), `TIME=` and
 `WARMUP=` (2 and 1 seconds per benchmark-ips window).
+
+`REUSE=1` takes dry-schema and plain Ruby from `results/<ruby>-<platform>.json`, so that only this gem's
+engines run. They are measured again when the Ruby, the processor, the profiles, `suite.rb` or the versions of dry
+have changed since. Their speed then comes from another day, so before a release, or for a difference of a few
+percent, run it without the flag.
 
 - **Cells:** the mean of the rounds ± error.
 - **Error:** the sample standard deviation across rounds as a percentage of the mean, or the
@@ -47,108 +55,78 @@ Before it, the gate compared adornment-model, which does all of these, with a ba
 | same code, vs robust | 20 | 1.04 (nested, frozen strings) | 0.94 (flat text) | 0.94–1.26 |
 | phase 5 (inheritance) + `validate_json`, vs robust | 20 | 1.04 (flat text; nested) | 0.94 (flat text) | 0.94–1.22 |
 | 0.1.0 (full `run.rb` run; + `to_h`, custom validators) | 20 | 1.05 (nested) | 0.93 (flat text) | 0.93–1.29 |
+| 0.2.0 (full `run.rb` run, 2026-12-23) | 20 | 1.02 (nested) | 0.92 (flat text) | 0.92–1.29 |
 
 Rows up to the robustness fixes compare with the naive baseline (then the only one), later rows
 with the robust one. A first phase 5 run failed on one case (YJIT flat strict, 0.44). The cause
 was the benchmark, not the gem: a refactor of `profiles/flat.rb` made the lax and strict lambdas
 share one block, so one call site saw two receiver classes. With one lambda per mode again,
-that case measured 5.12M (1.09), as before. Every run: 2026-10-22, same machine. On the robustness row, the naive
+that case measured 5.12M (1.09), as before. Every run but the last: 2026-10-22, same machine. On the robustness row, the naive
 ratios of the same run were 0.63–0.88 (interpreter) and 0.79–1.13 (YJIT).
 
-## Refactoring gate
+## 0.2.0 against 0.1.0 (2026-12-23)
 
-`gate.rb` measures a change against adornment-model at a baseline commit (`BASELINE_REV`,
-default 7c1f53d, `Optional[T]`):
+`ruby compare.rb 0.1.0`: this version and the published gem on the same five profiles, interleaved, 3 rounds, every
+profile in a process of its own. Ruby 4.0.5, Apple M5, codegen. All rows:
+`results/compare-0.1.0-4.0.5-arm64-darwin25.md`. Calls per second; the ratio is 0.2.0's speed to 0.1.0's.
 
-```sh
-ruby benchmarks/gate.rb                   # this working tree
-AFTER=<rev> ruby benchmarks/gate.rb       # adornment-model at a commit
-ENGINE=plain ruby benchmarks/gate.rb      # the measured side compiles with that engine
-```
+| case | interp. 0.1.0 | interp. 0.2.0 | ratio | YJIT 0.1.0 | YJIT 0.2.0 | ratio |
+|---|---|---|---|---|---|---|
+| flat, `validate`, valid | 2.27M | 2.23M | 0.98x | 6.51M | 6.71M | 1.03x |
+| flat, `validate`, invalid | 813k | 806k | 0.99x | 1.67M | 1.67M | 1.00x |
+| flat, `to_h` | 8.86M | 8.00M | 0.90x | 13.92M | 13.79M | 0.99x |
+| flat, `to_wire` | 1.08M | 7.51M | 6.97x | 1.51M | 12.31M | 8.15x |
+| nested, `validate`, valid | 1.23M | 1.23M | 1.00x | 4.40M | 4.39M | 1.00x |
+| nested, `validate`, invalid | 863k | 866k | 1.00x | 2.94M | 2.87M | 0.98x |
+| nested, `to_h` | 4.61M | 4.15M | 0.90x | 8.57M | 8.72M | 1.02x |
+| nested, `to_wire` | 508k | 3.86M | 7.60x | 885k | 7.86M | 8.89x |
+| patterns, `validate`, valid | 2.18M | 2.18M | 1.00x | 4.55M | 4.66M | 1.02x |
+| patterns, `validate`, invalid | 2.39M | 2.39M | 1.00x | 6.39M | 6.32M | 0.99x |
+| patterns, `to_h` | 13.16M | 11.89M | 0.90x | 20.29M | 20.32M | 1.00x |
+| patterns, `to_wire` | 2.16M | 11.37M | 5.27x | 3.17M | 19.21M | 6.06x |
+| recursive, `validate`, valid | 26k | 26k | 1.00x | 78k | 78k | 1.01x |
+| recursive, `validate`, invalid | 19k | 19k | 1.01x | 47k | 47k | 1.00x |
+| recursive, `to_h` | 71k | 70k | 0.99x | 153k | 147k | 0.96x |
+| recursive, `to_wire` | 15k | 67k | 4.46x | 24k | 139k | 5.79x |
+| array 1000, `validate`, valid | 2.5k | 2.5k | 0.99x | 6.9k | 6.9k | 0.99x |
+| array 1000, `validate`, invalid | 2.1k | 2.1k | 1.00x | 7.0k | 6.5k | 0.94x |
+| array 1000, `to_h` | 11k | 10k | 0.98x | 21k | 20k | 0.97x |
+| array 1000, `to_wire` | 1.6k | 10k | 6.33x | 2.3k | 18k | 7.56x |
 
-The baseline and an `AFTER` revision are git worktrees under `tmp/gate/` (gitignored), created
-when missing, so the command needs no other checkout and later commits do not change what it
-measures. Every side runs the same `gate_suite.rb` (validate, validate!, validate_json, new and
-to_h on five profiles, valid and invalid input), which aborts if the library it loaded is not
-the one asked for. Two more profiles, `info any 1KB` (a ~1 KB JSON object in an `Any` field) and
-`info map 20` (`Map[String, Integer, gt: 0]` with 20 entries), valid and invalid, validate and
-validate_json, run only on a library that has the type; when the baseline lacks it they are
-listed for information (B's iterations per second and allocations per call), not judged. 5 rounds, interpreter and YJIT, the baseline twice per round (A and A') in a
-rotating order; it waits for load ≤ `MAX_LOAD` (1.5) before each process. A case passes when the
-median B/A ratio is at least the lowest A'/A ratio of any round, and B allocates what A does; a
-case whose A'/A median is outside 1 ± `NOISE` (0.03) is noisy, not judged, and listed to run
-again with `ONLY=`.
+All rows in short, and the times to compile and load:
 
-## Gate: 3bd1c74 against 7c1f53d (2026-10-23)
+| what | interpreter | YJIT |
+|---|---|---|
+| `validate`, `validate_json`, `new`, `validate_to_h`, valid and invalid (35 rows) | 0.97–1.03x | 0.94–1.11x |
+| `to_h` | 0.90–0.99x | 0.96–1.02x |
+| `to_wire` | 4.5–7.6x | 5.8–8.9x |
+| compiling 50 classes | 57.0 → 36.4 ms | 55.3 → 32.9 ms |
+| compiling 500 classes | 612 → 390 ms | 552 → 349 ms |
+| compiling the first class of a process | 1.2 → 0.8 ms | 3.0 → 6.2 ms |
+| `require "adornment/model"` | 11.1 → 14.5 ms | 11.2 → 14.5 ms |
 
-`AFTER=3bd1c74 MAX_LOAD=3.0 ruby benchmarks/gate.rb`: Ruby 4.0.5 (arm64-darwin25, Apple M5), json
-3.1, 5 rounds, A = adornment-model at 7c1f53d (`Optional[T]`), B = 3bd1c74 (the two YJIT fixes,
-`Any`, `Map`); load at most 3.0 (highest seen 2.64), A/A band ±3%. Full tables:
-`results/gate-4.0.5-arm64-darwin25-3bd1c74.md`.
+- **`to_wire`** is generated for each class now, and allocates only the Hashes and Arrays it returns.
+- **`to_h`** checks that the object is of the class itself, not of a subclass that may leave a field
+  `Unset`: about 10 ns per object in the interpreter, nothing measurable with YJIT.
+- **`require`** loads 76 files instead of 39. About half of the 3 ms is the rules engine. Each class
+  then compiles about 0.4 ms faster, so from about 8 classes on an application starts faster.
+- **The first class with YJIT** takes longer because YJIT compiles the generator itself then.
 
-- **Validity:** no noisy row (every A'/A median within 1 ± 0.03). Allocations per call identical
-  in all 90 judged rows.
-- **The YJIT fixes:** `new` 1.23–3.08x (nested valid 3.08, recursive valid 2.86, array 1000
-  valid 2.75, patterns valid 1.85, invalid rows 1.23–1.32); `to_h` on nested values 1.16–1.22x.
-  Interpreter rows unchanged (0.99–1.03).
-- **Gate: FAIL, 8 rows.**
-  - YJIT `validate!`, below their band: nested valid 0.953 (floor 0.975), patterns valid 0.941
-    (0.954), patterns invalid 0.973 (0.981). Bisected below.
-  - Within 1.5% of a band floor of 0.985–1.000 (median B/A 0.985–0.998): interpreter patterns
-    valid validate, recursive invalid validate, array 1000 invalid validate_json; YJIT flat valid
-    new, array 1000 invalid validate_json.
-
-Information only (B; the baseline has no `Any` or `Map`): median iterations per second,
-objects allocated per call.
-
-| case | interpreter | YJIT | allocations |
-|---|---|---|---|
-| `Any`, ~1 KB value, valid, validate | 95.0k | 171.8k | 45 |
-| `Any`, ~1 KB value, valid, validate_json | 72.9k | 114.7k | 126 |
-| `Any`, ~1 KB value, invalid (extra key), validate | 92.7k | 167.4k | 47 |
-| `Any`, ~1 KB value, invalid (extra key), validate_json | 70.8k | 113.0k | 128 |
-| `Map[String, Integer, gt: 0]`, 20 entries, valid, validate | 266.0k | 732.1k | 4 |
-| same, valid, validate_json | 205.5k | 223.6k | 8 |
-| same, invalid (every value 0), validate | 160.9k | 445.5k | 25 |
-| same, invalid, validate_json | 136.3k | 157.2k | 29 |
-
-### Bisect of the YJIT `validate!` rows (2026-10-23)
-
-`ONLY=` the three YJIT `validate!` rows, each commit against 7c1f53d, same settings (load at most
-3.0, highest seen 2.40). Median B/A (band floor):
-
-| AFTER | change | nested valid | patterns valid | patterns invalid |
-|---|---|---|---|---|
-| 91ba359 | Dumper out of `class << self` | 0.992 (0.989) pass | 1.004 (0.973) pass | 1.014 (0.995) pass |
-| 16a1316 | per-class `validate!` (`Shared::Validation`) | 1.001 (0.956) pass | **0.931** (0.986) FAIL | **0.986** (0.991) FAIL |
-| fd385c7 | `Any` | 1.010 (0.982) pass | **0.951** (0.967) FAIL | 1.008 (0.976) pass |
-| 64dafe7 | `Map` | 0.976 (0.974) pass | **0.928** (0.984) FAIL | **0.920** (0.968) FAIL |
-
-- **patterns valid** moved at 16a1316, by 5–7%, and stayed there. That commit evaluates
-  `validate!` once per class instead of sharing one method, which fixed `new` (1.23–3.08x) but
-  costs this row. Allocations are unchanged (1 per call).
-- **patterns invalid** is within about 1.5% of its floor at 16a1316 and fd385c7, and 0.920 at
-  64dafe7. It needs another run before it is called a change.
-- **nested valid** passes at every commit when run alone. Its 0.953 in the full gate depends on
-  what else runs in the process.
-
-Nothing was changed for these rows yet.
-
-The commits named in this file are from the monorepo the gem was developed in. This repository
-starts from one commit with all of that work, so `gate.rb` needs `BASELINE_REV=` set to a commit
-of this repository.
-
-## validate_json (2026-10-22)
+## validate_json (2026-12-23)
 
 `ruby json.rb` compares, on each profile's JSON source, `validate(JSON.parse(source))`,
 `validate(JSON.parse(source, freeze: true))`, and `validate_json(source)`. The last runs the
-trusted variant, with no entry guard and no subclass copies. 3 rounds, Ruby 4.0.5, results in
-`results/json-4.0.5-arm64-darwin25.md`.
+trusted variant, with no entry guard and no subclass copies. 3 rounds, Ruby 4.0.5, a process for each class,
+results in `results/json-4.0.5-arm64-darwin25.md`.
 
-| | interpreter | YJIT |
+| | interpreter | YJIT, the first input of each class |
 |---|---|---|
-| validate_json vs parse+validate | 0.94–1.19x | 0.94–1.13x |
-| nested / array cases | 1.08–1.19x | 1.01–1.07x |
+| validate_json vs parse+validate, flat and defaults | 0.94–1.02x | 1.01–1.02x |
+| nested / array cases | 1.09–1.21x | 1.03–1.10x |
+
+With YJIT the other inputs of a class (text, defaults used, invalid) show 1.23–1.60x in the results file. Do not
+rely on those: they ran in the same process after the class's first input, and their speed depends on that
+(docs/plan.md, "Next release").
 
 JSON.parse is most of the cost: under YJIT, `validate` of a parsed flat document runs at
 5.1M/s, and parse plus validate at 2.0M/s. So skipping the per-object guards shows only where
@@ -165,6 +143,41 @@ Measured on the way:
   the ± figures) and costs a keyword, so `validate_json` parses without it.
 - An earlier comparison that seemed to favor no freezing was confounded. Its fastest column
   skipped the wrapper, whichever freeze setting it used.
+
+## validate_attributes (2026-12-23)
+
+`ruby attributes.rb`: an order with 20 lines, to the Hash a response is made of. An application that has objects,
+or Hashes with Symbol keys, can copy them by hand into a Hash with String keys and call `validate_to_h`, or call
+`validate_attributes_to_h`. A String Hash needs no copy: its first column is `validate_to_h` alone. 3 rounds, Ruby
+4.0.5; mean microseconds per call ± error / objects allocated per call.
+
+### interpreter
+
+| source, engine | copy + validate_to_h | validate_attributes_to_h | validate_attributes |
+|---|---|---|---|
+| object, codegen | 8.2 ±1% / 44 | 10.1 ±7% / 22 | 10.9 ±1% / 42 |
+| object, rules | 8.7 ±8% / 44 | 10.6 ±2% / 22 | 11.5 ±1% / 42 |
+| Symbol Hash, codegen | 8.4 ±1% / 44 | 7.8 ±1% / 22 | 8.8 ±1% / 42 |
+| Symbol Hash, rules | 8.8 ±3% / 44 | 8.7 ±10% / 22 | 9.5 ±1% / 42 |
+| String Hash, codegen | 6.7 ±12% / 22 | 9.2 ±21% / 22 | 9.8 ±2% / 43 |
+| String Hash, rules | 6.9 ±0% / 22 | 9.4 ±0% / 22 | 10.7 ±1% / 43 |
+
+### YJIT
+
+| source, engine | copy + validate_to_h | validate_attributes_to_h | validate_attributes |
+|---|---|---|---|
+| object, codegen | 3.4 ±3% / 44 | 2.2 ±10% / 22 | 2.2 ±1% / 42 |
+| object, rules | 3.4 ±1% / 44 | 2.2 ±1% / 22 | 2.3 ±2% / 42 |
+| Symbol Hash, codegen | 3.7 ±2% / 44 | 2.4 ±2% / 22 | 2.5 ±2% / 42 |
+| Symbol Hash, rules | 3.7 ±3% / 44 | 2.6 ±7% / 22 | 2.6 ±10% / 42 |
+| String Hash, codegen | 2.3 ±15% / 22 | 3.2 ±4% / 22 | 3.3 ±1% / 43 |
+| String Hash, rules | 2.2 ±3% / 22 | 3.3 ±2% / 22 | 3.4 ±3% / 43 |
+
+- **With YJIT** `validate_attributes_to_h` takes about two thirds of the time of the copy and `validate_to_h`, and
+  half the objects.
+- **Without YJIT** it is no faster than a copy written by hand: 23% slower for objects, 7% faster for Symbol Hashes.
+- **A Hash with String keys** is read faster by `validate_to_h` (2.3 against 3.2 µs with YJIT), which looks only
+  for those keys.
 
 ## Profiles
 
@@ -234,7 +247,7 @@ prefixes item errors into a path Hash.
 | adornment-model | `mode: :lax` | `mode: :strict` | frozen instance or `Failure` (paths → issues) |
 | dry-schema + dry-struct | `Dry::Schema.Params` | `Dry::Schema.JSON` | `Dry::Struct` instance or the schema result |
 | plain Ruby | hand-written | hand-written | frozen instance or a `{field => Symbol}` Hash |
-| plain Ruby, robust | hand-written, adornment-model's invariant | hand-written, adornment-model's invariant | the same |
+| plain Ruby, robust (the speed gate only) | hand-written, adornment-model's invariant | hand-written, adornment-model's invariant | the same |
 
 dry uses `optional(...)` keys with `maybe`, and dry-struct defaults.
 
@@ -249,60 +262,63 @@ The implementations do not do exactly the same work:
 
 ## Results
 
-Ruby 4.0.5 (arm64-darwin25, Apple M5), 2026-10-23, 3 rounds, adornment-model at 16a1316 with
-the codegen engine (none of the profiles declares a validator). Mean iterations per second ±
-error / objects allocated per call. Treat differences under ~10%, and any cell with a large ±
-figure, as noise. "plain Ruby" is the naive hand-written validator, "plain Ruby, robust" the one
-that keeps adornment-model's invariant (`check_ratio.rb`'s baseline).
+Ruby 4.0.5 (arm64-darwin25, Apple M5), 2026-12-23, 3 rounds, adornment-model 0.2.0 with codegen and with the
+rules engine (none of the profiles declares a validator). The plain engine is a reference, not built for speed. Mean iterations per second ± error / objects allocated per call. Treat
+differences under ~10%, and any cell with a large ± figure, as noise. "plain Ruby" is the naive hand-written
+validator; the robust one, which keeps adornment-model's invariant, is only in the [speed gate](#speed-gate).
 
 ### Interpreter
 
-| case | adornment-model (codegen) | dry-schema + dry-struct | plain Ruby | plain Ruby, robust | codegen vs dry | codegen vs plain | codegen vs robust |
-|---|---|---|---|---|---|---|---|
-| flat lax valid (typed) | 1.98M ±1% / 3.0 | 69k ±1% / 51.0 | 2.39M ±1% / 3.0 | 1.66M ±1% / 3.0 | 28.5x | 0.8x | 1.2x |
-| flat lax valid (typed, frozen strings) | 2.20M ±1% / 1.0 | 70k ±1% / 51.0 | 2.80M ±3% / 1.0 | 1.85M ±1% / 1.0 | 31.6x | 0.8x | 1.2x |
-| flat lax valid (text) | 1.04M ±2% / 3.0 | 69k ±2% / 51.0 | 1.38M ±4% / 4.0 | 999k ±0% / 4.0 | 15.0x | 0.8x | 1.0x |
-| flat lax invalid | 989k ±2% / 2.0 | 47k ±1% / 183.0 | 1.28M ±2% / 3.0 | 1.01M ±1% / 3.0 | 21.1x | 0.8x | 1.0x |
-| flat strict valid | 1.99M ±1% / 3.0 | 73k ±1% / 51.0 | 2.41M ±1% / 3.0 | 1.68M ±1% / 3.0 | 27.1x | 0.8x | 1.2x |
-| flat strict invalid | 1.91M ±1% / 2.0 | 55k ±1% / 160.0 | 2.16M ±3% / 2.0 | 2.04M ±1% / 1.0 | 34.5x | 0.9x | 0.9x |
-| defaults lax valid (all given) | 2.11M ±3% / 3.0 | 55k ±7% / 83.0 | 2.39M ±1% / 3.0 | 1.65M ±1% / 3.0 | 38.2x | 0.9x | 1.3x |
-| defaults lax valid (defaults used) | 3.07M ±1% / 1.0 | 99k ±3% / 47.0 | 3.59M ±4% / 1.0 | 2.89M ±1% / 1.0 | 31.0x | 0.9x | 1.1x |
-| defaults lax invalid | 1.09M ±1% / 2.0 | 49k ±5% / 168.0 | 1.30M ±2% / 3.0 | 1.10M ±1% / 3.0 | 22.3x | 0.8x | 1.0x |
-| nested lax valid | 1.07M ±2% / 6.0 | 51k ±3% / 91.0 | 1.61M ±2% / 6.0 | 1.02M ±1% / 6.0 | 21.0x | 0.7x | 1.0x |
-| nested lax valid (frozen strings) | 1.19M ±5% / 3.0 | 50k ±6% / 91.0 | 1.89M ±1% / 3.0 | 1.12M ±1% / 3.0 | 23.6x | 0.6x | 1.1x |
-| nested lax invalid (4 errors, 2 levels down) | 839k ±1% / 8.0 | 37k ±5% / 226.0 | 538k ±2% / 13.0 | 450k ±7% / 13.0 | 22.4x | 1.6x | 1.9x |
-| array 1000 lax valid | 2.5k ±2% / 2002.0 | 114 ±8% / 59011.0 | 3.0k ±3% / 2003.0 | 2.3k ±2% / 2002.0 | 21.7x | 0.8x | 1.1x |
-| array 1000 lax valid (frozen strings) | 2.7k ±1% / 1002.0 | 115 ±7% / 59011.0 | 3.3k ±2% / 1003.0 | 2.4k ±1% / 1002.0 | 23.2x | 0.8x | 1.1x |
-| array 1000 lax every item invalid | 2.2k ±3% / 3003.0 | 90 ±10% / 117024.0 | 1.3k ±6% / 5003.0 | 1.1k ±5% / 5002.0 | 24.3x | 1.7x | 1.9x |
+| case | adornment-model (codegen) | adornment-model (rules engine) | dry-schema + dry-struct | plain Ruby | codegen vs dry | codegen vs plain Ruby | rules vs dry | rules vs plain Ruby | rules vs codegen |
+|---|---|---|---|---|---|---|---|---|---|
+| flat lax valid (typed) | 1.94M ±2% / 3.0 | 1.92M ±1% / 3.0 | 73k ±1% / 51.0 | 2.43M ±1% / 3.0 | 26.7x | 0.80x | 26.5x | 0.79x | 0.99x |
+| flat lax valid (typed, frozen strings) | 2.18M ±3% / 1.0 | 2.17M ±2% / 1.0 | 72k ±5% / 51.0 | 2.86M ±0% / 1.0 | 30.4x | 0.76x | 30.3x | 0.76x | 1.00x |
+| flat lax valid (text) | 1.02M ±1% / 3.0 | 718k ±1% / 3.0 | 72k ±4% / 51.0 | 1.42M ±1% / 4.0 | 14.2x | 0.72x | 10.0x | 0.51x | 0.70x |
+| flat lax invalid | 796k ±1% / 2.0 | 592k ±1% / 2.0 | 48k ±3% / 183.0 | 1.30M ±1% / 3.0 | 16.5x | 0.61x | 12.3x | 0.46x | 0.74x |
+| flat strict valid | 1.97M ±1% / 3.0 | 1.94M ±1% / 3.0 | 76k ±1% / 51.0 | 2.43M ±4% / 3.0 | 25.8x | 0.81x | 25.4x | 0.80x | 0.98x |
+| flat strict invalid | 1.80M ±1% / 2.0 | 832k ±3% / 3.0 | 57k ±1% / 160.0 | 2.19M ±2% / 2.0 | 31.7x | 0.82x | 14.6x | 0.38x | 0.46x |
+| defaults lax valid (all given) | 2.14M ±1% / 3.0 | 2.20M ±1% / 3.0 | 57k ±10% / 83.0 | 2.43M ±1% / 3.0 | 37.7x | 0.88x | 38.8x | 0.91x | 1.03x |
+| defaults lax valid (defaults used) | 3.02M ±4% / 1.0 | 2.84M ±3% / 1.0 | 102k ±1% / 47.0 | 3.64M ±3% / 1.0 | 29.8x | 0.83x | 28.0x | 0.78x | 0.94x |
+| defaults lax invalid | 867k ±1% / 2.0 | 615k ±4% / 2.0 | 51k ±1% / 168.0 | 1.32M ±1% / 3.0 | 17.0x | 0.66x | 12.1x | 0.46x | 0.71x |
+| nested lax valid | 1.05M ±9% / 6.0 | 1.03M ±2% / 6.0 | 52k ±1% / 91.0 | 1.63M ±8% / 6.0 | 20.2x | 0.64x | 19.9x | 0.63x | 0.98x |
+| nested lax valid (frozen strings) | 1.20M ±1% / 3.0 | 1.11M ±3% / 3.0 | 52k ±2% / 91.0 | 1.91M ±1% / 3.0 | 23.2x | 0.63x | 21.5x | 0.58x | 0.93x |
+| nested lax invalid (4 errors, 2 levels down) | 746k ±1% / 8.0 | 431k ±20% / 11.0 | 38k ±4% / 226.0 | 541k ±1% / 13.0 | 19.6x | 1.38x | 11.3x | 0.80x | 0.58x |
+| array 1000 lax valid | 2.5k ±6% / 2002.0 | 2.4k ±5% / 2002.0 | 118 ±8% / 59011.0 | 3.0k ±6% / 2003.0 | 21.0x | 0.82x | 20.8x | 0.81x | 0.99x |
+| array 1000 lax valid (frozen strings) | 2.7k ±3% / 1002.0 | 2.6k ±3% / 1002.0 | 117 ±9% / 59011.0 | 3.2k ±8% / 1003.0 | 22.9x | 0.83x | 22.5x | 0.82x | 0.98x |
+| array 1000 lax every item invalid | 2.1k ±13% / 3003.0 | 1.7k ±11% / 3004.0 | 92 ±13% / 117024.0 | 1.3k ±10% / 5003.0 | 22.4x | 1.59x | 18.9x | 1.34x | 0.84x |
 
 ### YJIT
 
-| case | adornment-model (codegen) | dry-schema + dry-struct | plain Ruby | plain Ruby, robust | codegen vs dry | codegen vs plain | codegen vs robust |
-|---|---|---|---|---|---|---|---|
-| flat lax valid (typed) | 5.26M ±2% / 3.0 | 163k ±1% / 51.0 | 5.47M ±3% / 3.0 | 4.81M ±3% / 3.0 | 32.4x | 1.0x | 1.1x |
-| flat lax valid (typed, frozen strings) | 6.61M ±3% / 1.0 | 163k ±1% / 51.0 | 6.98M ±3% / 1.0 | 5.87M ±7% / 1.0 | 40.4x | 0.9x | 1.1x |
-| flat lax valid (text) | 1.42M ±2% / 3.0 | 162k ±1% / 51.0 | 1.76M ±1% / 4.0 | 1.53M ±1% / 4.0 | 8.8x | 0.8x | 0.9x |
-| flat lax invalid | 2.15M ±2% / 2.0 | 84k ±1% / 183.0 | 1.98M ±1% / 3.0 | 1.93M ±1% / 3.0 | 25.6x | 1.1x | 1.1x |
-| flat strict valid | 5.40M ±3% / 3.0 | 164k ±1% / 51.0 | 5.56M ±3% / 3.0 | 4.90M ±3% / 3.0 | 32.9x | 1.0x | 1.1x |
-| flat strict invalid | 4.35M ±3% / 2.0 | 96k ±1% / 160.0 | 4.53M ±3% / 2.0 | 5.33M ±3% / 1.0 | 45.5x | 1.0x | 0.8x |
-| defaults lax valid (all given) | 6.48M ±3% / 3.0 | 101k ±1% / 83.0 | 6.60M ±3% / 3.0 | 5.75M ±4% / 3.0 | 64.0x | 1.0x | 1.1x |
-| defaults lax valid (defaults used) | 8.39M ±2% / 1.0 | 195k ±1% / 47.0 | 9.22M ±3% / 1.0 | 8.54M ±2% / 1.0 | 43.0x | 0.9x | 1.0x |
-| defaults lax invalid | 2.27M ±2% / 2.0 | 82k ±1% / 168.0 | 2.13M ±1% / 3.0 | 2.11M ±1% / 3.0 | 27.5x | 1.1x | 1.1x |
-| nested lax valid | 3.60M ±2% / 6.0 | 94k ±1% / 91.0 | 4.33M ±2% / 6.0 | 3.44M ±2% / 6.0 | 38.3x | 0.8x | 1.0x |
-| nested lax valid (frozen strings) | 4.50M ±2% / 3.0 | 94k ±1% / 91.0 | 5.72M ±2% / 3.0 | 4.27M ±2% / 3.0 | 47.7x | 0.8x | 1.1x |
-| nested lax invalid (4 errors, 2 levels down) | 2.71M ±2% / 8.0 | 57k ±1% / 226.0 | 648k ±1% / 13.0 | 615k ±1% / 13.0 | 47.6x | 4.2x | 4.4x |
-| array 1000 lax valid | 7.2k ±3% / 2002.0 | 171 ±9% / 59041.0 | 6.8k ±5% / 2003.0 | 7.0k ±2% / 2002.0 | 41.9x | 1.1x | 1.0x |
-| array 1000 lax valid (frozen strings) | 8.2k ±3% / 1002.0 | 172 ±10% / 59041.0 | 7.8k ±3% / 1003.0 | 8.0k ±3% / 1002.0 | 47.8x | 1.1x | 1.0x |
-| array 1000 lax every item invalid | 6.9k ±1% / 3003.0 | 124 ±13% / 117054.0 | 1.7k ±7% / 5003.0 | 1.7k ±8% / 5002.0 | 55.9x | 4.1x | 4.1x |
+| case | adornment-model (codegen) | adornment-model (rules engine) | dry-schema + dry-struct | plain Ruby | codegen vs dry | codegen vs plain Ruby | rules vs dry | rules vs plain Ruby | rules vs codegen |
+|---|---|---|---|---|---|---|---|---|---|
+| flat lax valid (typed) | 5.11M ±4% / 3.0 | 5.00M ±4% / 3.0 | 163k ±1% / 51.0 | 5.24M ±4% / 3.0 | 31.3x | 0.97x | 30.6x | 0.95x | 0.98x |
+| flat lax valid (typed, frozen strings) | 6.34M ±4% / 1.0 | 6.16M ±6% / 1.0 | 164k ±1% / 51.0 | 6.49M ±5% / 1.0 | 38.7x | 0.98x | 37.6x | 0.95x | 0.97x |
+| flat lax valid (text) | 1.38M ±1% / 3.0 | 1.11M ±1% / 3.0 | 163k ±1% / 51.0 | 1.74M ±1% / 4.0 | 8.5x | 0.79x | 6.8x | 0.64x | 0.80x |
+| flat lax invalid | 1.63M ±2% / 2.0 | 1.00M ±9% / 2.0 | 84k ±3% / 183.0 | 1.94M ±1% / 3.0 | 19.3x | 0.84x | 11.9x | 0.52x | 0.62x |
+| flat strict valid | 5.17M ±4% / 3.0 | 5.13M ±4% / 3.0 | 164k ±1% / 51.0 | 5.27M ±4% / 3.0 | 31.5x | 0.98x | 31.2x | 0.97x | 0.99x |
+| flat strict invalid | 4.11M ±3% / 2.0 | 2.14M ±2% / 3.0 | 96k ±1% / 160.0 | 4.34M ±5% / 2.0 | 42.9x | 0.95x | 22.3x | 0.49x | 0.52x |
+| defaults lax valid (all given) | 6.19M ±4% / 3.0 | 6.30M ±3% / 3.0 | 102k ±1% / 83.0 | 6.37M ±4% / 3.0 | 60.7x | 0.97x | 61.8x | 0.99x | 1.02x |
+| defaults lax valid (defaults used) | 7.94M ±5% / 1.0 | 4.70M ±3% / 1.0 | 194k ±1% / 47.0 | 8.85M ±6% / 1.0 | 40.8x | 0.90x | 24.1x | 0.53x | 0.59x |
+| defaults lax invalid | 1.71M ±1% / 2.0 | 1.09M ±4% / 2.0 | 82k ±1% / 168.0 | 2.06M ±3% / 3.0 | 20.8x | 0.83x | 13.3x | 0.53x | 0.64x |
+| nested lax valid | 3.50M ±3% / 6.0 | 3.56M ±2% / 6.0 | 93k ±1% / 91.0 | 4.11M ±3% / 6.0 | 37.5x | 0.85x | 38.1x | 0.87x | 1.02x |
+| nested lax valid (frozen strings) | 4.39M ±3% / 3.0 | 4.40M ±4% / 3.0 | 94k ±1% / 91.0 | 5.35M ±5% / 3.0 | 46.7x | 0.82x | 46.8x | 0.82x | 1.00x |
+| nested lax invalid (4 errors, 2 levels down) | 2.37M ±3% / 8.0 | 1.01M ±1% / 11.0 | 57k ±1% / 226.0 | 641k ±2% / 13.0 | 41.9x | 3.70x | 17.8x | 1.57x | 0.43x |
+| array 1000 lax valid | 7.1k ±8% / 2002.0 | 7.0k ±9% / 2002.0 | 176 ±12% / 59041.0 | 6.7k ±11% / 2003.0 | 40.3x | 1.05x | 39.9x | 1.04x | 0.99x |
+| array 1000 lax valid (frozen strings) | 8.2k ±7% / 1002.0 | 8.0k ±6% / 1002.0 | 174 ±14% / 59041.0 | 7.7k ±7% / 1003.0 | 47.1x | 1.06x | 46.3x | 1.04x | 0.98x |
+| array 1000 lax every item invalid | 6.5k ±7% / 3003.0 | 5.9k ±4% / 3004.0 | 129 ±14% / 117054.0 | 1.7k ±13% / 5003.0 | 50.7x | 3.91x | 45.9x | 3.54x | 0.91x |
 
 ### Reading the numbers
 
 - **Valid input:**
-  - Codegen is 1.0–1.3x the robust hand-written validators in the interpreter and 0.9–1.1x
-    under YJIT, against `check_ratio.rb`'s 0.7.
-  - Against the naive ones, which do none of the robustness checks, it is 0.6–0.9x
-    (interpreter) and 0.8–1.1x (YJIT).
-  - It is 9–64x dry-schema + dry-struct.
+  - Codegen is 8–61x dry-schema + dry-struct.
+  - Against plain Ruby, which does none of its robustness checks, it is 0.6–0.9x (interpreter)
+    and 0.8–1.1x (YJIT).
+- **The rules engine** (experimental):
+  - **Valid input** takes about as long as with codegen (0.93–1.03x its speed). Text that has to be converted
+    is slower (0.70x, 0.80x with YJIT). So are defaults with YJIT when the class was first used with every field
+    given, as in this table (0.59x); a class used only that way is as fast as with codegen.
+  - **Invalid input** runs at 0.46–0.84x of codegen's speed in the interpreter and 0.43–0.91x with YJIT.
+  - It is 7–62x dry-schema + dry-struct on valid input, 11–46x on invalid input.
 - **Missing keys filled by defaults** are the fastest case. Literal defaults are shared frozen
   objects, so a valid input with only `id` allocates just the instance.
 - **Allocations on valid input:** one object per instance plus one copy per mutable string.
@@ -311,10 +327,11 @@ that keeps adornment-model's invariant (`check_ratio.rb`'s baseline).
     strings, 2002 when each `sku` is copied.
   - dry allocates 47–91 objects per flat or nested input (59,011–59,041 for the array).
 - **Invalid input** (an Array of path-carrying errors, lazy nested nodes):
-  - **flat:** codegen is 0.8–1.1x plain Ruby (naive or robust), 21–46x dry;
-  - **nested:** 1.6x (interpreter) and 4.2x (YJIT) the naive hand-written validator, which
+  - **flat:** codegen is 0.6–0.9x plain Ruby, 17–43x dry; 0.1.0 is as
+    fast (above). The invalid inputs hold `"maybe"` for a Boolean, which is compared with every accepted word;
+  - **nested:** 1.4x (interpreter) and 3.7x (YJIT) the naive hand-written validator, which
     prefixes every inner error into a path Hash;
-  - **1000 items, every item invalid** (2000 errors): 1.7x and 4.1x plain Ruby, 24–56x dry.
+  - **1000 items, every item invalid** (2000 errors): 1.6x and 3.9x plain Ruby, 22–51x dry.
     Codegen allocates one errors Array, one Failure and one node per
     failing item (3003 objects); plain Ruby 5003, dry ~117,000.
   - Strings are copied only once the whole input is valid.
@@ -383,10 +400,12 @@ inside the rows that allocate (instance, copies).
 ## Not measured yet
 
 Ruby 3.3 and 3.4 benchmarks (the specs pass there, in Docker, with and without YJIT);
-the inheritance profile (phase 5); the gate with `ENGINE=plain`; `Any` and `Map` against
-dry-schema and plain Ruby; `validate_json` with `freeze: true` on the `Any` and `Map` profiles.
+the inheritance profile (phase 5); `Any` and `Map` at all, and against dry-schema and plain Ruby; `validate_json` with `freeze: true` on the `Any` and `Map` profiles.
 
 ## History
+
+Commits and phases named in this file are from the repository the gem was developed in before 0.1.0; this one starts
+from a single commit with all of that work.
 
 - Phase 1 (2026-10-21, single run): see git history of this file.
 - Phase 2 as first built (2026-10-22, 3 rounds): the valid flat cases stayed where phase 1 had
@@ -401,7 +420,25 @@ dry-schema and plain Ruby; `validate_json` with `freeze: true` on the `Any` and 
 - Phase 4 (2026-10-22): lists and the 1000-item profile; the IR refactor and `max_depth:` left
   the other cases where phase 3 had them (within noise).
 
+## Code generator: ERB templates vs one emitter per type (2026-12-22)
+
+Ruby 4.0.5, Apple M5. Both generate the same source, so calls cost the same. Medians of 9 processes per
+version, interleaved, each the median of 200 to 300 classes.
+
+| case | interp. before | interp. after | YJIT before | YJIT after |
+|---|---|---|---|---|
+| a class with 8 scalar fields | 901 µs | 767 µs | 784 µs | 639 µs |
+| 6 fields: lists, maps, nested classes | 1,470 µs | 1,126 µs | 1,319 µs | 949 µs |
+| the same, its methods for a casing | 2,769 µs | 2,083 µs | 2,535 µs | 1,801 µs |
+| `TypeAdapter[List[Integer, gt: n]]` | 100 µs | 88 µs | 83 µs | 67 µs |
+
+**The first two classes of a process** (medians of 41 processes): 7.2 → 1.5 ms in the interpreter, which no
+longer loads and compiles templates; 21.9 → 25.9 ms with YJIT, which spends that time compiling the
+generator itself. From about the fifth class on, the total is lower with YJIT too.
+
 ## Code generator: string building vs ERB templates (2026-10-22)
+
+The ERB templates were replaced on 2026-12-22 (above).
 
 `benchmarks/codegen.rb` (adornment-model only), Ruby 4.0.5, Apple M5. **Before:** the
 compiler that built the source by appending strings. **After:** ERB templates filled from

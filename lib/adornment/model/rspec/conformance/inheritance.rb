@@ -122,8 +122,8 @@ module Adornment::Model
     describe "installed methods" do
       # What compilation installs on a class: the engine's methods and the model's.
       def installed = Adornment::Model::Engine::REQUIRED +
-                      %i[validate validate! validate_json validate_json! __model_json new __model_dump validate_to_h __model_validate_to_h_str
-                         __model_validate_to_h_sym]
+                      %i[validate validate! validate_json validate_json! __model_json new __model_dump __model_to_wire validate_to_h __model_validate_to_h_str
+                         __model_validate_to_h_sym validate_attributes validate_attributes_to_h]
 
       # Every installed method is the class's own: a subclass never runs its parent's.
       def check_isolation
@@ -134,6 +134,8 @@ module Adornment::Model
         expect(person.validate_to_h(input.except("level"))).to eq(person.validate(input.except("level")).to_h)
         expect(staff.validate_to_h(input)).to eq(staff.validate(input).to_h)
         expect(codes(person.validate_to_h(input))).to eq(["level"] => :extra_forbidden)
+        expect([person, staff].map { |klass| klass.validate_attributes(input).class }).to eq([person, staff])
+        expect([person, staff].map { |klass| klass.validate_attributes_to_h(input).size }).to eq([person, staff].map { |klass| klass.schema[:fields].size })
         [person, staff].each do |klass|
           expect(installed.map { |name| klass.method(name).owner }.uniq).to eq([klass.singleton_class])
           expect(klass.instance_method(:__model_init).owner).to eq(klass)
@@ -182,11 +184,11 @@ module Adornment::Model
     end
 
     describe "definition errors" do
-      it "rejects an attr_reader for an inherited field without a Field above it" do
-        expect { child(person, "Bad1") { attr_reader :name } }
-          .to raise_error(Adornment::Model::DefinitionError, /Bad1: attr_reader :name redeclares the inherited field name without a Field/)
-        expect { child(staff, "Bad2") { attr_reader :id } }.to raise_error(Adornment::Model::DefinitionError, /inherited field id/)
-        expect { child(person, "Fine") { attr_reader :other } }.not_to raise_error
+      it "rejects an attr_reader for an inherited field without a Field above it when the class compiles" do
+        bad = child(person, "Bad1") { attr_reader :name }
+        2.times { expect { bad.validate({}) }.to raise_error(Adornment::Model::DefinitionError, /Bad1: the inherited field name \(declared in Person\) has a reader without a Field in Bad1/) }
+        expect { child(staff, "Bad2") { attr_reader :id }.validate({}) }.to raise_error(Adornment::Model::DefinitionError, /inherited field id/)
+        expect { child(person, "Fine") { attr_reader :other }.validate({}) }.not_to raise_error
       end
 
       it "rejects a def or a removal of an inherited field's reader when the class compiles" do

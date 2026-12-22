@@ -67,12 +67,10 @@ attr_reader :name
 ```
 
 1. `Field(...)` is core's declaration method: builds the frozen `Field`, `Pending.push!`.
-2. `attr_reader :name` reaches `ClassMethods#attr_reader` (an override of the macro, not a
-   `method_added` hook): if `pending_adornments` holds a `Field` and `names.size != 1`, clear
-   them (`verify_adornments!` rescued) and raise `Model::DefinitionError`
-   "Field above attr_reader :a, :b: declare one reader per Field". Same override on `attr`;
-   `attr_writer` / `attr_accessor` after a `Field` raise "DTOs are immutable".
-3. `super` defines the reader; core's `method_added` hook takes the pending `Field` and calls
+2. `attr_reader :name` is Ruby's own. The model overrides no `attr_*` macro and hooks no method
+   definition: only core attaches annotations to methods, and the model reads what it recorded.
+   (0.1.0 overrode the macros, to reject `attr_reader :a, :b` and writers.)
+3. It defines the reader; core's `method_added` hook takes the pending `Field` and calls
    `Field#validate(site)`. `Attach.check!` rejects (core wraps as `Adornment::DefinitionError`,
    cause = `Model::DefinitionError`):
    - the class (or any subclass of it) is already compiled (section 2);
@@ -100,6 +98,11 @@ type/constraints.
   on `singleton_class` (and on the class for instance methods), then re-sends the call. The
   generated singleton methods shadow the `ClassMethods` stubs, so every later call is the
   generated method directly.
+- Compiling generates the validators of the class's own key style (`keys:`). The other key style,
+  `validate_to_h`, a casing's `validate_to_wire` and the three methods that read application objects
+  (`validate_attributes*`, see attributes.rb) are each a `Part` of their own (part.rb): a stub
+  that generates the part on its first call, with its own source and table. `compile_all!`
+  generates both key styles.
 - `inherited(sub)` (not a definition hook) installs the same stubs on `sub`'s singleton class;
   otherwise `Admin.validate` would hit `User`'s generated method through singleton inheritance.
 - `Adornment::Model.compile_all!` compiles every DTO class reachable through `DTO.classes`
@@ -626,13 +629,13 @@ whose methods raise or return anything.
 
 ## The IR (2026-10-22)
 
-`User.schema` is the compiled schema, `Adornment::Model::IR` (lib/adornment/model/ir.rb):
+`User.schema` is the compiled schema, `Adornment::Model::IR` (lib/adornment/model/schema/ir.rb):
 deep-frozen plain data holding fields, type kinds (`:integer`, `:float`, `:string`, `:symbol`,
 `:boolean`, `:dto` with its class, `:list` with its item type and item constraints),
 constraints as declared, defaults, config and `recursive:`. It is built from the annotations
 once per compilation and is the only input of the Ruby backend (`Compiler`).
 
-Ruby-codegen details stay in the backend: emitter records, templates, `MODEL_T` slots, coercer
+Ruby-codegen details stay in the backend: emitters, `MODEL_T` slots, coercer
 modules (the coercion tables are keyed by kind), the Sets built for `in:`. A native backend could
 read the same IR. `spec/model/ir_spec.rb` checks that the IR is plain frozen data with no such
 details, and that `ir.rb` is the only file that reads the annotations.
@@ -722,7 +725,7 @@ source. Every other value is referenced through `MODEL_T`, one frozen Array per 
 | `@name` ivars, comments `# name: ...`, key literals `"name"` / `:name` | field names | `/\A[a-z_][a-zA-Z0-9_]*\z/`: at `attr_reader` (before Ruby's own check), at attach (`Attach.check!`), and again in the compiler |
 | `v0`, `v1`, ..., `MODEL_T[3]` | indexes | Integers the compiler counts |
 | `> 0`, `<= 150`, `length >= 1` | constraint numbers | `instance_of?(Integer)` / finite `instance_of?(Float)`, and the printed text must match the literal grammar (`Literal.emit`), so a redefined `Integer#inspect` / `Float#inspect` cannot inject code |
-| check and constraint templates, `mode/extra/keys` in the header comment, option names and emitter keys in comments | this gem's frozen tables | never from the user; the type's own `inspect` and the class's `name`/`inspect` are never printed |
+| check and constraint conditions, `mode/extra/keys` in the header comment, option names and emitter keys in comments | this gem's frozen tables | never from the user; the type's own `inspect` and the class's `name`/`inspect` are never printed |
 | paths, issues and messages, `in:` sets, regexps, defaults and factories, coercers, the known-key sets | anything | stored in `MODEL_T`, never printed |
 
 Defense in depth: `Compiler.safe_source?` runs on every compilation and rejects any generated
@@ -766,9 +769,11 @@ speed gate (0.46x plain). The key text is the field name itself, checked against
 grammar, so it cannot contain a quote, a backslash or `#{`.
 
 **Where the constants live.** `MODEL_T` and this gem's helpers (`MODEL_INVALID`, `MODEL_FAILURE`, ...)
-are private constants of the DTO class, and the generated methods are `def self.` methods. With
+are private constants of the DTO class, and the generated methods are `def self.` methods. (The
+validator of a value outside any class, `ValueCompiler`'s, is a method of a Module holding the same constants.) With
 constants on the singleton class read from a `class << self` body, YJIT cannot embed the
-constant cache, measured ~25% slower. DTO classes therefore reserve constants starting with
+constant cache, measured ~25% slower. The same happens to code evaluated from inside a
+`class << self` block, so `Compiler.evaluate` stands outside one. DTO classes therefore reserve constants starting with
 `MODEL_`; a clash is a DefinitionError. Net effect of the audit on valid flat input (YJIT, frozen
 strings, A/B against the phase-1 commit): 7.7M → 8.6M i/s.
 
@@ -951,53 +956,37 @@ through the **declared** class's generated `__model_dump`, never the value's own
   which the spec reports until `rake golden` records them.
 - **Re-recording:** `rake golden`, only for an intended change to the generated code or for
   new classes, listed in its commit.
-- **Why:** it guards any refactoring of the compiler. The ERB templates (below) were built
-  against it, and against the per-fixture golden files, one section at a time, byte for byte.
+- **Why:** it guards any refactoring of the compiler. The emitters (below) replaced ERB templates
+  with every recorded source the same, byte for byte.
 - **Per-fixture golden files** (`test/golden/*.rb`, `spec/golden_fixtures_spec.rb`): seven
   fixture schemas (flat, nested, recursive, list of scalars, list of DTOs,
   optional/default/factory, custom validators) under every `mode:` x `extra:` x `keys:`
   combination, 56 readable files. `UPDATE_GOLDEN=1` rewrites them. They replace the old
   "Produces:" comments as the record of what the generator emits.
 
-## Templates (2026-10-22)
+## Emitters (2026-12-22)
 
-The generated source is ERB (`lib/adornment/model/templates/*.rb.erb`, `trim_mode: "-"`),
-filled from views (`Views`, plain `Data`) that the compiler builds.
-- **Templates do layout only.** No `ref`, `once`, `Error.new`, `format` or message building: a
-  template prints view members and calls partials. `<%- -%>` tags are indented like the code
-  they control.
-- **Each template is compiled once**, into a method of `Renderer` (`ERB#def_method`):
-  `render_validator(v)`, `render__checks(c)`, ... They compile, and ERB loads, on the first
-  class compile, not on `require` (`Renderer.instance`, under a Mutex). Ruby 4.0.5: `require`
-  7.7 ms to 4.6 ms (interpreter) and 10.3 ms to 4.6 ms (YJIT); the first compile takes the
-  difference, so `require` plus the first compile is unchanged.
-- **One template per output shape:**
-  - `source`: the header and the order of the parts;
-  - `validator`: one generated validator;
-  - `field`: one field;
-  - `_missing`: what a missing key (or an optional nil) does;
-  - `_checks`: an if/elsif chain of checks, shared by scalar fields and list items;
-  - `_nested_call`: shared by nested DTO fields and DTO list items;
-  - `_list_dto` and `_list_scalar`: the item loops;
-  - `_custom_validators`;
-  - `bindings`, `dumper`, `initializer`.
-- **Indentation:** a partial inside an indented block goes through `Renderer#indent`, the
-  only indentation code.
-- **Views carry the logic:**
-  - names, key literals, the nil test, the field comment;
-  - `Check(test, record, code)` lists;
-  - what a missing key does: only its shape, a symbol from a frozen table by field shape and
-    `extra:`; the code of each shape is in `_missing.rb.erb`.
-  A field and a list item differ only in how an error is recorded: a lambda passed to the one
-  method that builds value checks.
-- **Table numbering:** every `ref` has a key, the same key as `once` (`[:error, 0, :type]`,
-  `[:path, 0]`, `[:class, 1]`, `[:coercer, :string]`, ...). `ref` returns a placeholder; once
-  every view is built, the slots are numbered by key (the field index first, so a field's
-  slots stay together), and the placeholders are replaced. The numbers do not depend on the
-  order the views are built in: `spec/golden_fixtures_spec.rb` renders every fixture class
-  again with its views built in shuffled orders and expects the same source (with call-order
-  numbering it fails). One slot per object still: the two validators of a key style share
-  one key set for `extra: :forbid`.
+The generated source is written by plain Ruby classes, one per type, in
+`lib/adornment/model/engines/codegen/emitters/`. They replaced ERB templates filled from views
+(2026-10-22), where each type was described three times: a compiler method, a view, a template.
+
+- **`Writer`** holds one part's source: `line`, `block` (a head, what is inside, `end`) and
+  `branches` with `branch` and `otherwise` (one `if`/`elsif`/`else` chain). It is the only
+  indentation code. It also knows which emitter writes which kind (`Writer::EMITTERS`).
+- **An emitter** writes one type: `emit(node, at)`. The code reads in the order it is generated. A list
+  writes its own checks and its loop, and asks the writer for its items' code, whatever their type.
+- **`Place`** (`at`) is where a value is: its local variable, its error path, how deep in lists and maps
+  it is, and which method is being written. `at.item(...)` and `at.key(...)` give the place inside.
+- **Around the values:** `FieldEmitter` (read the key, a missing key, custom validators),
+  `MethodEmitter` (one validator method) and `ValueMethodEmitter` (one value without a class).
+  `Dump` decides what `validate_to_h` and `validate_to_wire` may write directly.
+- **`Table`** numbers the values a source refers to. Every `ref` has a key (`[:error, 0, :int_type]`,
+  `[:path, 0]`, `[:class, 1]`, `[:coercer, :string]`, ...) and returns a placeholder; at the end the slots are
+  numbered by key (the field index first, so a field's slots stay together) and the placeholders are
+  replaced. The numbers do not depend on the order the code is written in
+  (`spec/codegen/table_spec.rb`). One object has one slot.
+
+A new type needs one emitter class and its line in `Writer::EMITTERS`, beside its checks and messages.
 
 ## Questions (answered 2026-10-21)
 

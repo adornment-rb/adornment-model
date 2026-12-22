@@ -11,7 +11,7 @@ RSpec.describe "Runtime isolation of the conformance suite" do
 
   it "has no rspec among the runtime dependencies" do
     spec = Gem::Specification.load(File.join(gem_dir, "adornment-model.gemspec"))
-    expect(spec.runtime_dependencies.map(&:name)).to contain_exactly("adornment-core", "json", "erb")
+    expect(spec.runtime_dependencies.map(&:name)).to contain_exactly("adornment-core", "json")
   end
 
   it "loads and validates in a bundle without rspec, and never loads rspec" do

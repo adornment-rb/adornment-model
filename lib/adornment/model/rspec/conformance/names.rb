@@ -98,6 +98,38 @@ module Adornment::Model
         expect(schema["properties"]["capacity"]).not_to have_key("default")
       end
     end
+
+    it "does the same for a field of any type" do
+      inner = dto("UnsetInner") { Field(Integer); attr_reader :n }
+      types = { any: Any, one_of: AnyOf[Integer, String], flag: Boolean, name: Symbol, at: Time, on: Date, inner: inner,
+                ids: List[Integer], tags: List[String], inners: List[inner], grid: List[List[Integer]],
+                sizes: Map[String, Integer], notes: Map[String, String], by_name: Map[String, inner] }
+      klass = dto("UnsetTypes") { types.each { |name, type| Field(type, default: Unset); attr_reader name } }
+      [klass.validate({}), klass.validate_json("{}"), klass.new].each do |result|
+        types.each_key { |name| expect(result.public_send(name)).to equal(Unset), name.to_s }
+        expect(result.to_h).to eq({})
+      end
+      expect(klass.validate_to_h({})).to eq({})
+      expect(klass.validate("tags" => ["a"], "notes" => { "k" => "v" }).to_h).to eq(tags: ["a"], notes: { "k" => "v" })
+    end
+
+    it "leaves out a field that only a subclass may leave unset, when its instance is written by the parent's fields" do
+      parent = dto("UnsetParent") do
+        Field(Integer)
+        attr_reader :a
+
+        Field(Integer, key: "bB", default: 1)
+        attr_reader :b
+      end
+      child = Class.new(parent) { Field(Integer, default: Unset); attr_reader :a }
+      holder = dto("UnsetHolder") { Field(parent); attr_reader :one; Field(List[parent]); attr_reader :many }
+      unset = child.validate!({})
+      held = holder.validate!("one" => unset, "many" => [unset, { "a" => 2 }])
+      expect(held.to_h).to eq(one: { b: 1 }, many: [{ b: 1 }, { a: 2, b: 1 }])
+      expect(held.to_wire).to eq("one" => { "bB" => 1 }, "many" => [{ "bB" => 1 }, { "a" => 2, "bB" => 1 }])
+      expect(JSON.parse(held.to_json)).to eq(held.to_wire)
+      expect(holder.validate_to_h("one" => unset, "many" => [])).to eq(one: { b: 1 }, many: [])
+    end
   end
 
   RSpec.shared_examples "adornment-model conformance: one of several types (AnyOf)" do

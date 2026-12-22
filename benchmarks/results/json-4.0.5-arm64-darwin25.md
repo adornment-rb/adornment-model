@@ -1,31 +1,31 @@
-Ruby 4.0.5 (arm64-darwin25), 2026-10-22, 3 rounds. Mean iterations per second ± error / objects allocated per call.
+Ruby 4.0.5 (arm64-darwin25), 2026-12-22, 3 rounds. Mean iterations per second ± error / objects allocated per call.
 
 ### interpreter
 
 | case | parse+validate | parse(freeze)+validate | validate_json | validate_json vs parse+validate |
 |---|---|---|---|---|
-| flat lax valid (typed) | 1.16M ±5% / 7.0 | 1.19M ±4% / 3.0 | 1.20M ±5% / 7.0 | 1.03x |
-| flat lax valid (text) | 725k ±7% / 10.0 | 720k ±7% / 3.0 | 730k ±4% / 10.0 | 1.01x |
-| flat lax invalid | 715k ±7% / 7.0 | 694k ±5% / 4.0 | 702k ±6% / 7.0 | 0.98x |
-| flat strict valid | 1.18M ±4% / 7.0 | 1.17M ±6% / 3.0 | 1.18M ±4% / 7.0 | 1.00x |
-| defaults lax valid (all given) | 1.25M ±4% / 7.0 | 1.24M ±5% / 3.0 | 1.23M ±3% / 7.0 | 0.99x |
-| defaults lax valid (defaults used) | 2.00M ±4% / 3.0 | 1.90M ±5% / 3.0 | 1.88M ±3% / 3.0 | 0.94x |
-| nested lax valid | 691k ±4% / 13.0 | 712k ±4% / 7.0 | 758k ±5% / 13.0 | 1.10x |
-| nested lax invalid | 572k ±5% / 15.0 | 561k ±4% / 12.0 | 620k ±5% / 15.0 | 1.08x |
-| array 1000 lax valid | 1.8k ±7% / 4006.0 | 1.7k ±21% / 2006.0 | 2.2k ±16% / 4006.0 | 1.19x |
-| array 1000 lax every item invalid | 1.7k ±7% / 5007.0 | 1.7k ±8% / 4007.0 | 2.0k ±3% / 5007.0 | 1.18x |
+| flat lax valid (typed) | 1.17M ±8% / 7.0 | 1.20M ±1% / 3.0 | 1.19M ±2% / 7.0 | 1.02x |
+| flat lax valid (text) | 734k ±1% / 10.0 | 724k ±1% / 3.0 | 733k ±2% / 10.0 | 1.00x |
+| flat lax invalid | 613k ±4% / 7.0 | 597k ±1% / 4.0 | 612k ±0% / 7.0 | 1.00x |
+| flat strict valid | 1.18M ±1% / 7.0 | 1.20M ±1% / 3.0 | 1.19M ±1% / 7.0 | 1.01x |
+| defaults lax valid (all given) | 1.25M ±3% / 7.0 | 1.27M ±3% / 3.0 | 1.25M ±3% / 7.0 | 1.00x |
+| defaults lax valid (defaults used) | 2.07M ±1% / 3.0 | 1.96M ±3% / 3.0 | 1.95M ±1% / 3.0 | 0.94x |
+| nested lax valid | 690k ±10% / 13.0 | 713k ±6% / 7.0 | 789k ±1% / 13.0 | 1.14x |
+| nested lax invalid | 550k ±1% / 15.0 | 531k ±2% / 12.0 | 598k ±1% / 15.0 | 1.09x |
+| array 1000 lax valid | 2.0k ±6% / 4006.0 | 2.0k ±1% / 2006.0 | 2.4k ±3% / 4006.0 | 1.21x |
+| array 1000 lax every item invalid | 1.7k ±2% / 5007.0 | 1.7k ±3% / 4007.0 | 2.0k ±1% / 5007.0 | 1.16x |
 
 ### YJIT
 
 | case | parse+validate | parse(freeze)+validate | validate_json | validate_json vs parse+validate |
 |---|---|---|---|---|
-| flat lax valid (typed) | 1.98M ±6% / 7.0 | 2.06M ±5% / 3.0 | 2.01M ±6% / 7.0 | 1.01x |
-| flat lax valid (text) | 869k ±6% / 10.0 | 882k ±4% / 3.0 | 958k ±6% / 10.0 | 1.10x |
-| flat lax invalid | 828k ±5% / 7.0 | 811k ±6% / 4.0 | 939k ±7% / 7.0 | 1.13x |
-| flat strict valid | 1.25M ±7% / 7.0 | 1.27M ±6% / 3.0 | 1.41M ±6% / 7.0 | 1.13x |
-| defaults lax valid (all given) | 1.36M ±6% / 7.0 | 1.38M ±7% / 3.0 | 1.46M ±10% / 7.0 | 1.08x |
-| defaults lax valid (defaults used) | 4.15M ±6% / 3.0 | 3.68M ±10% / 3.0 | 3.90M ±8% / 3.0 | 0.94x |
-| nested lax valid | 1.32M ±8% / 13.0 | 1.39M ±6% / 7.0 | 1.37M ±7% / 13.0 | 1.04x |
-| nested lax invalid | 1.21M ±5% / 15.0 | 1.14M ±6% / 12.0 | 1.22M ±7% / 15.0 | 1.01x |
-| array 1000 lax valid | 4.0k ±7% / 4006.0 | 4.0k ±4% / 2006.0 | 4.3k ±6% / 4006.0 | 1.07x |
-| array 1000 lax every item invalid | 4.0k ±7% / 5007.0 | 3.9k ±5% / 4007.0 | 4.1k ±6% / 5007.0 | 1.02x |
+| flat lax valid (typed) | 2.00M ±3% / 7.0 | 2.01M ±3% / 3.0 | 2.02M ±2% / 7.0 | 1.01x |
+| flat lax valid (text) | 887k ±1% / 10.0 | 873k ±3% / 3.0 | 1.27M ±3% / 10.0 | 1.43x |
+| flat lax invalid | 746k ±2% / 7.0 | 728k ±1% / 4.0 | 984k ±14% / 7.0 | 1.32x |
+| flat strict valid | 1.96M ±11% / 7.0 | 2.03M ±3% / 3.0 | 2.01M ±3% / 7.0 | 1.02x |
+| defaults lax valid (all given) | 2.13M ±7% / 7.0 | 2.19M ±2% / 3.0 | 2.16M ±3% / 7.0 | 1.01x |
+| defaults lax valid (defaults used) | 2.35M ±5% / 3.0 | 2.29M ±3% / 3.0 | 3.76M ±5% / 3.0 | 1.60x |
+| nested lax valid | 1.39M ±1% / 13.0 | 1.40M ±7% / 7.0 | 1.43M ±3% / 13.0 | 1.03x |
+| nested lax invalid | 649k ±5% / 15.0 | 617k ±6% / 12.0 | 805k ±2% / 15.0 | 1.24x |
+| array 1000 lax valid | 4.0k ±5% / 4006.0 | 4.0k ±2% / 2006.0 | 4.4k ±3% / 4006.0 | 1.10x |
+| array 1000 lax every item invalid | 1.9k ±1% / 5007.0 | 1.8k ±1% / 4007.0 | 2.3k ±1% / 5007.0 | 1.23x |

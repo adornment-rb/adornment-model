@@ -3,8 +3,7 @@
 module Adornment
   module Model
     # Class methods of Model classes: reading the schema and the configuration, and compiling.
-    # The validation entry points are {Compilation::Stubs} until the class compiles;
-    # registration macros are in {Registration}.
+    # The validation entry points are {Compilation::Stubs} until the class compiles.
     module ClassMethods
       # @return [Hash] the compiled schema: plain frozen data, see {IR}
       def schema = __model_compile!.instance_variable_get(:@__model_schema)
@@ -18,7 +17,8 @@ module Adornment
       #   reads `{"fullName" => ...}`), compiled the first time it is asked for
       def cased(casing) = Casing.variant(self, casing)
 
-      # @return [String] the generated source (its line numbers are the backtraces')
+      # @return [String] the generated source of the class's own key style (its line numbers are the
+      #   backtraces')
       def __model_source = __model_compile!.instance_variable_get(:@__model_source)
 
       # @return [Config] the parent's configuration (or {DEFAULT_CONFIG}) with this class's own
@@ -46,6 +46,11 @@ module Adornment
       # @return [self]
       def __model_compile_to_h! = Compilation.compile_to_h(self)
 
+      # The same for `validate_attributes` and `validate_attributes_to_h` (see {Compilation.compile_attributes}).
+      # @api private
+      # @return [self]
+      def __model_compile_attributes! = Compilation.compile_attributes(self)
+
       # The kind of type each shadowable name stands for, in {.[]}'s message.
       SHADOWED = { "List" => "list", "Optional" => "nullable", "Map" => "map", "Key" => "map key" }.freeze
       private_constant :SHADOWED
@@ -60,6 +65,16 @@ module Adornment
         model = SHADOWED.key?(short) ? short : "List"
         raise DefinitionError, "#{name}[...]: a model class takes no arguments; for a #{SHADOWED.fetch(model)} type, " \
                                "write Adornment::Model::#{model}[...] (#{name} shadows #{model} in this namespace)"
+      end
+
+      private
+
+      # A subclass inherits the fields and the configuration; it gets its own stubs, so its first
+      # use compiles its own methods.
+      def inherited(subclass)
+        super
+        Compilation.install_stubs(subclass)
+        Compilation.register(subclass)
       end
     end
 
@@ -87,12 +102,12 @@ module Adornment
       # The fields as they are written outside Ruby: {#to_h} with String keys, each field under its
       # `key:`, at every level (a fresh, unfrozen Hash). For another casing see {ClassMethods#cased}.
       # @return [Hash{String => Object}]
-      def to_wire = Shared::Wire.dump(self.class, self)
+      def to_wire = self.class.__model_to_wire(self)
 
       # The fields as JSON text, under their names outside Ruby
       # ({#to_wire}): Times and Dates as ISO 8601 ({JSONOutput}). Arguments (a JSON generator's state) are ignored.
       # @return [String]
-      def to_json(*) = JSONOutput.generate(Shared::Wire.renames?(self.class) ? to_wire : to_h)
+      def to_json(*) = JSONOutput.generate(Serializer.renames?(self.class) ? to_wire : to_h)
 
       # Same class and the same field values (nested DTOs compared with their own `==`).
       def ==(other) = other.instance_of?(self.class) && other.__model_values == __model_values

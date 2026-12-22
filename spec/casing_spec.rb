@@ -32,10 +32,11 @@ RSpec.describe Adornment::Model::Casing do
                                                                         "required" => ["XValue"] } })
     end
 
-    it "gives the same type in another casing, sharing its class" do
+    it "gives the same type in another casing, sharing its node" do
       declared = described_class[point]
       kebab = declared.with_casing(:kebab)
-      expect([kebab.model, kebab.casing, declared.with_casing(:declared)]).to eq([declared.model, :kebab, declared])
+      expect(kebab.node).to equal(declared.node)
+      expect([kebab.casing, declared.with_casing(:declared)]).to eq([:kebab, declared])
       expect(kebab.validate("x-value" => 2)).to eq(point.new(x_value: 2))
       expect(declared.validate("x-value" => 2)).to be_a(Model::Failure)
       expect { declared.with_casing(:upper) }.to raise_error(ArgumentError, /casing must be one of/)
@@ -106,11 +107,21 @@ RSpec.describe Adornment::Model::Casing do
     cache&.clear
   end
 
+  it "writes a key without words to convert as it is, and keeps none in the cache" do
+    cache = Model::Casing.const_get(:KEY_CACHE).fetch(:pascal)
+    cache.clear
+    wide = "aB".encode("UTF-16LE")
+    ["", "\xFFb", wide, "".encode("UTF-16LE")].each { |key| expect(Model::Casing.write_key(key, :pascal)).to equal(key) }
+    expect(Model::Casing.write_key(wide.to_sym, :pascal)).to eq(wide)
+    expect(cache).to be_empty
+    expect(Model::Casing.write_key("éA_b", :pascal)).to eq("ÉaB")
+  end
+
   it "compiles a casing's one-pass dump up front when asked (compile_wire!)" do
     klass = dto("CasingEager") { Field(Integer); attr_reader :a_b }
     variant = klass.cased(:kebab)
     expect(variant.compile_wire!).to equal(variant)
-    expect(klass.instance_variable_defined?(:@__model_wire_source_kebab)).to be(Model::Engine.resolve(klass) == :codegen)
+    expect(Model::Engines::Codegen::Compiler.generated(klass).key?(:wire_kebab)).to be(Model::Engine.resolve(klass) == :codegen)
     expect(variant.validate_to_wire("a_b" => 1)).to eq("a-b" => 1)
     expect(klass.cased(:declared).compile_wire!.validate_to_wire("a_b" => 1)).to eq("a_b" => 1)
   end
@@ -121,9 +132,13 @@ RSpec.describe Adornment::Model::Casing do
     expect(klass.cased(:camel)).to equal(variant)
     expect(variant.inspect).to eq("#<Adornment::Model::Casing::Variant CasingOnce camel>")
     if Model::Engine.resolve(klass) == :codegen
-      expect(klass.instance_variable_defined?(:@__model_wire_source_camel)).to be(false)
+      expect(Model::Engines::Codegen::Compiler.generated(klass).keys).to eq(%i[str casing_camel])
       expect(variant.validate_to_wire("a_b" => 1)).to eq("aB" => 1)
-      expect(klass.instance_variable_get(:@__model_wire_source_camel)).to include('"aB" => v0')
+      expect(Model::Engines::Codegen::Compiler.generated(klass)[:wire_camel]).to include('"aB" => v0')
     end
+  end
+
+  it "compiles under the compilation's lock, so that two first uses cannot wait for each other" do
+    expect(Model::Casing.const_get(:LOCK)).to equal(Model::Compilation::LOCK)
   end
 end

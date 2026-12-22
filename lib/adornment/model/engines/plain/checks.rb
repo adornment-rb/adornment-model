@@ -209,7 +209,7 @@ module Adornment
             def validated(value, item_spec, path = EMPTY_PATH)
               return value if !item_spec.validators || value.instance_of?(Error) || value.instance_of?(Rejected)
 
-              value = value.dup.freeze if (::String === value || Temporal.value?(value)) && !value.frozen?
+              value = Fields.frozen_text(value)
               result = Validators.run(item_spec.owner, item_spec.validators, value)
               CustomError === result ? Validators.at(path, result) : result
             end
@@ -248,7 +248,7 @@ module Adornment
                   value = validated(value, value_spec)
                   (nodes ||= []) << Nested.new(spec.path, at ||= Model::Map.at(given), value) if value.instance_of?(Error)
                 end
-                value = value.dup.freeze if (::String === value || Temporal.value?(value)) && !value.frozen?
+                value = Fields.frozen_text(value)
                 changed = true unless key.equal?(given) && value.equal?(raw)
                 # Every key goes in, a failed one too: only a key with no error of its own is checked
                 # for a duplicate, whatever other entries recorded.

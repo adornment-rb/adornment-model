@@ -13,7 +13,7 @@ RSpec.describe "Model shared methods" do
     fixture_classes.each do |klass|
       klass.__model_compile!
       ir = klass.schema
-      [Model::Shared::Initializer.source(ir), Model::Shared::Dumper.source(ir)].each do |source|
+      [Model::Shared::Initializer.source(ir), Model::Serializer::TO_H.source(klass, ir)].each do |source|
         expect(Model::Engines::Codegen::Compiler.safe_source?(source, [])).to be(true), source
       end
     end

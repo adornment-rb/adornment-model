@@ -163,4 +163,17 @@ RSpec.describe "Model allocations" do
       expect(allocations { flat.validate_json("{") }).to eq(parser + 4)
     end
   end
+
+  # Reading an application object builds no Hash on the way: only what the caller gets.
+  describe "validate_attributes" do
+    it "allocates the result alone, from an object and from a Hash with Symbol keys" do
+      dto("AllocItem") { Field(Integer); attr_reader :n }
+      order = dto("AllocObject") { Field(String); attr_reader :name; Field(List[AllocItem]); attr_reader :items }
+      row = Struct.new(:name, :items).new("a", Array.new(3) { Struct.new(:n).new(1) })
+      [row, { name: "a", items: [{ n: 1 }, { n: 2 }, { n: 3 }] }].each do |input|
+        expect(allocations { order.validate_attributes_to_h(input) }).to eq(1 + 3 + 1) # the Hashes and the list
+        expect(allocations { order.validate_attributes(input) }).to eq(1 + 3 + 1) # the instances and the list
+      end
+    end
+  end
 end

@@ -5,7 +5,8 @@
 # iterations per second (profiles/robust.rb: plain Ruby that keeps adornment-model's invariant; means of ROUNDS
 # rounds, default 3). Exits 1 otherwise. adornment-model vs the naive hand-written validator (IMPL=plain, none
 # of the robustness checks) is shown for information only.
-# Usage: ruby check_ratio.rb   (env: MIN_RATIO=0.7 ROUNDS=3 TIME=2 WARMUP=1)
+# Usage: ruby check_ratio.rb   (env: MIN_RATIO=0.7 ROUNDS=3 TIME=2 WARMUP=1; REUSE=1 takes the naive one from
+# run.rb's last results: see Harness.reused)
 require_relative "harness"
 
 MIN_RATIO = Float(ENV.fetch("MIN_RATIO", "0.7"))
@@ -14,7 +15,7 @@ ROUNDS = Integer(ENV.fetch("ROUNDS", "3"))
 stats = Harness.aggregate(Harness.measure(%w[codegen robust plain], rounds: ROUNDS, env: { "ONLY" => "valid" }))
 failures = 0
 puts format("%-12s %-40s %10s %10s %10s %9s %8s", "jit", "case", "codegen", "robust", "plain", "codegen/robust", "codegen/plain")
-stats.keys.map { |jit, name, _| [jit, name] }.uniq.each do |jit, name|
+stats.keys.filter_map { |jit, name, impl| [jit, name] if impl == "codegen" }.each do |jit, name|
   codegen, robust, plain = %w[codegen robust plain].map { |impl| stats.fetch([jit, name, impl]) }
   ratio = codegen["ips"] / robust["ips"]
   ok = ratio >= MIN_RATIO

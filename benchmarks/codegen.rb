@@ -2,7 +2,8 @@
 
 # adornment-model only: what a change to the code generator could move.
 #   runtime   validate / validate_json / new on flat, nested, recursive and 1000-item profiles,
-#             valid and invalid input: iterations per second (benchmark-ips) and objects per call
+#             valid and invalid input, and to_h / to_wire / validate_to_h on valid input: iterations
+#             per second (benchmark-ips) and objects per call
 #   json      the trusted __model_json_* against __model_validate_* on the same JSON.parse output
 #             (freeze: true, as validate_json parses), per profile
 #   compile   compiling 1, 50 and 500 fresh classes (the gem already loaded): ms and objects
@@ -32,7 +33,7 @@ if PARTS.include?("require")
     ms = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - t) * 1000
     print [ms, GC.stat(:total_allocated_objects) - before].join(" ")
   RUBY
-  samples = Array.new(7) { IO.popen([RbConfig.ruby, *(JIT == "yjit" ? ["--yjit"] : []), "-rbundler/setup", "-e", probe], &:read).split.map(&:to_f) }
+  samples = Array.new(7) { IO.popen([RbConfig.ruby, "-W0", *(JIT == "yjit" ? ["--yjit"] : []), "-rbundler/setup", "-e", probe], &:read).split.map(&:to_f) }
   ms, objects = samples.sort_by(&:first)[3]
   puts JSON.generate(part: "require", jit: JIT, case: "require", ms: ms, objects: objects)
 end
@@ -191,6 +192,10 @@ if PARTS.include?("runtime") || PARTS.include?("json")
         Bench.emit("runtime", "#{profile} #{validity} validate_json", -> { klass.validate_json(source) })
         if expected
           Bench.emit("runtime", "#{profile} #{validity} new", -> { klass.new(**symbols) })
+          instance = klass.validate(input)
+          Bench.emit("runtime", "#{profile} #{validity} to_h", -> { instance.to_h })
+          Bench.emit("runtime", "#{profile} #{validity} to_wire", -> { instance.to_wire })
+          Bench.emit("runtime", "#{profile} #{validity} validate_to_h", -> { klass.validate_to_h(input) })
         else
           Bench.emit("runtime", "#{profile} #{validity} new", lambda do
             klass.new(**symbols)

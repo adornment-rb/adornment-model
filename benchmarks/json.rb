@@ -7,12 +7,15 @@ require_relative "harness"
 ROUNDS = Integer(ENV.fetch("ROUNDS", "3"))
 WAYS = ["parse+validate", "parse(freeze)+validate", "validate_json"].freeze
 SUITE = File.join(__dir__, "json_suite.rb")
+# A process for each class: under YJIT, a loop shared by several can run the later ones at the interpreter's speed.
+CLASSES = ["flat lax", "flat strict", "defaults lax", "nested lax", "array 1000"].freeze
 
 rows = []
 ROUNDS.times do |round|
-  Harness::JITS.each do |jit, flags|
-    out = IO.popen({ "BUNDLE_GEMFILE" => Harness::GEMFILE }, [RbConfig.ruby, *flags, SUITE], &:read)
-    abort "json_suite.rb failed (#{jit}, round #{round + 1})" unless $?.success?
+  Harness::JITS.to_a.product(CLASSES).each do |(jit, flags), only|
+    out = IO.popen({ "BUNDLE_GEMFILE" => Harness::GEMFILE, "ONLY" => only }, [RbConfig.ruby, *flags, SUITE], &:read)
+    abort "json_suite.rb failed (#{only}, #{jit}, round #{round + 1})" unless $?.success?
+    Harness.progress(out, jit, round)
     out.each_line { |line| rows << JSON.parse(line).merge("jit" => jit, "round" => round + 1) }
   end
 end

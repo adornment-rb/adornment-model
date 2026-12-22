@@ -193,5 +193,60 @@ module Adornment::Model
         expect { dto { Field(String, in: ["a", latin1]) } }.to raise_error(Adornment::Model::DefinitionError, /in: members/)
       end
     end
+
+    # A hostile text can use up the whole timeout of a Regexp: matched twice, it would take twice as long.
+    describe "R4: a text is matched against a pattern once" do
+      # @param matched [Array<String>] gets every text the Regexp is asked to match
+      def recording(matched, &match)
+        re = Regexp.new('\A[a-z]+\z')
+        re.define_singleton_method(:match?) { |text| (matched << text) && (match ? match.call : super(text)) }
+        re.freeze
+      end
+
+      def texts(re)
+        dto("Texts") do
+          Field(String, min_length: 1, pattern: re)
+          attr_reader :field
+
+          Field(List[String, pattern: re])
+          attr_reader :items
+
+          Field(Map[Key[String, pattern: re], Integer])
+          attr_reader :keys
+
+          Field(Map[String, String, pattern: re])
+          attr_reader :values
+        end
+      end
+
+      good = { "field" => "a", "items" => %w[b c], "keys" => { "d" => 1 }, "values" => { "x" => "e" } }
+      bad = { "field" => "A", "items" => %w[B c D], "keys" => { "E" => 1 }, "values" => { "x" => "F" } }
+
+      it "whether it matches or not, wherever the pattern is" do
+        klass = texts(recording(matched = []))
+        [:validate, :validate_to_h, ->(input) { klass.validate_json(JSON.generate(input)) }].each do |call|
+          call = klass.method(call) if call.is_a?(Symbol)
+          expect(call.(good)).not_to be_a(Adornment::Model::Failure)
+          expect(matched).to eq(%w[a b c d e])
+          matched.clear
+          expect(error_list(call.(bad)).map(&:last).uniq).to eq([:string_pattern_mismatch])
+          expect(matched).to eq(%w[A B c D E F])
+          matched.clear
+        end
+      end
+
+      it "when the match takes too long" do
+        klass = texts(recording(matched = []) { raise Regexp::TimeoutError })
+        expect(error_list(klass.validate(bad)).map(&:last).uniq).to eq([:pattern_timeout])
+        expect(matched).to eq(%w[A B c D E F])
+      end
+
+      it "in a TypeAdapter" do
+        adapter = Adornment::Model::TypeAdapter[String, pattern: recording(matched = [])]
+        expect(adapter.validate("a")).to eq("a")
+        expect(adapter.validate("A")).to be_a(Adornment::Model::Failure)
+        expect(matched).to eq(%w[a A])
+      end
+    end
   end
 end

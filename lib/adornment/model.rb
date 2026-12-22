@@ -27,45 +27,83 @@ module Adornment
   # compiles it with its engine ({Compilation}; the default engine, `:codegen`, generates Ruby
   # methods); later calls run the installed methods directly. Fields cannot be added after that.
   #
-  # Layout: declaration ({Configuration}, {Field}, {Registration}), the schema ({IR}),
-  # compilation and engines ({Compilation}, {Engine}, {Engines}), runtime support ({Error},
-  # {Failure}, {Coerce}) and the class API ({ClassMethods}, {InstanceMethods}).
+  # Layout: declaration ({Configuration}, {Field}, {Attach}), the schema ({Schema}, {IR}),
+  # compilation and engines ({Compilation}, {Engine}, {Engines}), writing ({Serializer}), runtime
+  # support ({Error}, {Failure}, {Coerce}) and the class API ({ClassMethods}, {InstanceMethods}).
   module Model
     @default_engine = :codegen
   end
 end
 
-require_relative "model/messages"
-require_relative "model/errors"
-require_relative "model/config"
-require_relative "model/coerce"
-require_relative "model/temporal"
+require_relative "model/errors/messages"
+require_relative "model/errors/error"
+require_relative "model/errors/failure"
+require_relative "model/errors/locate"
+require_relative "model/errors/input"
+require_relative "model/declaration/config"
+require_relative "model/coercion/coerce"
+require_relative "model/coercion/temporal"
+require_relative "model/coercion/any_of"
 require_relative "model/frozen"
-require_relative "model/any"
-require_relative "model/any_of"
-require_relative "model/unset"
-require_relative "model/map"
-require_relative "model/list"
-require_relative "model/optional"
-require_relative "model/constraints"
+require_relative "model/types/any"
+require_relative "model/types/any_of"
+require_relative "model/types/boolean"
+require_relative "model/types/unset"
+require_relative "model/types/map"
+require_relative "model/types/list"
+require_relative "model/types/optional"
+require_relative "model/schema/constraints"
+require_relative "model/schema/keywords"
+require_relative "model/schema/nodes"
+require_relative "model/schema/defaults"
+require_relative "model/schema/ir"
+require_relative "model/schema/features"
+require_relative "model/schema/unbounded"
+require_relative "model/schema/builder"
+require_relative "model/attributes"
 require_relative "model/json"
-require_relative "model/validates"
-require_relative "model/field"
-require_relative "model/registration"
-require_relative "model/ir"
+require_relative "model/json_reader"
+require_relative "model/declaration/validates"
+require_relative "model/declaration/field"
+require_relative "model/declaration/registration"
 require_relative "model/engine"
 require_relative "model/compilation"
 require_relative "model/shared"
 require_relative "model/class_methods"
 require_relative "model/casing"
-require_relative "model/engines/codegen/emitters"
-require_relative "model/engines/codegen/views"
-require_relative "model/engines/codegen/renderer"
+require_relative "model/serialization/serializer"
+require_relative "model/engines/codegen/literal"
+require_relative "model/engines/codegen/conditions"
+require_relative "model/engines/codegen/part"
+require_relative "model/engines/codegen/table"
+require_relative "model/engines/codegen/place"
+require_relative "model/engines/codegen/plan"
+require_relative "model/engines/codegen/comments"
+require_relative "model/engines/codegen/dump"
+require_relative "model/engines/codegen/emitters/emitter"
+require_relative "model/engines/codegen/emitters/scalar_emitter"
+require_relative "model/engines/codegen/emitters/any_emitter"
+require_relative "model/engines/codegen/emitters/model_emitter"
+require_relative "model/engines/codegen/emitters/list_emitter"
+require_relative "model/engines/codegen/emitters/map_emitter"
+require_relative "model/engines/codegen/emitters/field_emitter"
+require_relative "model/engines/codegen/emitters/method_emitter"
+require_relative "model/engines/codegen/emitters/value_method_emitter"
+require_relative "model/engines/codegen/writer"
 require_relative "model/engines/codegen/compiler"
+require_relative "model/engines/codegen/value_compiler"
 require_relative "model/engines/codegen/engine"
 require_relative "model/engines/plain/checks"
 require_relative "model/engines/plain/interpreter"
 require_relative "model/engines/plain/engine"
+require_relative "model/engines/rules/rule"
+require_relative "model/engines/rules/scalars"
+require_relative "model/engines/rules/containers"
+require_relative "model/engines/rules/entry"
+require_relative "model/engines/rules/fields"
+require_relative "model/engines/rules/fast_check"
+require_relative "model/engines/rules/compiler"
+require_relative "model/engines/rules/engine"
 require_relative "model/json_schema"
 require_relative "model/type_adapter"
 
@@ -98,15 +136,20 @@ module Adornment
         @default_engine = name
       end
 
+      # @return [#build, nil] what reads the JSON text of the classes compiled from now on ({JSONReader}):
+      #   nil (JSON.parse, then the engine) unless a gem sets it
+      attr_accessor :json_reader
+
       # @return [Array<Class>] the Model classes that are still reachable
       def classes = Compilation::REGISTRY.keys
 
-      # Compiles every reachable Model class (for production boot, so no request pays for it).
+      # Compiles every reachable Model class for both key styles (for production boot, so no request
+      # pays for it).
       # @return [Array<Class>] the classes
       # @raise [DefinitionError] for a class whose declaration cannot compile
       def compile_all!
         list = classes
-        list.each(&:__model_compile!)
+        list.each { |klass| Compilation.compile_keys(klass) }
         list
       end
 

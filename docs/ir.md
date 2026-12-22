@@ -2,26 +2,28 @@
 
 The IR is the contract between the model and its engines. `IR.build(klass)` produces it once per
 class, when the class compiles; `Klass.schema` returns it. An engine's `install(klass, ir)` reads
-the IR and nothing else: not the annotations, not the class's configuration, not `Field`.
+the IR and nothing else: not the annotations, not the class's configuration, not `Field`. Its
+`value_validator(node, config, casing)` gets one type node, for a value outside any class (a
+`TypeAdapter`'s, or an `AnyOf` member's).
 
-Current version: **8** (`Adornment::Model::IR::VERSION`).
+Current version: **9** (`Adornment::Model::IR::VERSION`).
 
 ## Invariants
 
 - Deep-frozen plain data: Hashes, Arrays, Sets, Symbols, Strings, Integers, Floats, `true`,
   `false`, `nil`, Regexps.
-- The only objects with behavior: model classes (nested types), the `TypeAdapter`s of an `AnyOf`, literal defaults (frozen
-  values of the field's type), `default_factory` Procs, and the Regexps of `pattern:`.
+- The only objects with behavior: model classes (nested types), literal defaults (frozen values of the
+  field's type), `default_factory` Procs, and the Regexps of `pattern:`.
 - Values are final. Engines use them as they are and never re-normalize: a Regexp already has its
   timeout, an `in:` set is already a frozen Set of frozen members, and display text is already
   rendered (`shown:`).
-- `spec/model/ir_spec.rb` holds these invariants and the shape of the fixture schemas.
+- `spec/ir_spec.rb` holds these invariants and the shape of the fixture schemas.
 
 ## Shape
 
 ```ruby
 {
-  version: 8,
+  version: 9,
   name: "User",                       # Module#name, or nil for an anonymous class
   config: { mode: :lax, extra: :forbid, keys: :string, max_depth: 64, pattern_timeout: nil, frozen: true },
   recursive: false,
@@ -83,7 +85,7 @@ Every type, at every level, is one node:
 | `item` | `:list` only: the item's node (a list node for a list of lists). |
 | `key` | `:map` only: the key's node (`:string`, `:symbol` or `:integer`, never nullable), with `Key[...]`'s constraints and validators. |
 | `value` | `:map` only: the value's node. |
-| `members` | `:any_of` only: a strict `TypeAdapter` per member type, in order. The first that accepts the value reads it. |
+| `members` | `:any_of` only: the node of each member type, in order. The first that accepts the value in strict mode reads it. Engines do not walk them: `AnyOf::Reader` builds a validator per member, which `Coerce.for(node, ...)` returns. |
 
 `Field List[List[Optional[Integer], gt: 0], max_items: 3, validate: :pair], max_items: 100` is
 the `rows` field above: `Field`'s keywords go to the root (the outer list), the outer `List[...]`'s to its
@@ -121,7 +123,7 @@ format a constraint themselves.
 
 ### Features
 
-What an engine must support for the class. Each engine declares `SUPPORTS`, and a class using
+What an engine must support for the class. An `AnyOf`'s members add none of their own. Each engine declares `SUPPORTS`, and a class using
 any other feature does not compile with it (`NotImplementedError`).
 
 | Feature | Used when |
@@ -162,3 +164,4 @@ Every engine handles the rest: Integer, Float, String and Boolean values, the nu
 | 6 | Kind `:map` with `key:` and `value:` nodes; constraints `min_entries` / `max_entries`; features `:maps`, `:map_key_constraints`. |
 | 7 | Kinds `:time` and `:date` with `format:`; their bounds (`gt ge lt le`) are frozen Time and Date values; feature `:temporal`. |
 | 8 | A field's `key:`, the default `Unset`, and kind `:any_of` with `members:`; features `:renamed`, `:unset`, `:any_of`. |
+| 9 | The `members:` of an `:any_of` node are type nodes. Up to version 8 each was a strict `TypeAdapter` holding a compiled class; until adornment-api reads the nodes, a member also answers `node` with itself. |

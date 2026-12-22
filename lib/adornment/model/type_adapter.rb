@@ -3,7 +3,7 @@
 module Adornment
   module Model
     # One type validated on its own, outside a class: the same checks,
-    # coercions, error codes and messages as a field of that type, because it is one. The type and
+    # coercions, error codes and messages as a field of that type. The type and
     # its keywords are what `Field` takes.
     #
     #   ids = Adornment::Model::TypeAdapter[List[Integer, gt: 0], max_items: 10]
@@ -12,22 +12,19 @@ module Adornment
     #   ids.json_schema           # => { "type" => "array", "items" => {...}, "maxItems" => 10 }
     #
     # Error paths start at the value (`[]` is the value itself, `[0]` its first item), and each
-    # error's `input` is read from the value. It is built (and its type checked) when created; it
-    # compiles one anonymous Model class with one field.
+    # error's `input` is read from the value. The type is checked, and its validator made
+    # ({Engine.value_validator}), when the adapter is created.
     #
     # `casing:` reads and writes the model classes inside the type in a key casing ({Casing}):
     # `TypeAdapter[List[UserIn], casing: :camel]` reads `[{"fullName" => ...}]`.
     #
-    # A {Field} already built (a subclass's included, such as adornment-api's parameters) is
-    # compiled as it is, the same object, as if it were declared above the field's reader:
+    # A {Field} already built (a subclass's included, such as adornment-api's parameters) gives its
+    # type and constraints. Its default is not used: there is no key to be missing.
     #
     #   Adornment::Model::TypeAdapter[Adornment::Model::Field.new(Integer, gt: 0)]
     class TypeAdapter
-      # The field name of the class behind it.
-      NAME = :value
-
-      # @return [Class] the anonymous Model class whose one field is the type
-      attr_reader :model
+      # @return [Hash] the type's IR node (see {IR})
+      attr_reader :node
       # @return [Symbol] the key casing of the model classes inside the type ({Casing::STYLES})
       attr_reader :casing
 
@@ -39,53 +36,32 @@ module Adornment
       def self.[](type, mode: :lax, casing: :declared, **constraints) = new(type, mode: mode, casing: casing, **constraints)
 
       def initialize(type, mode: :lax, casing: :declared, **constraints)
-        raise ArgumentError, "casing #{Casing.problem(casing)}" if Casing.problem(casing)
-
-        model = Class.new
-        model.include(Model[mode: mode])
+        Config.check({ mode: mode })
         if type.is_a?(Field)
           raise ArgumentError, "a built Field takes no keywords, got #{constraints.keys.map { |k| "#{k}:" }.join(', ')}" unless constraints.empty?
         else
           type = Field.new(type, **constraints)
         end
-        # Given, not declared: a declaration here would drop those of a class body being read
-        # (`Get "/x"` above a `Params` that builds an adapter).
-        model.instance_variable_set(:@__model_given, { NAME => type }.freeze)
-        type.move_location(model, NAME) # it never attaches to a reader
-        model.attr_reader(NAME)
-        # Its one field is always `"value"`: only the classes inside the type take a casing.
-        model.instance_variable_set(:@__model_casing_exempt, true)
-        model.__model_compile!
-        cased(model, model.schema[:fields].first[:type], casing)
+        prepare(node_of(type), mode, casing)
       end
 
       # @param casing [Symbol] one of {Casing::STYLES}
       # @return [TypeAdapter] the same type, its model classes in `casing` (self when it is this one's)
       def with_casing(casing)
         return self if casing == @casing
-        raise ArgumentError, "casing #{Casing.problem(casing)}" if Casing.problem(casing)
 
-        self.class.allocate.tap { |adapter| adapter.send(:cased, @model, @node, casing) }
+        self.class.allocate.tap { |adapter| adapter.send(:prepare, @node, @mode, casing) }
       end
-
-      # @return [Hash] the type's IR node (see {IR})
-      def node = @node
 
       # @param value [Object]
       # @return [Object, Failure] the validated value (frozen as a field stores it), or a Failure
-      def validate(value)
-        result = @reader.validate({ "value" => value })
-        return result.value unless result.instance_of?(Failure)
-
-        errors = result.errors.map { |error| Error.new(error.path.drop(1), error.code, error.message, error.ctx) }
-        Failure.new(errors, value, @node, @keys)
-      end
+      def validate(value) = @validator.validate(value)
 
       # @return [Object] the validated value
       # @raise [ValidationError]
       def validate!(value)
         result = validate(value)
-        raise ValidationError.new(@model, result) if result.instance_of?(Failure)
+        raise ValidationError.new(nil, result) if result.instance_of?(Failure)
 
         result
       end
@@ -103,18 +79,40 @@ module Adornment
         defs.empty? ? schema : schema.merge("$defs" => defs.sort.to_h)
       end
 
-      def inspect = "#<Adornment::Model::TypeAdapter #{@model.schema[:fields].first[:type][:kind]}#{" #{@casing}" unless @casing == :declared}>"
+      # An adapter had a class of its own once, and adornment-api 0.1 reads the mode through it
+      # (`adapter.model.model_config.mode`). Both go when it no longer does.
+      # @api private
+      def model = self
+      # @api private
+      # @return [Config]
+      def model_config = DEFAULT_CONFIG.with(mode: @mode)
+
+      def inspect = "#<Adornment::Model::TypeAdapter #{@node[:kind]}#{" #{@casing}" unless @casing == :declared}>"
 
       private
 
-      def cased(model, node, casing)
-        @model = model
+      # @return [Hash] the field's type as an IR node
+      def node_of(field)
+        node = Frozen.copy(Schema::Nodes.finish(field.node, nil))
+        validators = IR.nodes(node).flat_map { |each| each[:validators] }
+        unless validators.empty?
+          raise DefinitionError, "#{field.type.inspect}: validate: names a method of the class with the field, and a TypeAdapter has no class"
+        end
+
+        Schema::Unbounded.warn(node, "TypeAdapter", field.take_location)
+        node
+      end
+
+      def prepare(node, mode, casing)
+        raise ArgumentError, "casing #{Casing.problem(casing)}" if Casing.problem(casing)
+
         @node = node
+        @mode = mode
         @casing = casing
-        # What reads `{ "value" => ... }`: the class, or its variant in the casing.
-        @reader = casing == :declared ? model : Casing.variant(model, casing)
-        # The key style its errors' inputs are read in ({Locate}).
-        @keys = casing == :declared ? :string : casing
+        # Now, so that a mistake in one is raised here.
+        classes = IR.classes(node, members: true).each { |klass| Compilation.compile(klass) }
+        Casing.install(classes, casing)
+        @validator = Engine.value_validator(node, mode: mode, casing: casing)
         freeze
       end
     end

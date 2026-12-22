@@ -109,5 +109,30 @@ module Adornment::Model
       expect(deep.errors).to eq(deep.errors)
       expect(deep.errors.first.path).to eq([:address, :zip]).and be_frozen
     end
+
+    it "takes a Failure given as a value for any other object, not for the errors of that place" do
+      klass = dto("Places") do
+        Field(Address)
+        attr_reader :one
+
+        Field(Optional[Address], default: nil)
+        attr_reader :maybe
+
+        Field(List[Address], default: [])
+        attr_reader :many
+
+        Field(Map[String, Address], default: {})
+        attr_reader :named
+      end
+      good = { "zip" => "01001" }
+      failure = address.validate("zip" => "x")
+      expect(failure).to be_failure
+      input = { "one" => failure, "maybe" => failure, "many" => [good, failure], "named" => { "k" => failure } }
+      expected = [[[:one], :model_type], [[:maybe], :model_type], [[:many, 1], :model_type], [[:named, "k"], :model_type]]
+      expect(error_list(klass.validate(input))).to eq(expected)
+      expect(error_list(klass.validate_to_h(input))).to eq(expected)
+      expect(klass.validate(input).errors.map(&:input)).to all(equal(failure))
+      expect(error_list(Adornment::Model::TypeAdapter[address].validate(failure))).to eq([[[], :model_type]])
+    end
   end
 end

@@ -26,6 +26,8 @@ module Adornment
       #   {ClassMethods#validate_to_h}): the engine's validate method, then `__model_dump`. An engine
       #   defines its own to skip the instance (codegen does). On a class whose IR is
       #   `recursive: true` they take `(input, depth = 0)`, as the engine's methods do.
+      # - `validate_attributes(input)` and `validate_attributes_to_h(input)`: the attributes read into a
+      #   Hash, then the two methods for String keys ({Attributes}). An engine may define its own here too.
       module Validation
         SOURCE = <<~RUBY
           def self.validate!(input)
@@ -74,29 +76,48 @@ module Adornment
           end
         RUBY
 
+        # One of the methods that read attributes: an instance of the class is given back (or dumped) as it
+        # is, anything else goes to the validator of String keys as a Hash.
+        ATTRIBUTES = <<~RUBY
+          def self.%<name>s(%<params>s)
+            return %<instance>s if self === input
+
+            ::Adornment::Model::Attributes.validate(self, :%<validator>s, %<args>s)
+          end
+        RUBY
+
         # `__model_validate_to_wire_<casing>`, behind {Casing::Variant#validate_to_wire}: the
         # engine's validate method (declared names), then the casing's `to_wire`. An engine defines
-        # its own to skip the instance (codegen does).
+        # its own to skip the instance (codegen does). And `__model_validate_attributes_to_wire_<casing>`,
+        # the same for attributes.
         # @param klass [Class]
         # @param ir [Hash] the class's {IR}
         # @param casing [Symbol] one of {Casing::RENAMING}
         # @return [void]
         def self.install_casing(klass, ir, casing)
-          depth = ir[:recursive]
-          source = format(TO_WIRE, casing: casing, params: depth ? "input, depth = 0" : "input", args: depth ? "input, depth" : "input")
-          klass.class_eval(source, "(adornment-model) #{Shared.label(klass)} validate_to_wire_#{casing}", 1)
+          names = parameters(ir)
+          to_wire = format(TO_WIRE, casing: casing, **names)
+          attributes = format(ATTRIBUTES, name: "__model_validate_attributes_to_wire_#{casing}", instance: "__model_to_wire_#{casing}(input)",
+                                          validator: "__model_validate_to_wire_#{casing}", **names)
+          klass.class_eval([to_wire, attributes].join("\n"), "(adornment-model) #{Shared.label(klass)} validate_to_wire_#{casing}", 1)
         end
 
         # @param klass [Class]
         # @param ir [Hash] the class's {IR}
         # @return [void]
         def self.install(klass, ir)
-          depth = ir[:recursive]
-          to_h = %w[str sym].map do |suffix|
-            format(TO_H, suffix: suffix, params: depth ? "input, depth = 0" : "input", args: depth ? "input, depth" : "input")
-          end
-          klass.class_eval([SOURCE, *to_h].join("\n"), "(adornment-model) #{Shared.label(klass)} validation", 1)
+          names = parameters(ir)
+          to_h = %w[str sym].map { |suffix| format(TO_H, suffix: suffix, **names) }
+          attributes = [
+            format(ATTRIBUTES, name: "validate_attributes", instance: "input", validator: "__model_validate_str", **names),
+            format(ATTRIBUTES, name: "validate_attributes_to_h", instance: "__model_dump(input)", validator: "__model_validate_to_h_str", **names)
+          ]
+          klass.class_eval([SOURCE, *to_h, *attributes].join("\n"), "(adornment-model) #{Shared.label(klass)} validation", 1)
         end
+
+        # What a validator takes, and passes on: a recursive class's also its depth.
+        def self.parameters(ir) = ir[:recursive] ? { params: "input, depth = 0", args: "input, depth" } : { params: "input", args: "input" }
+        private_class_method :parameters
       end
     end
   end

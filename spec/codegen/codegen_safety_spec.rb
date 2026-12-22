@@ -13,7 +13,14 @@ RSpec.describe "Model codegen safety" do
   describe "field names" do
     it "rejects quotes and newlines above attr_reader" do
       ["a\"b", "a\nb", "a'b", "a\#{b}"].each do |name|
-        expect { dto { Field(Integer); attr_reader name.to_sym } }.to raise_error(Model::DefinitionError, /must match/)
+        expect { dto { Field(Integer); attr_reader name.to_sym } }.to raise_error(NameError, /invalid attribute name/) # Ruby's own
+        Adornment::Core::Pending.take_all # the Field that body never used
+      end
+    end
+
+    it "rejects names that are valid in Ruby but not plain identifiers" do
+      %i[A é].each do |name|
+        expect { dto { Field(Integer); attr_reader name } }.to raise_error(Adornment::DefinitionError, /field name .* must match/)
       end
     end
 
@@ -119,8 +126,9 @@ RSpec.describe "Model codegen safety" do
   describe "the final source guard" do
     def safe?(source, names = %w[id]) = Model::Engines::Codegen::Compiler.safe_source?(source, names)
 
-    it "allows a declared field's key literal in its two places, nothing else" do
+    it "allows a declared field's key literal in its three places, nothing else" do
       expect(safe?(%(v0 = input["id"]\nif v0.nil? && !input.key?("id")\n))).to be(true)
+      expect(safe?(%(v0 = input.fetch("id", unset) if hash\n))).to be(true)
       expect(safe?(%(v0 = input[:id]\n), [])).to be(true)
     end
 
@@ -131,7 +139,7 @@ RSpec.describe "Model codegen safety" do
         %(input["id"] + "x"),              # a second literal next to an allowed one
         %(input["id" ]), %(input[ "id"]),  # not the exact form
         %(foo_input["id"]), %(xinput["id"]), # another receiver
-        %(input.key?("id", "x")), %(input.fetch("id")),
+        %(input.key?("id", "x")), %(input.fetch("id")), %(input.fetch("id", "x")), %(input.fetch("other", unset)),
         %(input["i d"]), %(input["id\\"]),
         %(x = 'a'), "x = `ls`", "x = %q(a)", "x = %w[a]", "x = <<~A", %(x = "\#{1}")
       ].each do |bad|
@@ -147,7 +155,7 @@ RSpec.describe "Model codegen safety" do
     it "allows a casing's written keys only as the keys of its result Hash" do
       written = ->(source) { Model::Engines::Codegen::Compiler.safe_source?(source, [], %w[fullName ID]) }
       expect(written.(%({ "fullName" => v0, "ID" => v1 }))).to be(true)
-      expect(written.(%(MODEL_DUMPER.given({ "fullName" => v0 })))).to be(true)
+      expect(written.(%(MODEL_TW_CAMEL[0].given({ "fullName" => v0 })))).to be(true)
       [
         %(x = "fullName"), %({ "fullName" => x }), %({ "other" => v0 }), %({"fullName" => v0}),
         %("fullName" => v0), %({ "fullName" => v0 + "x" }), %(input["fullName"])

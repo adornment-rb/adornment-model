@@ -164,17 +164,17 @@ RSpec.describe "validate_to_h" do
     plain = item_class(engine: :plain).__model_compile!
     item.__model_compile!
     expect(plain.method(:__model_validate_to_h_str).source_location.first).to include("validation")
-    expect(item.method(:__model_validate_to_h_str).source_location.first).to eq("(adornment-model) Item validate_to_h stub")
+    expect(item.method(:__model_validate_to_h_str).source_location.first).to eq("(adornment-model) Item stubs")
   end
 
   it "generates codegen's dump methods on first use, each class its own, leaving the class's source as it was" do
     source = order.__model_source
-    expect(order.instance_variable_defined?(:@__model_to_h_source)).to be(false)
+    expect(Model::Engines::Codegen::Compiler.generated(order).keys).to eq(%i[str])
     order.validate_to_h(input)
     expect(order.__model_source).to equal(source)
     expect([order, item].map { |k| k.method(:__model_validate_to_h_str).source_location.first }).to eq(["(adornment-model) Order validate_to_h",
                                                                                                          "(adornment-model) Item validate_to_h"])
-    expect(order.method(:__model_validate_to_h_sym).source_location.first).to eq("(adornment-model) Order validate_to_h")
+    expect(Model::Engines::Codegen::Compiler.generated(order).keys).to eq(%i[str to_h_str])
     special = Class.new(item) { Field(Integer); attr_reader :rank }
     expect(special.validate_to_h("id" => 1, "name" => "a", "tags" => [], "rank" => 2)).to eq(id: 1, name: "a", tags: [], rank: 2)
     expect(item.validate_to_h("id" => 1, "name" => "a", "tags" => [], "rank" => 2)).to eq(id: 1, name: "a", tags: [])

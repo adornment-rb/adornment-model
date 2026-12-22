@@ -24,7 +24,7 @@ module Adornment
                 "recursive classes and max_depth", "nullable types (Optional)", "any values (Any)", "maps (Map, Key)", "times and dates (Time, Date)", "validate_json", "error records (type, ctx, input)", "serialization (to_h)", "custom validators",
                 "inheritance", "robustness", "input-value fuzz",
                 "names outside Ruby (key:)", "fields told apart when not sent (Unset)", "one of several types (AnyOf)",
-                "key casing (cased)"].freeze
+                "key casing (cased)", "application objects (validate_attributes)"].freeze
 
       # What the examples call.
       module Helpers

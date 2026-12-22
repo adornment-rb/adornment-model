@@ -264,7 +264,7 @@ module Adornment
 
         # `type: ["string", "integer"]` when the members are plain types, else `anyOf`.
         def any_of(node, mode)
-          members = node[:members].map { |member| node(member.node, mode) }
+          members = node[:members].map { |member| node(member, mode) }
           return { "anyOf" => members } unless members.all? { |member| member.keys == ["type"] }
 
           { "type" => members.map { |member| member["type"] } }

@@ -23,6 +23,12 @@ module Adornment
             Entries.instance_methods(false).each { |name| klass.define_singleton_method(name, Entries.instance_method(name)) }
           end
 
+          # @param node [Hash] an IR type node
+          # @param config [Hash]
+          # @param casing [Symbol]
+          # @return [ValueValidator]
+          def self.value_validator(node, config, casing) = ValueValidator.new(node, config, casing)
+
           # A casing's validators: `__model_validate_str_<casing>` and `__model_json_str_<casing>`,
           # through plans of the class's IR in the casing ({Casing.ir}).
           # @param klass [Class]

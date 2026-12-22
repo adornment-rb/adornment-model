@@ -45,8 +45,8 @@ JSON_GEM=latest bundle update json && JSON_GEM=latest bundle exec rspec   # json
   intended.
 - **A change to validation** should be covered by the conformance suite
   (`lib/adornment/model/rspec/engine_conformance.rb`), which every engine runs.
-- **A new seed for the differential fuzz:** `bundle exec rake fuzz:random` compares the code
-  generator with the plain reference engine on random schemas. A failure prints its seed;
+- **A new seed for the differential fuzz:** `bundle exec rake fuzz:random` compares each engine
+  with the plain reference engine on random schemas. A failure prints its seed;
   reproduce it with `SEED=<n> bundle exec rspec spec/fuzz/differential_spec.rb`.
 - **Speed:** a change on the hot path keeps the speed gate passing:
   `cd benchmarks && bundle install && ruby check_ratio.rb`.
@@ -57,7 +57,8 @@ The README's [Testing](README.md#testing) section explains what each part of the
 
 - **Declarations become an IR, and engines read only the IR.** [docs/ir.md](docs/ir.md) is the
   contract; [docs/codegen-proposal.md](docs/codegen-proposal.md) explains the default engine,
-  which generates specialized Ruby methods per class.
+  which generates specialized Ruby methods per class. `lib/adornment/model/engines/rules/engine.rb`
+  says how the `:rules` engine is laid out.
 - **Every engine gives the same result**: the same instance, or the same errors with the same
   codes, paths and messages. The conformance suite and the differential fuzz enforce this.
 - **Instances are frozen by default, and the caller's objects are never changed.**

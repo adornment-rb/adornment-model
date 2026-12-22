@@ -6,13 +6,15 @@ LIB = File.expand_path("../lib", __dir__)
 abort "spec_helper: adornment-model was not loaded from #{LIB}" unless $LOADED_FEATURES.any? { |f| f.start_with?(LIB) }
 
 Model = Adornment::Model
-# Class bodies written as blocks resolve constants lexically: the gem's own specs say List and
+# Class bodies written as blocks resolve constants lexically: the gem's own specs say List, AnyOf and
 # Optional.
 List = Adornment::Model::List
 Map = Adornment::Model::Map
 Key = Adornment::Model::Key
 Any = Adornment::Model::Any
+AnyOf = Adornment::Model::AnyOf
 Optional = Adornment::Model::Optional
+Boolean = Adornment::Model::Boolean
 
 require_relative "support/golden"
 

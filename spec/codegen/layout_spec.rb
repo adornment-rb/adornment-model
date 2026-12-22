@@ -21,7 +21,8 @@ RSpec.describe "Codegen engine layout" do
   end
 
   it "defines exactly the engine methods, with every other method the model's" do
-    generated = settings.__model_source.scan(/^def self\.(\w+[!?]?)/).flatten.map(&:to_sym)
+    settings.new(role: "admin")
+    generated = Model::Engines::Codegen::Compiler.generated(settings).values.join.scan(/^def self\.(\w+[!?]?)/).flatten.map(&:to_sym)
     expect(generated).to match_array(Model::Engine::REQUIRED)
   end
 

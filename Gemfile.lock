@@ -1,9 +1,8 @@
 PATH
   remote: .
   specs:
-    adornment-model (0.1.0)
+    adornment-model (0.2.0)
       adornment-core (~> 0.1)
-      erb (>= 4.0)
       json (>= 2.13)
 
 GEM
@@ -11,7 +10,6 @@ GEM
   specs:
     adornment-core (0.1.0)
     diff-lcs (1.6.2)
-    erb (6.0.7)
     json (3.1.0)
     rake (13.4.2)
     rspec (3.13.2)
@@ -34,15 +32,13 @@ PLATFORMS
 
 DEPENDENCIES
   adornment-model!
-  json (~> 3.0)
   rake
   rspec (~> 3.13)
 
 CHECKSUMS
   adornment-core (0.1.0) sha256=4ed1cfa7e51002d7cec190174840d2fb23695b1332d0e21d3aeed2e9635b1f2d
-  adornment-model (0.1.0)
+  adornment-model (0.2.0)
   diff-lcs (1.6.2) sha256=9ae0d2cba7d4df3075fe8cd8602a8604993efc0dfa934cff568969efb1909962
-  erb (6.0.7) sha256=c5ca6dc25b0ef974a44dc8f59fe847577122483b1968a38dec305c60bf91ee92
   json (3.1.0) sha256=3ce7ccf8fde58960177a3a756c31f292a4c1e1dedee884547096a5b0604e3bd8
   rake (13.4.2) sha256=cb825b2bd5f1f8e91ca37bddb4b9aaf345551b4731da62949be002fa89283701
   rspec (3.13.2) sha256=206284a08ad798e61f86d7ca3e376718d52c0bc944626b2349266f239f820587

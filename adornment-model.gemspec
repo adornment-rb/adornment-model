@@ -24,7 +24,7 @@ Gem::Specification.new do |spec|
   spec.metadata["bug_tracker_uri"] = "#{spec.homepage}/issues"
   spec.metadata["rubygems_mfa_required"] = "true"
 
-  spec.files = Dir["lib/**/*.rb", "lib/adornment/model/engines/codegen/templates/*.rb.erb", "README.md", "CHANGELOG.md", "BENCHMARKS.md", "LICENSE"]
+  spec.files = Dir["lib/**/*.rb", "README.md", "CHANGELOG.md", "BENCHMARKS.md", "LICENSE"]
   spec.require_paths = ["lib"]
 
   spec.add_dependency "adornment-core", "~> 0.1"
@@ -32,7 +32,4 @@ Gem::Specification.new do |spec|
   # they are invalid_json on every supported json; Ruby 3.3 and 3.4 ship 2.7 and 2.9, so Bundler
   # installs a newer one there. Lone surrogate escapes are the json gem's: see README, "JSON".
   spec.add_dependency "json", ">= 2.13"
-  # The code generator's templates. A default gem (4.0 ships with Ruby 3.3); the explicit
-  # dependency keeps it installable if it leaves the default set.
-  spec.add_dependency "erb", ">= 4.0"
 end

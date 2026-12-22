@@ -61,17 +61,17 @@ RSpec.describe Adornment::Model::TypeAdapter do
     expect { described_class[String, gt: 1] }.to raise_error(Model::DefinitionError, /gt: is not a constraint of String/)
   end
 
-  it "compiles a built Field as it is, the same object as its class's field" do
+  it "takes the type and constraints of a built Field, not its default" do
     field = Model::Field.new(List[Integer], max_items: 2, default: [])
     adapter = described_class[field]
     expect(adapter.validate(%w[1 2])).to eq([1, 2])
     expect(adapter.validate([1, 2, 3]).errors.map(&:code)).to eq([:too_long])
-    expect(Model::IR.declared(adapter.model)).to eq(value: [adapter.model, field])
+    expect(adapter.validate(nil)).to be_a(Model::Failure)
     expect(adapter.json_schema).to eq("type" => "array", "items" => { "type" => "integer" }, "maxItems" => 2)
     expect { described_class[field, max_items: 1] }.to raise_error(ArgumentError, /a built Field takes no keywords/)
   end
 
-  it "keeps no declaration entry for a built Field it compiles" do
+  it "keeps no declaration entry for a built Field it is given" do
     field = Model::Field.new(Integer, gt: 0)
     expect(Model::Field::DECLARED_AT).to have_key(field)
     described_class[field]
@@ -88,6 +88,50 @@ RSpec.describe Adornment::Model::TypeAdapter do
     expect(Model::Field::DECLARED_AT.keys).not_to include(built_elsewhere.build(Integer))
     expect { eval("BuiltElsewhere.build(String, gt: 1)", binding, "user.rb", 7) } # rubocop:disable Security/Eval
       .to raise_error(Model::DefinitionError, /\Auser\.rb:7: gt: is not a constraint of String/)
+  end
+
+  it "makes no class: only the model classes inside the type are compiled, and at once" do
+    broken = dto("AdapterBroken") { Field(Integer); attr_reader :a; Validates(:b); def self.x(value) = value }
+    before = Model.classes # held, so that none of them is collected meanwhile
+    adapter = described_class[Map[String, Optional[List[Integer]]]]
+    expect(adapter.validate("a" => [1, nil], "b" => nil).errors.map(&:path)).to eq([["a", 1]])
+    expect(Model.classes - before).to eq([])
+    expect { described_class[List[AnyOf[Integer, broken]]] }.to raise_error(Model::DefinitionError, /AdapterBroken has no field b/)
+  end
+
+  it "raises with validate! for no class" do
+    expect { described_class[Integer].validate!("x") }.to raise_error(Model::ValidationError, /\ADTO is invalid: \(input\): /) { |e| expect(e.dto).to be_nil }
+  end
+
+  it "refuses validate: in the type, a method of a class it does not have" do
+    expect { described_class[List[String, validate: :up]] }.to raise_error(Model::DefinitionError, /validate: names a method of the class/)
+    expect { described_class[Map[Key[String, validate: :up], Integer]] }.to raise_error(Model::DefinitionError, /a TypeAdapter has no class/)
+  end
+
+  it "warns for a pattern with no timeout at the line it is written on" do
+    line = __LINE__ + 1
+    expect { described_class[List[String, pattern: /\A(a|a)*\1\z/]] }
+      .to output(/\A\S*type_adapter_spec\.rb:#{line}: warning: TypeAdapter \(each item\): pattern /).to_stderr
+  end
+
+  it "is made by the default engine, or by the plain one when that has no value validators" do
+    default = Model.default_engine
+    Model.default_engine = :plain
+    expect(described_class[Integer].instance_variable_get(:@validator)).to be_a(Model::Engines::Plain::ValueValidator)
+    stub_const("Adornment::Model::Engine::ENGINES", Model::Engine::ENGINES.merge(bare: -> { Module.new }))
+    Model.default_engine = :bare
+    adapter = described_class[Map[String, Integer], casing: :camel]
+    expect(adapter.validate("firstOne" => "1")).to eq("first_one" => 1)
+    point = dto("AdapterPoint", engine: :codegen) { Field(Integer); attr_reader :x_value }
+    failure = described_class[List[point], casing: :camel].validate([{ "xValue" => "a" }])
+    expect(failure.errors.map { |e| [e.path, e.input] }).to eq([[[0, :xValue], "a"]])
+  ensure
+    Model.default_engine = default
+  end
+
+  it "answers model.model_config.mode, as adornment-api 0.1 reads it" do
+    expect([described_class[Integer], described_class[Integer, mode: :strict]].map { |adapter| adapter.model.model_config.mode }).to eq(%i[lax strict])
+    expect { described_class[Integer, mode: :loose] }.to raise_error(ArgumentError, /mode: must be one of/)
   end
 
   it "leaves the declarations of a class body it is built in alone" do

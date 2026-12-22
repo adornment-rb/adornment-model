@@ -95,6 +95,37 @@ module Adornment::Model
       expect(failure.errors.map(&:input)).to eq(%w[lightMode dark_mode])
     end
 
+    it "refuses a map key that is not valid text as the declared names do, never raising" do
+      by_text = dto("CasedKeyText") { Field(Map[String, Integer]); attr_reader :entries }
+      by_symbol = dto("CasedKeySymbol") { Field(Map[Symbol, Integer]); attr_reader :entries }
+      by_number = dto("CasedKeyNumber") { Field(Map[Integer, Integer]); attr_reader :entries }
+      broken = ["\xFFb", "aB\xC3", "aB".encode("UTF-16LE"), "".encode("UTF-16BE"), "aB".dup.force_encoding("UTF-7")]
+      cased(by_text, :camel).validate("entries" => { "" => 1 }) # an empty key read before the empty UTF-16 one
+      { by_text => :string_unicode, by_symbol => :string_unicode, by_number => :int_parsing }.each do |klass, code|
+        broken.each do |key|
+          input = { "entries" => { key => 1, "7" => 2 } }
+          expected = [[[:entries, key, :"[key]"], code]]
+          %i[camel kebab].each { |casing| expect(error_list(cased(klass, casing).validate(input))).to eq(expected) }
+          expect(error_list(klass.validate(input))).to eq(expected)
+        end
+      end
+      expect(error_list(cased(by_text, :camel).validate_json("{\"entries\":{\"\xFFb\":1}}")).first.last)
+        .to eq(:json_invalid).or eq(:string_unicode)
+    end
+
+    it "reads a map key of the caller's own as it finds it: never frozen, a String subclass as a plain String" do
+      scores = dto("CasedKeyOwn") { Field(Map[String, Integer]); attr_reader :entries }
+      own = +"own_key_1"
+      loud = Class.new(String) { %i[length empty? encoding match? gsub tr].each { |name| define_method(name) { |*| raise "called #{name}" } } }
+      entries = {}.compare_by_identity
+      entries[own] = 1
+      entries[loud.new("sub_key")] = 2
+      expect(cased(scores, :camel).validate("entries" => entries).entries).to eq("own_key_1" => 1, "sub_key" => 2)
+      expect(own).not_to be_frozen
+      written = cased(scores, :snake).to_wire(scores.validate("entries" => { "sub_key" => 2 }))
+      expect(written.fetch("entries").keys.map(&:class)).to eq([String])
+    end
+
     it "reads JSON text in the casing" do
       variant = cased(user, :camel)
       expect(variant.validate_json(JSON.generate(camel_input)).to_h).to eq(ruby_values)
@@ -170,6 +201,68 @@ module Adornment::Model
       symbols = dto("CasedSymbols", keys: :symbol) { Field(Integer); attr_reader :a }
       expect { cased(symbols, :camel) }.to raise_error(ArgumentError, /keys: :symbol/)
       expect { cased(user, :upper) }.to raise_error(ArgumentError, /casing must be one of/)
+    end
+
+    it "keeps a cycle inside an Any as stored where it closes" do
+      any = dto("CasedCycle") { Field(Any); attr_reader :any_data }
+      cycle = [1]
+      cycle << cycle
+      instance = any.validate!("any_data" => cycle)
+      written = cased(any, :camel).to_wire(instance)["anyData"]
+      expect([written[0], written.frozen?]).to eq([1, false])
+      expect(written[1]).to equal(instance.any_data)
+    end
+
+    it "refuses a class that nests one it cannot case, on every call, and leaves the others usable" do
+      dto("CasedSymbolLeaf", keys: :symbol) { Field(Integer); attr_reader :a_b }
+      dto("CasedClashLeaf") do
+        Field(Integer); attr_reader :line_1
+        Field(Integer); attr_reader :line1
+      end
+      good = dto("CasedGoodLeaf") { Field(Integer); attr_reader :a_b }
+      { CasedSymbolLeaf => [ArgumentError, /CasedSymbolLeaf reads Symbol keys/],
+        CasedClashLeaf => [DefinitionError, /CasedClashLeaf: .* are both "line1" in camel casing/] }.each do |bad, (error, message)|
+        middle = dto("CasedMiddle") do
+          Field(CasedGoodLeaf); attr_reader :good_leaf
+          Field(List[bad], default: []); attr_reader :bad_leaves
+          Field(Optional[self], default: nil); attr_reader :next_one
+        end
+        outer = dto("CasedOuter") { Field(CasedMiddle); attr_reader :middle_one }
+        2.times do
+          expect { cased(outer, :camel) }.to raise_error(error, message)
+          expect { cased(middle, :camel) }.to raise_error(error, message)
+        end
+        input = { "middle_one" => { "good_leaf" => { "a_b" => 1 } } }
+        expect(outer.validate(input).to_wire).to eq("middle_one" => { "good_leaf" => { "a_b" => 1 }, "bad_leaves" => [], "next_one" => nil })
+      end
+      variant = cased(good, :camel)
+      expect(variant.to_wire(variant.validate("aB" => 1))).to eq("aB" => 1)
+    end
+
+    it "refuses a class with one it cannot case inside an AnyOf, on every call" do
+      dto("CasedEitherLeaf", keys: :symbol) { Field(Integer); attr_reader :a_b }
+      either = dto("CasedEitherOuter") { Field(List[AnyOf[Integer, CasedEitherLeaf]]); attr_reader :the_items }
+      2.times { expect { cased(either, :camel) }.to raise_error(ArgumentError, /CasedEitherLeaf reads Symbol keys/) }
+      expect(either.validate("the_items" => [1, { "a_b" => 2 }]).to_h).to eq(the_items: [1, { a_b: 2 }])
+    end
+
+    it "writes a default when it is used: a new one each time, and one it cannot write raises only then" do
+      either = dto("CasedDefaults") do
+        Field(Map[String, Integer], default: { "a_b" => 1 }); attr_reader :good_map
+        Field(Map[String, Integer], default: { "a_b" => 1, "aB" => 2 }); attr_reader :bad_map
+      end
+      variant = cased(either, :camel)
+      given = { "bad_map" => { "x_y" => 1 } }
+      2.times do
+        written = variant.validate_to_wire(given)
+        expect(written).to eq("goodMap" => { "aB" => 1 }, "badMap" => { "xY" => 1 })
+        written["goodMap"]["mine"] = 1
+        expect { variant.validate_to_wire({}) }.to raise_error(Casing::KeyConflict)
+      end
+      plain = dto("DumpedDefaults") { Field(List[Integer], default: [1]); attr_reader :ids }
+      ids = plain.validate_to_h({})[:ids]
+      ids << 2 unless ids.frozen?
+      expect(plain.validate_to_h({})).to eq(ids: [1])
     end
   end
 end

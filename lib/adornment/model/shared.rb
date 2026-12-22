@@ -3,7 +3,7 @@
 module Adornment
   module Model
     # The methods every class gets from the model, whichever engine compiled it: the instance
-    # initializer ({Initializer}), the serializer ({Dumper}) and the class-level entry points
+    # initializer ({Initializer}), `to_h` and `to_wire` ({Serializer}) and the class-level entry points
     # ({Validation}, with `validate_to_h`'s default).
     module Shared
       MODULE_NAME = Module.instance_method(:name)
@@ -15,7 +15,8 @@ module Adornment
         # @return [void]
         def install(klass, ir)
           Initializer.install(klass, ir)
-          Dumper.install(klass, ir)
+          Serializer::TO_H.install(klass, ir)
+          Serializer::TO_WIRE[:declared].install(klass, ir)
           Validation.install(klass, ir)
         end
 
@@ -40,6 +41,5 @@ module Adornment
 end
 
 require_relative "shared/initializer"
-require_relative "shared/dumper"
 require_relative "shared/validation"
 require_relative "shared/wire"

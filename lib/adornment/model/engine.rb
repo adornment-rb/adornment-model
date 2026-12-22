@@ -9,10 +9,19 @@ module Adornment
     # - `install(klass, ir)`: defines the {REQUIRED} methods on the class's singleton class from
     #   its {IR} (frozen plain data: the engine reads nothing else, and never re-normalizes it).
     #
-    # Optional: `install_to_h(klass)`, for an engine that generates the methods behind
-    # `validate_to_h` on their first call (codegen): generates them now
-    # ({Compilation.compile_to_h}). Without its own, a class's `validate_to_h` is the model's
-    # (`validate`, then `to_h`; see {Shared::Validation}).
+    # - `value_validator(node, config, casing)`, optional: what validates one value outside any class
+    #   (see {.value_validator}). The plain engine's is used for an engine without one.
+    #
+    # An engine may generate some of its methods on their first call, as codegen does for the key
+    # style a class does not declare. It then has optional methods that generate them at once, for an
+    # app that must not compile at request time:
+    #
+    # - `install_keys(klass, style)`: the {REQUIRED} methods of a key style (`:string`, `:symbol`);
+    # - `install_to_h(klass, style)`: the method behind `validate_to_h` for a key style, with what it
+    #   calls. Without its own, a class's `validate_to_h` is the model's (`validate`, then `to_h`; see
+    #   {Shared::Validation});
+    # - `install_attributes(klass, casing)`: `validate_attributes` and `validate_attributes_to_h`, or in a
+    #   casing `validate_attributes_to_wire`. Without its own, a class's are the model's ({Attributes}).
     #
     # Engines are named in {ENGINES}; a class picks one with `Adornment::Model[engine: ...]`,
     # inherited by subclasses, else {Model.default_engine} (see {.resolve}).
@@ -23,18 +32,11 @@ module Adornment
       # what JSON.parse returned. Everything else a class has is the model's ({Shared}).
       REQUIRED = %i[__model_validate_str __model_validate_sym __model_json_str __model_json_sym].freeze
 
-      # Engine name => how to load it. Native lives in its own gem, loaded only when chosen.
+      # Engine name => the engine, in a lambda because the engines are loaded after this file.
       ENGINES = {
         codegen: -> { Engines::Codegen::Engine },
         plain: -> { Engines::Plain::Engine },
-        native: lambda do
-          require "adornment/model/native"
-          Native::Engine
-        rescue LoadError => e
-          raise unless e.path == "adornment/model/native"
-
-          raise LoadError, "engine: :native needs the adornment-model-native gem"
-        end
+        rules: -> { Engines::Rules::Engine }
       }.freeze
 
       # A class uses features its engine does not support (raised when it compiles).
@@ -56,6 +58,20 @@ module Adornment
         # @param name [Symbol] a key of {ENGINES}
         # @return [Module] the engine
         def fetch(name) = ENGINES.fetch(name).call
+
+        # What validates one value of a type outside any class: a {TypeAdapter}'s, and each member of an
+        # `AnyOf` ({AnyOf::Reader}). Made by {Model.default_engine}. The model classes inside the type
+        # are read by their own compiled methods, in a casing by those it was installed on
+        # ({Casing.install}).
+        # @param node [Hash] an IR type node
+        # @param mode [Symbol] `:lax` or `:strict`; the rest is {DEFAULT_CONFIG}'s
+        # @param casing [Symbol] one of {Casing::STYLES}
+        # @return [#validate] `validate(value)` returns the value as a field stores it, or a {Failure}
+        def value_validator(node, mode:, casing: :declared)
+          engine = fetch(Model.default_engine)
+          engine = Engines::Plain::Engine unless engine.respond_to?(:value_validator)
+          engine.value_validator(node, DEFAULT_CONFIG.with(mode: mode).to_h.except(:engine), casing)
+        end
 
         # @param name [Symbol]
         # @param engine [Module]

@@ -86,4 +86,35 @@ RSpec.describe "Time and Date fields" do
       expect(allocations { klass.validate(thawed) }).to eq(2)
     end
   end
+
+  describe "ISO 8601 text read directly (PLAIN_DATE, PLAIN_TIME)" do
+    temporal = Model::Temporal
+    # What Ruby's own parser makes of the text, and whether the direct read gives exactly that.
+    slow = ->(kind, text) { temporal.build(kind, Date._iso8601(text)) || Model::INVALID }
+    parts = lambda do |value|
+      next [value.class, value, value.frozen?] unless value.is_a?(Time)
+
+      [Time, value.to_r, value.utc?, value.utc_offset, value.zone, value.inspect, value.frozen?]
+    end
+    same = lambda do |kind, text|
+      parts.(temporal::Parser.new(kind, temporal::DEFAULT).coerce(text)) == parts.(slow.(kind, text))
+    end
+
+    it "gives what Ruby's parser gives for every day, real or not" do
+      days = [0, 1, 1900, 2000, 2023, 2024, 9999].product([*0..13], [*0..32]).map { |day| format("%04d-%02d-%02d", *day) }
+      expect(days.reject { |day| same.(:date, day) && same.(:time, "#{day}T13:45:30Z") }).to eq([])
+      real = days.select { |day| temporal::PLAIN_DATE.match?(day) }
+      expect(real.size).to eq((6 * 365)) # years 1 to 9999, without February 29
+      expect(days.count { |day| slow.(:date, day).is_a?(Date) }).to eq(real.size + 2) # 2000 and 2024 have one
+    end
+
+    it "gives what Ruby's parser gives for clock times, fractions and offsets" do
+      clocks = %w[00:00:00 23:59:59 24:00:00 13:60:00 13:45:60 9:00:00 13:45]
+      fractions = ["", ".5", ".123", ".123456789", ".1234567891", ".", ",5"]
+      offsets = ["", "Z", "z", "+00:00", "-00:00", "+02:00", "-03:30", "+23:59", "+24:00", "+0200", "+02", " Z", "Z\n"]
+      texts = clocks.product(fractions, offsets).map { |clock, fraction, offset| "2026-10-25T#{clock}#{fraction}#{offset}" }
+      expect(texts.reject { |text| same.(:time, text) && same.(:date, text) }).to eq([])
+      expect(texts.count { |text| temporal::PLAIN_TIME.match?(text) }).to eq(2 * 4 * 7)
+    end
+  end
 end

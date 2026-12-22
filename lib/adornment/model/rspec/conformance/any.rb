@@ -127,6 +127,23 @@ module Adornment::Model
         dumped = any.validate!("v" => stored).to_h[:v]
         expect([dumped[0], dumped[1]]).to eq([{ x: 1 }, stored])
       end
+
+      it "keeps a cycle as stored where it closes in to_wire, and refuses it in to_json" do
+        cycle = { "p" => point.validate!("x" => 1) }
+        cycle["self"] = [cycle]
+        instance = any.validate!("v" => cycle)
+        written = instance.to_wire["v"]
+        expect(written["p"]).to eq("x" => 1)
+        expect(written["self"][0]).to equal(instance.v)
+        expect([written.frozen?, written["self"].frozen?]).to eq([false, false])
+        expect { instance.to_json }.to raise_error(JSON::NestingError)
+      end
+
+      it "copies the containers of an Any in to_wire, also those with no instance inside" do
+        plain = any.validate!("v" => { "k" => [1] })
+        expect(plain.to_wire).to eq("v" => { "k" => [1] })
+        expect([plain.to_wire["v"].frozen?, plain.to_wire["v"]["k"].frozen?]).to eq([false, false])
+      end
     end
 
     describe "hostile values" do

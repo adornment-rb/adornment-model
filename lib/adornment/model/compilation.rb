@@ -45,6 +45,19 @@ module Adornment
         # @return [Hash{Symbol => Object}, Failure]
         def validate_to_h(input) = __model_compile!.validate_to_h(input)
 
+        # Validates an application object: an ORM row, a Struct, any object with a public reader per field,
+        # or a Hash with Symbol or String keys. Nested objects and lists of them are read the same way (see
+        # {Attributes}); the checks, coercions and errors are `validate`'s. An instance of the class is
+        # returned as it is.
+        # @param input [Object]
+        # @return [self, Failure]
+        def validate_attributes(input) = __model_compile!.validate_attributes(input)
+
+        # `validate_attributes(input)` then `to_h`, in one pass, as {#validate_to_h} is.
+        # @param input [Object]
+        # @return [Hash{Symbol => Object}, Failure]
+        def validate_attributes_to_h(input) = __model_compile!.validate_attributes_to_h(input)
+
         # Parses `source` with JSON.parse and validates the document (see {JSONInput}): the result of
         # `validate(JSON.parse(source))`, without the checks JSON.parse's plain output never needs.
         # A source that is not a String is a `json_type` Failure, one that is not JSON a `json_invalid` one;
@@ -83,6 +96,10 @@ module Adornment
         # @param dto [InstanceMethods] an instance of this class or of a subclass
         # @return [Hash{Symbol => Object}] this class's declared fields of `dto` (see {InstanceMethods#to_h})
         def __model_dump(dto) = __model_compile!.__model_dump(dto)
+        # @api private
+        # @param dto [InstanceMethods] an instance of this class or of a subclass
+        # @return [Hash{String => Object}] the same fields under their names outside Ruby (see {InstanceMethods#to_wire})
+        def __model_to_wire(dto) = __model_compile!.__model_to_wire(dto)
       end
 
       class << self
@@ -135,23 +152,56 @@ module Adornment
           klass.singleton_class.alias_method(:validate_to_h, :"__model_validate_to_h_#{KEY_STYLES.fetch(keys)}")
         end
 
-        # Compiles `klass` and gives it, and every class nested in it, the dump methods behind
-        # `validate_to_h` now (an engine that generates them on first use, as codegen does, has an
-        # `install_to_h(klass)`): for an app that must not compile at request time.
+        # Compiles `klass` with everything `validate_to_h` runs, in it and in every class nested in it,
+        # where the engine would generate that on its first call: for an app that must not compile at
+        # request time.
         # @param klass [Class]
+        # @param style [Symbol] the key style read: a nested class is read in the outer one's
         # @return [Class] klass
-        def compile_to_h(klass, seen = {}.compare_by_identity)
+        def compile_to_h(klass, style = klass.schema[:config][:keys], seen = {}.compare_by_identity)
           return klass if seen.key?(klass)
 
           seen[klass] = true
-          compile(klass)
-          engine = Engine.fetch(Engine.resolve(klass))
-          engine.install_to_h(klass) if engine.respond_to?(:install_to_h)
-          IR.nested(klass.schema).each { |nested| compile_to_h(nested, seen) }
+          engine = Engine.fetch(Engine.resolve(compile(klass)))
+          engine.install_to_h(klass, style) if engine.respond_to?(:install_to_h)
+          IR.nested(klass.schema).each { |nested| compile_to_h(nested, style, seen) }
+          klass
+        end
+
+        # The same for `validate_attributes` and `validate_attributes_to_h`, or for
+        # `validate_attributes_to_wire` in a casing.
+        # @param klass [Class]
+        # @param casing [Symbol, nil] one of {Casing::RENAMING}, installed on the class
+        # @return [Class] klass
+        def compile_attributes(klass, casing = nil, seen = {}.compare_by_identity)
+          return klass if seen.key?(klass)
+
+          seen[klass] = true
+          install_attributes(Engine.fetch(Engine.resolve(compile(klass))), klass, casing)
+          IR.nested(klass.schema).each { |nested| compile_attributes(nested, casing, seen) }
+          klass
+        end
+
+        # Compiles `klass` with the validators of both key styles, where the engine would generate the
+        # one the class does not declare on its first call.
+        # @param klass [Class]
+        # @return [Class] klass
+        def compile_keys(klass)
+          engine = Engine.fetch(Engine.resolve(compile(klass)))
+          KEY_STYLES.each_key { |style| engine.install_keys(klass, style) } if engine.respond_to?(:install_keys)
+          JSONReader.install(klass)
           klass
         end
 
         private
+
+        # An engine without methods of its own for attributes reads them with the validators of String keys.
+        def install_attributes(engine, klass, casing)
+          if engine.respond_to?(:install_attributes) then engine.install_attributes(klass, casing)
+          elsif casing then engine.install_wire(klass, casing) if engine.respond_to?(:install_wire)
+          elsif engine.respond_to?(:install_to_h) then engine.install_to_h(klass, :string)
+          end
+        end
 
         def compile!(klass)
           check_pending!(klass)
@@ -164,13 +214,14 @@ module Adornment
           Engine.check_supported!(name, engine, klass, ir)
           # Nested classes first, so their definition errors surface here (their methods are
           # called by name at run time, so the order does not matter otherwise).
-          IR.nested(ir).each { |nested| compile(nested) }
+          IR.nested(ir, members: true).each { |nested| compile(nested) }
           # Read by `validate_json`, which is callable (without the lock) once Shared installs it.
           klass.instance_variable_set(:@__model_symbolize, ir[:config][:keys] == :symbol)
           Shared.install(klass, ir)
           engine.install(klass, ir)
           Engine.check_installed!(name, klass)
           bind_key_style(klass, ir[:config][:keys])
+          JSONReader.install_stub(klass) if Model.json_reader
           klass.instance_variable_set(:@__model_schema, ir)
           klass.instance_variable_set(:@__model_compiled, true)
         end

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# One implementation per process: IMPL=codegen|model_plain|dry|plain|robust ruby [--yjit] suite.rb
-# (codegen: adornment-model with its default engine; model_plain: with engine: :plain).
+# One implementation per process: IMPL=codegen|model_rules|model_plain|dry|plain|robust ruby [--yjit] suite.rb
+# (codegen: adornment-model with its default engine; model_rules, model_plain: with engine: :rules, :plain).
 # Prints one JSON line per case: iterations per second (benchmark-ips), its error, and objects
 # allocated per call (GC.stat delta over CALLS calls after warmup). ONLY=valid runs only the
 # cases whose input is valid. Run through run.rb or check_ratio.rb.
@@ -10,27 +10,27 @@ require "json"
 require "benchmark/ips"
 
 IMPL = ENV.fetch("IMPL").to_sym
-MODEL = %i[codegen model_plain].include?(IMPL)
+MODEL = %i[codegen model_rules model_plain].include?(IMPL)
 TIME = Float(ENV.fetch("TIME", "2"))
 WARMUP = Float(ENV.fetch("WARMUP", "1"))
 CALLS = 10_000
 ONLY_VALID = ENV["ONLY"] == "valid"
 
 case IMPL
-when :codegen, :model_plain then require "adornment/model"
+when :codegen, :model_rules, :model_plain then require "adornment/model"
 when :dry then require "dry/schema"
                require "dry/struct"
 when :plain, :robust then nil
 else abort "unknown IMPL #{IMPL}"
 end
-Adornment::Model.default_engine = :plain if IMPL == :model_plain
+Adornment::Model.default_engine = IMPL == :codegen ? :codegen : IMPL.to_s.delete_prefix("model_").to_sym if MODEL
 
 Dir[File.join(__dir__, "profiles", "*.rb")].each { |f| require f }
 PROFILES = [Profiles::Flat, Profiles::Defaults, Profiles::Nested, Profiles::Array1000].freeze
 
 def outcome(result)
   ok = case IMPL
-       when :codegen, :model_plain then !result.failure?
+       when :codegen, :model_rules, :model_plain then !result.failure?
        when :dry then result.is_a?(Dry::Struct)
        when :plain, :robust then !result.instance_of?(Hash)
        end

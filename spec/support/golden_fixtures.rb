@@ -147,7 +147,7 @@ module GoldenFixtures
       CONFIGS.map do |config|
         classes = build.call(config)
         classes.each(&:__model_compile!)
-        text = classes.each_with_index.map { |klass, i| "# ---- class #{i}\n#{klass.__model_source}" }.join("\n")
+        text = classes.each_with_index.map { |klass, i| "# ---- class #{i}\n#{Golden.source(klass)}" }.join("\n")
         ["#{name}_#{config.values.join('_')}.rb", text]
       end
     end.to_h

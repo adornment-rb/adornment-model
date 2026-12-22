@@ -73,7 +73,7 @@ def variant(klass, body)
   copy = Class.new
   init = klass.__model_source[/^def __model_init.*?^end\n/m]
   copy.class_eval(init)
-  (Adornment::Model::Engines::Codegen::Compiler::SHARED.keys + [Adornment::Model::Engines::Codegen::Compiler::TABLE]).each { |c| copy.const_set(c, klass.const_get(c)) }
+  (Adornment::Model::Engines::Codegen::Compiler::SHARED.keys + [Adornment::Model::Engines::Codegen::Part.fetch(:str).table]).each { |c| copy.const_set(c, klass.const_get(c)) }
   copy.class_eval("# frozen_string_literal: true\n#{body}") # as the generated source: literal keys stay opt_aref_with
   copy
 end

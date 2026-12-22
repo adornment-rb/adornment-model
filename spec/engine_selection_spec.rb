@@ -76,28 +76,12 @@ RSpec.describe "Model engine selection" do
 
   describe "unknown engines" do
     it "rejects an unknown engine: at include" do
-      expect { dto(engine: :nope) }.to raise_error(ArgumentError, "engine: must be nil or one of :codegen, :plain, :native, got :nope")
+      expect { dto(engine: :nope) }.to raise_error(ArgumentError, "engine: must be nil or one of :codegen, :plain, :rules, got :nope")
     end
 
     it "rejects an unknown default_engine" do
-      expect { Model.default_engine = :nope }.to raise_error(ArgumentError, /default_engine: must be one of :codegen, :plain, :native, got :nope/)
+      expect { Model.default_engine = :nope }.to raise_error(ArgumentError, /default_engine: must be one of :codegen, :plain, :rules, got :nope/)
       expect(Model.default_engine).to eq(:codegen)
-    end
-  end
-
-  describe "the native engine" do
-    it "names the missing gem when adornment-model-native is not installed" do
-      klass = dto(engine: :native) { Field(Integer); attr_reader :a }
-      expect { klass.validate("a" => 1) }.to raise_error(LoadError, "engine: :native needs the adornment-model-native gem")
-      expect(klass).not_to be_model_compiled
-    end
-
-    it "lets any other LoadError through (a broken native build is not a missing gem)" do
-      broken = LoadError.new("cannot load such file -- adornment_model_native.bundle")
-      broken.instance_variable_set(:@path, "adornment/model/native/adornment_model_native")
-      allow(Model::Engine).to receive(:require).with("adornment/model/native").and_raise(broken)
-      klass = dto(engine: :native) { Field(Integer); attr_reader :a }
-      expect { klass.validate("a" => 1) }.to raise_error(broken)
     end
   end
 
@@ -178,6 +162,7 @@ RSpec.describe "Model engine selection" do
       expect(Model::IR::FEATURES).to eq(%i[any any_of custom_validators default_factory defaults forbid item_validators lax lists map_key_constraints maps nested nested_lists nullable nullable_items pattern recursive renamed symbol temporal unset])
       expect(Model::Engines::Codegen::Engine::SUPPORTS).to eq(Model::IR::FEATURES)
       expect(Model::Engines::Plain::Engine::SUPPORTS).to eq(Model::IR::FEATURES)
+      expect(Model::Engines::Rules::Engine::SUPPORTS).to eq(Model::IR::FEATURES)
     end
   end
   describe "the conformance suite's filter" do

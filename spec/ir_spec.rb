@@ -31,7 +31,7 @@ RSpec.describe "Model IR (the compiled schema)" do
 
   it "describes fields, types, constraints, defaults and config as plain data" do
     ir = klass.schema
-    expect(ir[:version]).to eq(8) # kind :any_of, `key:` and Unset (docs/ir.md, "Versions")
+    expect(ir[:version]).to eq(9) # an AnyOf's members are nodes (docs/ir.md, "Versions")
     expect(ir.slice(:name, :config, :recursive)).to eq(name: "User", config: { mode: :lax, extra: :forbid, keys: :string, max_depth: 64, pattern_timeout: nil, frozen: true },
                                                        recursive: false)
     expect(ir[:fields][0]).to match(name: :id, type: { kind: :integer, nullable: false, constraints: { gt: 0 }, shown: { gt: "0" }, validators: [] }, required: true,
@@ -49,10 +49,10 @@ RSpec.describe "Model IR (the compiled schema)" do
     end
   end
 
-  it "carries no Ruby-codegen details" do
+  it "carries nothing of an engine's" do
     flat = []
     walk(klass.schema) { |value| flat << value }
-    expect(flat.grep(Model::Engines::Codegen::Emitters::Scalar)).to be_empty
+    expect(flat.select { |value| value.class.name.to_s.start_with?("Adornment::Model::Engines") }).to be_empty
     expect(flat.grep(Module).reject { |m| m.is_a?(Class) && Model.model?(m) }).to be_empty # no coercer modules
     expect(flat.grep(Set)).to all(be_frozen.and(satisfy { |set| set.all?(&:frozen?) })) # in: is final
     expect(flat.grep(String).grep(/MODEL_|%<|__model/)).to be_empty
@@ -62,6 +62,27 @@ RSpec.describe "Model IR (the compiled schema)" do
     sources = Dir[File.join(LIB, "adornment/model/**/*.rb")].to_h { |f| [File.basename(f), File.read(f)] }
     readers = sources.select { |_, text| text.include?("own_annotations_for") }.keys
     expect(readers).to eq(["ir.rb"])
-    expect(sources.fetch("compiler.rb")).not_to match(/\bfield\.(type|default|optional|constraints)\b/)
+    codegen = Dir[File.join(LIB, "adornment/model/engines/codegen/**/*.rb")]
+    expect(codegen.size).to be > 15
+    codegen.each { |file| expect(File.read(file)).not_to match(/\bfield\.(type|default|optional|constraints)\b/), file }
+  end
+  it "holds an AnyOf's members as ordinary nodes, no adapter and no class made for them" do
+    either = dto("Either", pattern_timeout: 0.5) do
+      Field(AnyOf[String, Address, List[AnyOf[Integer, Date], in: [1, 2]], Map[Key[String, max_length: 3], Time, format: :unix, ge: Time.at(0)]])
+      attr_reader :one
+      Field(Address)
+      attr_reader :two
+    end
+    ir = either.schema
+    walk(ir) do |value|
+      expect(value).to be_frozen unless value.is_a?(Class)
+      expect(PLAIN.any? { |type| value.is_a?(type) } || value.equal?(address) || value.is_a?(Time)).to be(true), value.inspect
+    end
+    text, model, list, map = ir[:fields][0][:type][:members]
+    expect(text).to eq(kind: :string, nullable: false, constraints: {}, shown: {}, validators: [])
+    expect(model).to eq(ir[:fields][1][:type]) # as the same type is anywhere else
+    expect(list).to include(kind: :list, item: include(kind: :any_of, constraints: { in: Set[1, 2] }))
+    expect(list[:item][:members].map { |member| member[:kind] }).to eq(%i[integer date])
+    expect(map).to include(kind: :map, key: include(constraints: { max_length: 3 }), value: include(format: [:unix], constraints: { ge: Time.at(0) }))
   end
 end

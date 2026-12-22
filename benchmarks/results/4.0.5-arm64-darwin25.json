@@ -2,8 +2,8 @@
   {
     "impl": "codegen",
     "case": "flat lax valid (typed)",
-    "ips": 1983094.6365790088,
-    "error": 0.6740979352886975,
+    "ips": 1925067.1718245607,
+    "error": 1.6212940751786082,
     "allocs": 3.0001,
     "jit": "interpreter",
     "round": 1
@@ -11,8 +11,8 @@
   {
     "impl": "codegen",
     "case": "flat lax valid (typed, frozen strings)",
-    "ips": 2194844.504148422,
-    "error": 1.4357736933271605,
+    "ips": 2175407.1931529907,
+    "error": 1.2592125320821959,
     "allocs": 1.0,
     "jit": "interpreter",
     "round": 1
@@ -20,8 +20,8 @@
   {
     "impl": "codegen",
     "case": "flat lax valid (text)",
-    "ips": 1039763.435805726,
-    "error": 2.4877774221744327,
+    "ips": 1007657.6247131354,
+    "error": 1.2473482750232947,
     "allocs": 3.0,
     "jit": "interpreter",
     "round": 1
@@ -29,8 +29,8 @@
   {
     "impl": "codegen",
     "case": "flat lax invalid",
-    "ips": 988064.7149993374,
-    "error": 2.109882043507037,
+    "ips": 791997.574215969,
+    "error": 1.411241696171175,
     "allocs": 2.0,
     "jit": "interpreter",
     "round": 1
@@ -38,8 +38,8 @@
   {
     "impl": "codegen",
     "case": "flat strict valid",
-    "ips": 1978648.5539193414,
-    "error": 0.4279688772028989,
+    "ips": 1978624.0568484971,
+    "error": 0.5262242700406652,
     "allocs": 3.0,
     "jit": "interpreter",
     "round": 1
@@ -47,8 +47,8 @@
   {
     "impl": "codegen",
     "case": "flat strict invalid",
-    "ips": 1911647.692647646,
-    "error": 0.5307986423976654,
+    "ips": 1824119.4304071248,
+    "error": 0.7995638748689157,
     "allocs": 2.0,
     "jit": "interpreter",
     "round": 1
@@ -56,8 +56,8 @@
   {
     "impl": "codegen",
     "case": "defaults lax valid (all given)",
-    "ips": 2083833.9988565964,
-    "error": 3.289705419799015,
+    "ips": 2140922.8360599065,
+    "error": 0.6640127220167693,
     "allocs": 3.0,
     "jit": "interpreter",
     "round": 1
@@ -65,8 +65,8 @@
   {
     "impl": "codegen",
     "case": "defaults lax valid (defaults used)",
-    "ips": 3090882.857623563,
-    "error": 0.47636874893798475,
+    "ips": 3067567.284303352,
+    "error": 0.8331031606305516,
     "allocs": 1.0,
     "jit": "interpreter",
     "round": 1
@@ -74,8 +74,8 @@
   {
     "impl": "codegen",
     "case": "defaults lax invalid",
-    "ips": 1079461.707032051,
-    "error": 0.5173875056073826,
+    "ips": 869496.384109798,
+    "error": 0.35744829498998,
     "allocs": 2.0,
     "jit": "interpreter",
     "round": 1
@@ -83,8 +83,8 @@
   {
     "impl": "codegen",
     "case": "nested lax valid",
-    "ips": 1062197.2251550665,
-    "error": 2.126252965564177,
+    "ips": 1009189.4377051467,
+    "error": 8.71293304455792,
     "allocs": 6.0,
     "jit": "interpreter",
     "round": 1
@@ -92,8 +92,8 @@
   {
     "impl": "codegen",
     "case": "nested lax valid (frozen strings)",
-    "ips": 1180410.3174500663,
-    "error": 2.1305303442558103,
+    "ips": 1190442.8084022817,
+    "error": 1.2892681522935883,
     "allocs": 3.0,
     "jit": "interpreter",
     "round": 1
@@ -101,8 +101,8 @@
   {
     "impl": "codegen",
     "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 840717.0104700401,
-    "error": 0.7931325186666508,
+    "ips": 744070.6634842389,
+    "error": 0.7390427105740182,
     "allocs": 8.0,
     "jit": "interpreter",
     "round": 1
@@ -110,8 +110,8 @@
   {
     "impl": "codegen",
     "case": "array 1000 lax valid",
-    "ips": 2462.744875755987,
-    "error": 2.2738855555555557,
+    "ips": 2435.3230718687714,
+    "error": 6.1593470588235295,
     "allocs": 2002.0,
     "jit": "interpreter",
     "round": 1
@@ -119,8 +119,8 @@
   {
     "impl": "codegen",
     "case": "array 1000 lax valid (frozen strings)",
-    "ips": 2658.9079077398346,
-    "error": 1.3539393333333334,
+    "ips": 2674.120488703086,
+    "error": 2.954242351223074,
     "allocs": 1002.0,
     "jit": "interpreter",
     "round": 1
@@ -128,422 +128,482 @@
   {
     "impl": "codegen",
     "case": "array 1000 lax every item invalid",
-    "ips": 2185.4303337730325,
-    "error": 3.0657577578475337,
+    "ips": 2107.3528890429466,
+    "error": 5.741800560747664,
     "allocs": 3003.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat lax valid (typed)",
+    "ips": 1922796.7660059002,
+    "error": 0.499376750042367,
+    "allocs": 3.0001,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 2175089.5592225767,
+    "error": 0.5937686540418178,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat lax valid (text)",
+    "ips": 728115.2690521715,
+    "error": 0.5593894501487453,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat lax invalid",
+    "ips": 594034.0698950634,
+    "error": 1.0135782281079626,
+    "allocs": 2.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat strict valid",
+    "ips": 1924603.7969099781,
+    "error": 0.441025836778863,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat strict invalid",
+    "ips": 825484.5420602489,
+    "error": 2.5962933171964546,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "defaults lax valid (all given)",
+    "ips": 2190884.4316640613,
+    "error": 0.7222197470261734,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 2841522.2905992013,
+    "error": 0.9120815305846077,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "defaults lax invalid",
+    "ips": 614912.3862742309,
+    "error": 0.9552580385623242,
+    "allocs": 2.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "nested lax valid",
+    "ips": 1020787.7844920711,
+    "error": 2.1100370054601982,
+    "allocs": 6.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 1117782.909930716,
+    "error": 0.8238630165289255,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 405943.64622265793,
+    "error": 20.23088691353832,
+    "allocs": 11.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "array 1000 lax valid",
+    "ips": 2373.662532457673,
+    "error": 4.507801700404858,
+    "allocs": 2002.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 2587.9738919683264,
+    "error": 2.9753004942965777,
+    "allocs": 1002.0,
+    "jit": "interpreter",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "array 1000 lax every item invalid",
+    "ips": 1529.6345204710358,
+    "error": 11.113765917602997,
+    "allocs": 3004.0,
     "jit": "interpreter",
     "round": 1
   },
   {
     "impl": "dry",
     "case": "flat lax valid (typed)",
-    "ips": 68480.27380478538,
-    "error": 0.7681044055101943,
+    "ips": 72978.63880483338,
+    "error": 0.5960648309203459,
     "allocs": 51.0001,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat lax valid (typed, frozen strings)",
-    "ips": 69261.86421429619,
-    "error": 0.6612585514345212,
+    "ips": 71536.23623449565,
+    "error": 5.000263067062406,
     "allocs": 51.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat lax valid (text)",
-    "ips": 68541.31066178944,
-    "error": 0.6346537523136463,
+    "ips": 73176.70631884312,
+    "error": 0.7242741941550384,
     "allocs": 51.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat lax invalid",
-    "ips": 46427.216440006414,
-    "error": 0.8787948778433025,
+    "ips": 48113.00951293535,
+    "error": 2.820442981508288,
     "allocs": 183.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat strict valid",
-    "ips": 72353.92231071694,
-    "error": 0.9025080868397909,
+    "ips": 76596.05288973726,
+    "error": 0.6893305595786702,
     "allocs": 51.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat strict invalid",
-    "ips": 54940.93040439331,
-    "error": 0.9683126879799966,
+    "ips": 56841.39200397627,
+    "error": 1.249089747749902,
     "allocs": 160.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "defaults lax valid (all given)",
-    "ips": 54194.34817578753,
-    "error": 6.897398208158596,
+    "ips": 55575.750603934204,
+    "error": 9.952182273555223,
     "allocs": 83.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "defaults lax valid (defaults used)",
-    "ips": 96580.31147372155,
-    "error": 2.9426287373004354,
+    "ips": 101166.05676985462,
+    "error": 1.35322067866535,
     "allocs": 47.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "defaults lax invalid",
-    "ips": 46971.71822390369,
-    "error": 5.390477708161582,
+    "ips": 51075.79833497484,
+    "error": 0.8497175064277216,
     "allocs": 168.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "nested lax valid",
-    "ips": 49669.55205279178,
-    "error": 3.370274002513194,
+    "ips": 51891.96821764033,
+    "error": 0.605103276643991,
     "allocs": 91.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "nested lax valid (frozen strings)",
-    "ips": 48042.32594249883,
-    "error": 6.0717293402724,
+    "ips": 51966.344121423,
+    "error": 1.4086039962511714,
     "allocs": 91.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 36931.12614009566,
-    "error": 4.513807658278147,
+    "ips": 38263.20880484262,
+    "error": 3.334796113175193,
     "allocs": 226.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "array 1000 lax valid",
-    "ips": 112.3420005843755,
-    "error": 8.011251315789474,
+    "ips": 116.88114356510863,
+    "error": 7.700130000000001,
     "allocs": 59011.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "array 1000 lax valid (frozen strings)",
-    "ips": 113.98958105621463,
-    "error": 6.1409121212121205,
+    "ips": 117.94376834271314,
+    "error": 8.478616666666666,
     "allocs": 59011.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "array 1000 lax every item invalid",
-    "ips": 90.46806453388604,
-    "error": 9.948261904761905,
+    "ips": 91.76021110409779,
+    "error": 13.077563636363637,
     "allocs": 117024.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat lax valid (typed)",
-    "ips": 2396346.316904876,
-    "error": 0.6229066264211649,
+    "ips": 2423211.3133177287,
+    "error": 0.4919092253526906,
     "allocs": 3.0001,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat lax valid (typed, frozen strings)",
-    "ips": 2791177.913982829,
-    "error": 3.032590634081691,
+    "ips": 2869617.4676540666,
+    "error": 0.4115879601769911,
     "allocs": 1.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat lax valid (text)",
-    "ips": 1358209.6046483607,
-    "error": 4.225194683029608,
+    "ips": 1412339.6045958954,
+    "error": 0.186569858370143,
     "allocs": 4.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat lax invalid",
-    "ips": 1299963.0988403512,
-    "error": 1.5236586344388614,
+    "ips": 1293648.337036135,
+    "error": 0.520079515227025,
     "allocs": 3.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat strict valid",
-    "ips": 2413220.5532406443,
-    "error": 0.7019665060142042,
+    "ips": 2375816.911296827,
+    "error": 3.938098072924723,
     "allocs": 3.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat strict invalid",
-    "ips": 2200163.4207446193,
-    "error": 2.5754450540234295,
+    "ips": 2239210.0133027877,
+    "error": 0.8620450911403562,
     "allocs": 2.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "defaults lax valid (all given)",
-    "ips": 2376595.78650443,
-    "error": 1.0023160074282829,
+    "ips": 2437168.0697015547,
+    "error": 0.46750981771213096,
     "allocs": 3.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "defaults lax valid (defaults used)",
-    "ips": 3572161.5566396597,
-    "error": 3.721836145761178,
+    "ips": 3599762.7278768006,
+    "error": 0.5012274798078722,
     "allocs": 1.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "defaults lax invalid",
-    "ips": 1316446.5247034784,
-    "error": 1.9456164393589153,
+    "ips": 1307573.3941564292,
+    "error": 0.9420503701780244,
     "allocs": 3.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "nested lax valid",
-    "ips": 1600399.6082580462,
-    "error": 2.321295244531826,
+    "ips": 1654631.49976064,
+    "error": 0.8735479774252408,
     "allocs": 6.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "nested lax valid (frozen strings)",
-    "ips": 1902059.5934535973,
-    "error": 0.46570570293838165,
+    "ips": 1915467.791334219,
+    "error": 0.2537239217483666,
     "allocs": 3.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 542652.527988099,
-    "error": 0.5038214804114871,
+    "ips": 545021.1218929979,
+    "error": 0.3913609792940767,
     "allocs": 13.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "array 1000 lax valid",
-    "ips": 2989.8853648542404,
-    "error": 3.1439332459016396,
+    "ips": 3046.937438489342,
+    "error": 5.743472044728434,
     "allocs": 2003.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "array 1000 lax valid (frozen strings)",
-    "ips": 3282.821972564428,
-    "error": 1.8886190149253732,
+    "ips": 3260.511978476716,
+    "error": 3.987103892215569,
     "allocs": 1003.0,
     "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "array 1000 lax every item invalid",
-    "ips": 1327.2931598914224,
-    "error": 5.34923272005772,
+    "ips": 1317.6277275378382,
+    "error": 5.767941764705883,
     "allocs": 5003.0,
     "jit": "interpreter",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax valid (typed)",
-    "ips": 1653291.8322651887,
-    "error": 0.2963784072704496,
-    "allocs": 3.0001,
-    "jit": "interpreter",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax valid (typed, frozen strings)",
-    "ips": 1851175.0692901483,
-    "error": 0.8216942985210368,
-    "allocs": 1.0,
-    "jit": "interpreter",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax valid (text)",
-    "ips": 998950.1462500626,
-    "error": 0.3910105038437252,
-    "allocs": 4.0,
-    "jit": "interpreter",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax invalid",
-    "ips": 1012348.3748768412,
-    "error": 0.45537683611739255,
-    "allocs": 3.0,
-    "jit": "interpreter",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "flat strict valid",
-    "ips": 1692244.509125189,
-    "error": 0.2965883460064874,
-    "allocs": 3.0,
-    "jit": "interpreter",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "flat strict invalid",
-    "ips": 2022880.6014442577,
-    "error": 0.8211557314920315,
-    "allocs": 1.0,
-    "jit": "interpreter",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "defaults lax valid (all given)",
-    "ips": 1637663.9683949833,
-    "error": 0.33498935714978423,
-    "allocs": 3.0,
-    "jit": "interpreter",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "defaults lax valid (defaults used)",
-    "ips": 2906712.254831619,
-    "error": 0.471770123692356,
-    "allocs": 1.0,
-    "jit": "interpreter",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "defaults lax invalid",
-    "ips": 1103891.4729910695,
-    "error": 0.4564760325891896,
-    "allocs": 3.0,
-    "jit": "interpreter",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "nested lax valid",
-    "ips": 1012643.1750638054,
-    "error": 0.35392526096610255,
-    "allocs": 6.0,
-    "jit": "interpreter",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "nested lax valid (frozen strings)",
-    "ips": 1113604.0013880413,
-    "error": 0.26418726911298557,
-    "allocs": 3.0,
-    "jit": "interpreter",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 433734.1120873365,
-    "error": 7.248219386920081,
-    "allocs": 13.0,
-    "jit": "interpreter",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "array 1000 lax valid",
-    "ips": 2283.6207303118385,
-    "error": 1.5764439130434782,
-    "allocs": 2002.0,
-    "jit": "interpreter",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "array 1000 lax valid (frozen strings)",
-    "ips": 2445.302509268044,
-    "error": 1.1041578658536586,
-    "allocs": 1002.0,
-    "jit": "interpreter",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "array 1000 lax every item invalid",
-    "ips": 1131.219483266452,
-    "error": 5.127210135430318,
-    "allocs": 5002.0,
-    "jit": "interpreter",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "codegen",
     "case": "flat lax valid (typed)",
-    "ips": 5206057.52853682,
-    "error": 2.4611522115855506,
+    "ips": 5121784.853243784,
+    "error": 2.6882816038787327,
     "allocs": 3.0001,
     "jit": "YJIT",
     "round": 1
@@ -551,8 +611,8 @@
   {
     "impl": "codegen",
     "case": "flat lax valid (typed, frozen strings)",
-    "ips": 6492421.938300052,
-    "error": 2.17060753813082,
+    "ips": 6349254.2863317765,
+    "error": 4.309576962274807,
     "allocs": 1.0,
     "jit": "YJIT",
     "round": 1
@@ -560,8 +620,8 @@
   {
     "impl": "codegen",
     "case": "flat lax valid (text)",
-    "ips": 1418794.500368279,
-    "error": 1.4601832749296992,
+    "ips": 1379376.4166863223,
+    "error": 0.9745708160136691,
     "allocs": 3.0,
     "jit": "YJIT",
     "round": 1
@@ -569,8 +629,8 @@
   {
     "impl": "codegen",
     "case": "flat lax invalid",
-    "ips": 2153290.519784019,
-    "error": 1.4661746619850748,
+    "ips": 1634205.4663198665,
+    "error": 1.841139356102901,
     "allocs": 2.0,
     "jit": "YJIT",
     "round": 1
@@ -578,8 +638,8 @@
   {
     "impl": "codegen",
     "case": "flat strict valid",
-    "ips": 5374329.97328598,
-    "error": 2.4526220134452843,
+    "ips": 5193952.279041827,
+    "error": 2.764311111970534,
     "allocs": 3.0,
     "jit": "YJIT",
     "round": 1
@@ -587,8 +647,8 @@
   {
     "impl": "codegen",
     "case": "flat strict invalid",
-    "ips": 4323069.279009494,
-    "error": 2.098162072960867,
+    "ips": 4114873.809031279,
+    "error": 3.036423613423384,
     "allocs": 2.0,
     "jit": "YJIT",
     "round": 1
@@ -596,8 +656,8 @@
   {
     "impl": "codegen",
     "case": "defaults lax valid (all given)",
-    "ips": 6475604.658344082,
-    "error": 2.7874462621403735,
+    "ips": 6207431.5546494145,
+    "error": 2.7315806627460515,
     "allocs": 3.0,
     "jit": "YJIT",
     "round": 1
@@ -605,8 +665,8 @@
   {
     "impl": "codegen",
     "case": "defaults lax valid (defaults used)",
-    "ips": 8391437.01292802,
-    "error": 1.7608783784273572,
+    "ips": 8022032.915321105,
+    "error": 3.808947223545134,
     "allocs": 1.0,
     "jit": "YJIT",
     "round": 1
@@ -614,8 +674,8 @@
   {
     "impl": "codegen",
     "case": "defaults lax invalid",
-    "ips": 2273882.9070335757,
-    "error": 1.6401460200364357,
+    "ips": 1721041.57551663,
+    "error": 1.1458758626490508,
     "allocs": 2.0,
     "jit": "YJIT",
     "round": 1
@@ -623,8 +683,8 @@
   {
     "impl": "codegen",
     "case": "nested lax valid",
-    "ips": 3621299.817296303,
-    "error": 1.9036810945819387,
+    "ips": 3499469.949504502,
+    "error": 2.101232502665484,
     "allocs": 6.0,
     "jit": "YJIT",
     "round": 1
@@ -632,8 +692,8 @@
   {
     "impl": "codegen",
     "case": "nested lax valid (frozen strings)",
-    "ips": 4503906.915418336,
-    "error": 1.814846566215231,
+    "ips": 4352460.633034573,
+    "error": 2.5523493344624946,
     "allocs": 3.0,
     "jit": "YJIT",
     "round": 1
@@ -641,8 +701,8 @@
   {
     "impl": "codegen",
     "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 2731808.8466474614,
-    "error": 1.8473474109263917,
+    "ips": 2355317.6120515345,
+    "error": 2.7181472117569854,
     "allocs": 8.0,
     "jit": "YJIT",
     "round": 1
@@ -650,8 +710,8 @@
   {
     "impl": "codegen",
     "case": "array 1000 lax valid",
-    "ips": 7136.015516014801,
-    "error": 2.186093901420217,
+    "ips": 7140.9175515297065,
+    "error": 5.8255818947368425,
     "allocs": 2002.0,
     "jit": "YJIT",
     "round": 1
@@ -659,8 +719,8 @@
   {
     "impl": "codegen",
     "case": "array 1000 lax valid (frozen strings)",
-    "ips": 8138.982540289411,
-    "error": 3.0593504626334522,
+    "ips": 8299.75317598631,
+    "error": 6.6628487410926365,
     "allocs": 1002.0,
     "jit": "YJIT",
     "round": 1
@@ -668,422 +728,482 @@
   {
     "impl": "codegen",
     "case": "array 1000 lax every item invalid",
-    "ips": 6887.725728292711,
-    "error": 1.4228208826237867,
+    "ips": 6564.388959512659,
+    "error": 7.373115806896552,
     "allocs": 3003.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat lax valid (typed)",
+    "ips": 5009389.623412315,
+    "error": 3.388836021190986,
+    "allocs": 3.0001,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 6301798.889989635,
+    "error": 4.0782164662259275,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat lax valid (text)",
+    "ips": 1108545.997685571,
+    "error": 1.0174589077537932,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat lax invalid",
+    "ips": 1027413.4473574259,
+    "error": 1.0177012990138985,
+    "allocs": 2.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat strict valid",
+    "ips": 5163397.209191099,
+    "error": 2.8724886734645696,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat strict invalid",
+    "ips": 2148821.7724420684,
+    "error": 1.5063138513909782,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "defaults lax valid (all given)",
+    "ips": 6241603.419979834,
+    "error": 3.009499120029111,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 4734836.72395569,
+    "error": 2.5554207474110213,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "defaults lax invalid",
+    "ips": 1093517.077545394,
+    "error": 3.6763028969093696,
+    "allocs": 2.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "nested lax valid",
+    "ips": 3555454.818222269,
+    "error": 2.4959957174866334,
+    "allocs": 6.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 4393188.558954323,
+    "error": 2.9036541065372083,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 1018511.8301694402,
+    "error": 1.1929169244876339,
+    "allocs": 11.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "array 1000 lax valid",
+    "ips": 7101.411950066658,
+    "error": 8.294125226666667,
+    "allocs": 2002.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 8021.831591136496,
+    "error": 6.39504824019025,
+    "allocs": 1002.0,
+    "jit": "YJIT",
+    "round": 1
+  },
+  {
+    "impl": "model_rules",
+    "case": "array 1000 lax every item invalid",
+    "ips": 5916.381172461551,
+    "error": 3.4311514772727274,
+    "allocs": 3004.0,
     "jit": "YJIT",
     "round": 1
   },
   {
     "impl": "dry",
     "case": "flat lax valid (typed)",
-    "ips": 163085.35497992006,
-    "error": 0.4004038253958492,
-    "allocs": 51.00075642965204,
+    "ips": 163028.35895753585,
+    "error": 0.4839648788990826,
+    "allocs": 51.00077942322681,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat lax valid (typed, frozen strings)",
-    "ips": 163414.87073651253,
-    "error": 0.5415663801043906,
+    "ips": 162060.1460716693,
+    "error": 0.9175605699765264,
     "allocs": 51.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat lax valid (text)",
-    "ips": 161494.8826819069,
-    "error": 0.5684390642941706,
+    "ips": 160902.3961721057,
+    "error": 1.0509476802267501,
     "allocs": 51.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat lax invalid",
-    "ips": 83555.5232176861,
-    "error": 0.672606643292543,
+    "ips": 83541.1558354664,
+    "error": 2.501760933396992,
     "allocs": 183.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat strict valid",
-    "ips": 164169.7008412592,
-    "error": 0.5616139855742994,
+    "ips": 164243.34915337616,
+    "error": 0.49317065450461184,
     "allocs": 51.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat strict invalid",
-    "ips": 95859.99415155406,
-    "error": 0.6582516571014942,
+    "ips": 95642.08762575245,
+    "error": 1.0591571400698294,
     "allocs": 160.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "defaults lax valid (all given)",
-    "ips": 100831.82200427563,
-    "error": 0.8013343247588425,
+    "ips": 101843.86119450268,
+    "error": 0.9269090831082464,
     "allocs": 83.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "defaults lax valid (defaults used)",
-    "ips": 194297.0940936434,
-    "error": 0.5285719813725198,
+    "ips": 193620.24521171916,
+    "error": 0.7142848096735557,
     "allocs": 47.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "defaults lax invalid",
-    "ips": 81948.03444167084,
-    "error": 0.6455310412314195,
+    "ips": 81995.35691293236,
+    "error": 0.5207611943849632,
     "allocs": 168.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "nested lax valid",
-    "ips": 94005.36609283068,
-    "error": 0.6361338983664747,
+    "ips": 93481.03086444772,
+    "error": 0.6610966891198832,
     "allocs": 91.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "nested lax valid (frozen strings)",
-    "ips": 94265.59148407754,
-    "error": 0.42221132200419753,
+    "ips": 93944.88881196862,
+    "error": 0.5066800397759984,
     "allocs": 91.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 56909.12698507562,
-    "error": 0.5341849648822127,
+    "ips": 56497.377621553205,
+    "error": 0.8018071264022436,
     "allocs": 226.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "array 1000 lax valid",
-    "ips": 171.686673728076,
-    "error": 6.407020277777777,
+    "ips": 178.73350555051317,
+    "error": 10.6303515625,
     "allocs": 59041.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "array 1000 lax valid (frozen strings)",
-    "ips": 172.29381455633865,
-    "error": 9.866866111111111,
+    "ips": 169.23814627817112,
+    "error": 14.181199999999999,
     "allocs": 59041.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "array 1000 lax every item invalid",
-    "ips": 125.84332506029993,
-    "error": 12.71422222222222,
+    "ips": 127.97811939810062,
+    "error": 14.064904285714286,
     "allocs": 117054.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat lax valid (typed)",
-    "ips": 5450771.318826566,
-    "error": 3.1725051352406988,
+    "ips": 5251800.268539673,
+    "error": 3.1466924016505295,
     "allocs": 3.0001,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat lax valid (typed, frozen strings)",
-    "ips": 6989525.786634039,
-    "error": 2.664587064778381,
+    "ips": 6654468.644528916,
+    "error": 4.780622120168104,
     "allocs": 1.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat lax valid (text)",
-    "ips": 1740707.4868341207,
-    "error": 1.0811695900859555,
+    "ips": 1733939.5647213352,
+    "error": 1.3253057065857519,
     "allocs": 4.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat lax invalid",
-    "ips": 1973348.366381529,
-    "error": 1.0988936555466458,
+    "ips": 1956213.9299950302,
+    "error": 1.3454049987297076,
     "allocs": 3.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat strict valid",
-    "ips": 5535077.366192761,
-    "error": 3.1214559177668963,
+    "ips": 5333088.139013626,
+    "error": 4.306660494129388,
     "allocs": 3.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat strict invalid",
-    "ips": 4545938.613678463,
-    "error": 2.8394576119353183,
+    "ips": 4283300.42219586,
+    "error": 4.032427870456341,
     "allocs": 2.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "defaults lax valid (all given)",
-    "ips": 6551560.8916725,
-    "error": 2.0509158385567323,
+    "ips": 6414677.689866277,
+    "error": 3.8002377014998827,
     "allocs": 3.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "defaults lax valid (defaults used)",
-    "ips": 9167655.586552648,
-    "error": 2.379616009135371,
+    "ips": 8729227.68103768,
+    "error": 4.697460244859319,
     "allocs": 1.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "defaults lax invalid",
-    "ips": 2134978.3370589428,
-    "error": 0.9688154507690891,
+    "ips": 2092626.1365863956,
+    "error": 1.2003099627233862,
     "allocs": 3.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "nested lax valid",
-    "ips": 4314696.880186388,
-    "error": 1.872947329651325,
+    "ips": 4161693.8059043074,
+    "error": 2.8806540219253356,
     "allocs": 6.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "nested lax valid (frozen strings)",
-    "ips": 5740956.4279967975,
-    "error": 2.1828592773996562,
+    "ips": 5425248.125152992,
+    "error": 4.926576514737061,
     "allocs": 3.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 646689.8373793741,
-    "error": 0.6137408956485002,
+    "ips": 644118.8570213913,
+    "error": 0.21346991863558126,
     "allocs": 13.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "array 1000 lax valid",
-    "ips": 6759.604031025144,
-    "error": 4.615654978723405,
+    "ips": 6615.861318147558,
+    "error": 10.913167088607596,
     "allocs": 2003.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "array 1000 lax valid (frozen strings)",
-    "ips": 7730.470109821295,
-    "error": 2.7812021383647796,
+    "ips": 7620.843054543184,
+    "error": 7.37451218950064,
     "allocs": 1003.0,
     "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "array 1000 lax every item invalid",
-    "ips": 1715.3842753792692,
-    "error": 6.762333178922988,
+    "ips": 1697.8124118720252,
+    "error": 6.184428813559322,
     "allocs": 5003.0,
     "jit": "YJIT",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax valid (typed)",
-    "ips": 4840651.844154515,
-    "error": 2.2775445032910913,
-    "allocs": 3.0001,
-    "jit": "YJIT",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax valid (typed, frozen strings)",
-    "ips": 5808496.522081627,
-    "error": 6.864185912555445,
-    "allocs": 1.0,
-    "jit": "YJIT",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax valid (text)",
-    "ips": 1526183.7402377932,
-    "error": 1.156938023546816,
-    "allocs": 4.0,
-    "jit": "YJIT",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax invalid",
-    "ips": 1921127.4947725807,
-    "error": 0.7280099857014245,
-    "allocs": 3.0,
-    "jit": "YJIT",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "flat strict valid",
-    "ips": 4857652.303120356,
-    "error": 2.6594122415269794,
-    "allocs": 3.0,
-    "jit": "YJIT",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "flat strict invalid",
-    "ips": 5260708.291501575,
-    "error": 2.0595705748412447,
-    "allocs": 1.0,
-    "jit": "YJIT",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "defaults lax valid (all given)",
-    "ips": 5755729.946836579,
-    "error": 2.258740441278929,
-    "allocs": 3.0,
-    "jit": "YJIT",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "defaults lax valid (defaults used)",
-    "ips": 8573123.834408753,
-    "error": 1.7941301557159621,
-    "allocs": 1.0,
-    "jit": "YJIT",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "defaults lax invalid",
-    "ips": 2100187.2051301184,
-    "error": 0.5447609609302028,
-    "allocs": 3.0,
-    "jit": "YJIT",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "nested lax valid",
-    "ips": 3444924.0575067066,
-    "error": 1.6106595986954346,
-    "allocs": 6.0,
-    "jit": "YJIT",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "nested lax valid (frozen strings)",
-    "ips": 4279182.013375487,
-    "error": 1.5426312737730143,
-    "allocs": 3.0,
-    "jit": "YJIT",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 621641.2986818138,
-    "error": 0.4727806865843904,
-    "allocs": 13.0,
-    "jit": "YJIT",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "array 1000 lax valid",
-    "ips": 7066.952573284373,
-    "error": 2.1650067467326033,
-    "allocs": 2002.0,
-    "jit": "YJIT",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "array 1000 lax valid (frozen strings)",
-    "ips": 8125.154528222307,
-    "error": 3.175324224343676,
-    "allocs": 1002.0,
-    "jit": "YJIT",
-    "round": 1
-  },
-  {
-    "impl": "robust",
-    "case": "array 1000 lax every item invalid",
-    "ips": 1690.6877208520873,
-    "error": 6.151342954545455,
-    "allocs": 5002.0,
-    "jit": "YJIT",
-    "round": 1
+    "round": 1,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "codegen",
     "case": "flat lax valid (typed)",
-    "ips": 1995097.8724562346,
-    "error": 0.3178290191946009,
+    "ips": 1964341.1770599459,
+    "error": 0.807140846262276,
     "allocs": 3.0001,
     "jit": "interpreter",
     "round": 2
@@ -1091,8 +1211,8 @@
   {
     "impl": "codegen",
     "case": "flat lax valid (typed, frozen strings)",
-    "ips": 2216330.0163856847,
-    "error": 0.22690664128626123,
+    "ips": 2213839.3811684824,
+    "error": 0.600992109598191,
     "allocs": 1.0,
     "jit": "interpreter",
     "round": 2
@@ -1100,8 +1220,8 @@
   {
     "impl": "codegen",
     "case": "flat lax valid (text)",
-    "ips": 1045066.3155298479,
-    "error": 0.3585418402946299,
+    "ips": 1018237.0972462074,
+    "error": 0.5203110370195986,
     "allocs": 3.0,
     "jit": "interpreter",
     "round": 2
@@ -1109,8 +1229,8 @@
   {
     "impl": "codegen",
     "case": "flat lax invalid",
-    "ips": 988848.7018094048,
-    "error": 0.8349103340979356,
+    "ips": 798286.5138463482,
+    "error": 0.39747633775142666,
     "allocs": 2.0,
     "jit": "interpreter",
     "round": 2
@@ -1118,8 +1238,8 @@
   {
     "impl": "codegen",
     "case": "flat strict valid",
-    "ips": 2007708.3794754525,
-    "error": 0.35876724297389767,
+    "ips": 1970749.4696632817,
+    "error": 0.4199925017061753,
     "allocs": 3.0,
     "jit": "interpreter",
     "round": 2
@@ -1127,8 +1247,8 @@
   {
     "impl": "codegen",
     "case": "flat strict invalid",
-    "ips": 1909913.4824734328,
-    "error": 0.6180384665756291,
+    "ips": 1774268.4854701122,
+    "error": 1.462912756020838,
     "allocs": 2.0,
     "jit": "interpreter",
     "round": 2
@@ -1136,8 +1256,8 @@
   {
     "impl": "codegen",
     "case": "defaults lax valid (all given)",
-    "ips": 2103135.666423462,
-    "error": 0.4499471979424196,
+    "ips": 2142957.347801127,
+    "error": 0.9377694810687837,
     "allocs": 3.0,
     "jit": "interpreter",
     "round": 2
@@ -1145,8 +1265,8 @@
   {
     "impl": "codegen",
     "case": "defaults lax valid (defaults used)",
-    "ips": 3060142.5079997475,
-    "error": 0.24567483312775903,
+    "ips": 2951669.045433973,
+    "error": 3.5637803012747367,
     "allocs": 1.0,
     "jit": "interpreter",
     "round": 2
@@ -1154,8 +1274,8 @@
   {
     "impl": "codegen",
     "case": "defaults lax invalid",
-    "ips": 1088351.3802404872,
-    "error": 0.2962278597273989,
+    "ips": 860106.726449878,
+    "error": 0.584694880919881,
     "allocs": 2.0,
     "jit": "interpreter",
     "round": 2
@@ -1163,8 +1283,8 @@
   {
     "impl": "codegen",
     "case": "nested lax valid",
-    "ips": 1068565.8272263112,
-    "error": 1.1565033884789113,
+    "ips": 1065799.6087876302,
+    "error": 1.8751179710727577,
     "allocs": 6.0,
     "jit": "interpreter",
     "round": 2
@@ -1172,8 +1292,8 @@
   {
     "impl": "codegen",
     "case": "nested lax valid (frozen strings)",
-    "ips": 1185965.5259832523,
-    "error": 4.844154298023945,
+    "ips": 1198285.795305907,
+    "error": 0.43453740504957916,
     "allocs": 3.0,
     "jit": "interpreter",
     "round": 2
@@ -1181,8 +1301,8 @@
   {
     "impl": "codegen",
     "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 841197.4171022745,
-    "error": 0.20827453394177364,
+    "ips": 746264.4837378728,
+    "error": 0.22659526707343183,
     "allocs": 8.0,
     "jit": "interpreter",
     "round": 2
@@ -1190,8 +1310,8 @@
   {
     "impl": "codegen",
     "case": "array 1000 lax valid",
-    "ips": 2499.942403287768,
-    "error": 2.0000460784313723,
+    "ips": 2485.6196140830903,
+    "error": 4.023141732283465,
     "allocs": 2002.0,
     "jit": "interpreter",
     "round": 2
@@ -1199,8 +1319,8 @@
   {
     "impl": "codegen",
     "case": "array 1000 lax valid (frozen strings)",
-    "ips": 2680.5001497926555,
-    "error": 1.1565005882352941,
+    "ips": 2690.3922334706554,
+    "error": 2.7505283088235295,
     "allocs": 1002.0,
     "jit": "interpreter",
     "round": 2
@@ -1208,422 +1328,482 @@
   {
     "impl": "codegen",
     "case": "array 1000 lax every item invalid",
-    "ips": 2208.869535602209,
-    "error": 2.4446894273127753,
+    "ips": 1928.5734240270192,
+    "error": 12.96294955044955,
     "allocs": 3003.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat lax valid (typed)",
+    "ips": 1904248.2791490608,
+    "error": 0.4574508531992807,
+    "allocs": 3.0001,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 2159795.8225534167,
+    "error": 1.692567400041625,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat lax valid (text)",
+    "ips": 707804.0142429707,
+    "error": 0.4683499857719155,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat lax invalid",
+    "ips": 584860.0336232354,
+    "error": 1.0563211101512613,
+    "allocs": 2.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat strict valid",
+    "ips": 1940357.4202128898,
+    "error": 0.5639167241053702,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat strict invalid",
+    "ips": 838321.3463926992,
+    "error": 0.8120990869783833,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "defaults lax valid (all given)",
+    "ips": 2194527.1796348453,
+    "error": 0.50115578891258,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 2856134.3317747507,
+    "error": 0.648393872584159,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "defaults lax invalid",
+    "ips": 623440.1766568568,
+    "error": 0.8772293164240765,
+    "allocs": 2.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "nested lax valid",
+    "ips": 1035350.123582379,
+    "error": 0.8409715517175207,
+    "allocs": 6.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 1091414.8135672095,
+    "error": 2.9185053752285803,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 412038.65844492626,
+    "error": 11.889418382461788,
+    "allocs": 11.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "array 1000 lax valid",
+    "ips": 2441.8068589377945,
+    "error": 1.8428976,
+    "allocs": 2002.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 2661.862071842466,
+    "error": 2.178925820895522,
+    "allocs": 1002.0,
+    "jit": "interpreter",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "array 1000 lax every item invalid",
+    "ips": 1836.9586252083768,
+    "error": 4.572775828877005,
+    "allocs": 3004.0,
     "jit": "interpreter",
     "round": 2
   },
   {
     "impl": "dry",
     "case": "flat lax valid (typed)",
-    "ips": 69541.51580488996,
-    "error": 1.1216321516321515,
+    "ips": 71808.98671130065,
+    "error": 0.6767955130099583,
     "allocs": 51.0001,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat lax valid (typed, frozen strings)",
-    "ips": 69381.34210637961,
-    "error": 0.5159888654951256,
+    "ips": 70531.6065101816,
+    "error": 1.0420860042283298,
     "allocs": 51.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat lax valid (text)",
-    "ips": 69099.8184555681,
-    "error": 0.5426931768874746,
+    "ips": 70492.76585594099,
+    "error": 3.6954146547797224,
     "allocs": 51.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat lax invalid",
-    "ips": 46712.970568849174,
-    "error": 0.9012486144067797,
+    "ips": 48225.204784063375,
+    "error": 1.1549976874003192,
     "allocs": 183.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat strict valid",
-    "ips": 73222.45883577423,
-    "error": 0.6172969430236707,
+    "ips": 75850.52259181783,
+    "error": 0.9927420066071211,
     "allocs": 51.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat strict invalid",
-    "ips": 55500.411651838505,
-    "error": 0.6162116456818585,
+    "ips": 56485.18866334843,
+    "error": 1.3384039566650967,
     "allocs": 160.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "defaults lax valid (all given)",
-    "ips": 55375.22588393875,
-    "error": 1.1575573548782907,
+    "ips": 56873.39045587046,
+    "error": 1.251903560334528,
     "allocs": 83.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "defaults lax valid (defaults used)",
-    "ips": 99714.86178551403,
-    "error": 0.6909702201483607,
+    "ips": 100809.98146096586,
+    "error": 0.6130345339258819,
     "allocs": 47.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "defaults lax invalid",
-    "ips": 49275.8412562839,
-    "error": 0.4221135442786069,
+    "ips": 50531.00545155115,
+    "error": 0.6946230277102577,
     "allocs": 168.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "nested lax valid",
-    "ips": 50927.31933619088,
-    "error": 0.8718306908498066,
+    "ips": 51447.230446582784,
+    "error": 0.7463958636193331,
     "allocs": 91.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "nested lax valid (frozen strings)",
-    "ips": 51179.8191498685,
-    "error": 0.3497472303992304,
+    "ips": 51457.49239755166,
+    "error": 1.31564903079539,
     "allocs": 91.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 37486.9766642053,
-    "error": 0.43215008094981106,
+    "ips": 37777.65164980369,
+    "error": 3.9838368301747544,
     "allocs": 226.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "array 1000 lax valid",
-    "ips": 114.77981405670123,
-    "error": 6.098633333333334,
+    "ips": 118.0117382342297,
+    "error": 7.62636,
     "allocs": 59011.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "array 1000 lax valid (frozen strings)",
-    "ips": 115.20964074273735,
-    "error": 5.2078975,
+    "ips": 116.6651882648319,
+    "error": 8.571537190082646,
     "allocs": 59011.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "array 1000 lax every item invalid",
-    "ips": 90.56078689178129,
-    "error": 9.938076190476192,
+    "ips": 91.55354463281077,
+    "error": 13.107084000000002,
     "allocs": 117024.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat lax valid (typed)",
-    "ips": 2371199.765452862,
-    "error": 1.135416778976365,
+    "ips": 2430261.275651265,
+    "error": 0.5056657949959218,
     "allocs": 3.0001,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat lax valid (typed, frozen strings)",
-    "ips": 2768884.2181724915,
-    "error": 1.6509538282597935,
+    "ips": 2861111.694273578,
+    "error": 0.39453195841995836,
     "allocs": 1.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat lax valid (text)",
-    "ips": 1364296.7356671945,
-    "error": 1.4040933690742847,
+    "ips": 1412846.3999169318,
+    "error": 0.3360591781441464,
     "allocs": 4.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat lax invalid",
-    "ips": 1267367.8073505748,
-    "error": 1.2669565935690814,
+    "ips": 1298731.0037605437,
+    "error": 0.6221457697247496,
     "allocs": 3.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat strict valid",
-    "ips": 2404345.6960093267,
-    "error": 0.7308849151420792,
+    "ips": 2463086.3108769124,
+    "error": 0.31249412438412283,
     "allocs": 3.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat strict invalid",
-    "ips": 2113067.048672985,
-    "error": 1.227552150618685,
+    "ips": 2150032.4386581327,
+    "error": 0.6911058518388552,
     "allocs": 2.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "defaults lax valid (all given)",
-    "ips": 2393819.0427352064,
-    "error": 1.0997489588820213,
+    "ips": 2436949.8585545477,
+    "error": 0.6506083801578189,
     "allocs": 3.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "defaults lax valid (defaults used)",
-    "ips": 3588237.8945873035,
-    "error": 0.3637997363466724,
+    "ips": 3620941.5955066443,
+    "error": 3.0313385925972636,
     "allocs": 1.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "defaults lax invalid",
-    "ips": 1296122.8301927282,
-    "error": 1.095420871329673,
+    "ips": 1326566.5730467334,
+    "error": 0.3024348782425307,
     "allocs": 3.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "nested lax valid",
-    "ips": 1612790.025655771,
-    "error": 0.944698302793939,
+    "ips": 1575235.7898973483,
+    "error": 8.477524498646792,
     "allocs": 6.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "nested lax valid (frozen strings)",
-    "ips": 1878289.4005391023,
-    "error": 0.7914115894884719,
+    "ips": 1889635.1894520656,
+    "error": 0.8469359635835663,
     "allocs": 3.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 526770.9560158708,
-    "error": 1.7630053240293295,
+    "ips": 533932.1375503364,
+    "error": 0.8388706513433539,
     "allocs": 13.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "array 1000 lax valid",
-    "ips": 2980.89765536482,
-    "error": 3.0192247572815534,
+    "ips": 2983.7688766834394,
+    "error": 4.926655048543689,
     "allocs": 2003.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "array 1000 lax valid (frozen strings)",
-    "ips": 3267.9674032592793,
-    "error": 1.9584038670694863,
+    "ips": 3078.378733124394,
+    "error": 8.121157975460122,
     "allocs": 1003.0,
     "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "array 1000 lax every item invalid",
-    "ips": 1292.7020116206077,
-    "error": 5.879158484848484,
+    "ips": 1300.318920324669,
+    "error": 5.460198947368421,
     "allocs": 5003.0,
     "jit": "interpreter",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax valid (typed)",
-    "ips": 1669863.551814431,
-    "error": 0.9278003572906124,
-    "allocs": 3.0001,
-    "jit": "interpreter",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax valid (typed, frozen strings)",
-    "ips": 1847594.6400483623,
-    "error": 0.35965681302399,
-    "allocs": 1.0,
-    "jit": "interpreter",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax valid (text)",
-    "ips": 994823.7131557175,
-    "error": 0.2535122521355939,
-    "allocs": 4.0,
-    "jit": "interpreter",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax invalid",
-    "ips": 1001733.0088805481,
-    "error": 0.21642493366798138,
-    "allocs": 3.0,
-    "jit": "interpreter",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "flat strict valid",
-    "ips": 1677838.8155891658,
-    "error": 0.31933937576229937,
-    "allocs": 3.0,
-    "jit": "interpreter",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "flat strict invalid",
-    "ips": 2029834.805375689,
-    "error": 0.380671371854315,
-    "allocs": 1.0,
-    "jit": "interpreter",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "defaults lax valid (all given)",
-    "ips": 1642737.6838946722,
-    "error": 0.43512729208556405,
-    "allocs": 3.0,
-    "jit": "interpreter",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "defaults lax valid (defaults used)",
-    "ips": 2888412.7327793664,
-    "error": 0.28067318454863144,
-    "allocs": 1.0,
-    "jit": "interpreter",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "defaults lax invalid",
-    "ips": 1102662.3572023406,
-    "error": 0.37436663843984874,
-    "allocs": 3.0,
-    "jit": "interpreter",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "nested lax valid",
-    "ips": 1027045.5939726019,
-    "error": 0.3812878437901624,
-    "allocs": 6.0,
-    "jit": "interpreter",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "nested lax valid (frozen strings)",
-    "ips": 1122054.8522594944,
-    "error": 0.539011082018056,
-    "allocs": 3.0,
-    "jit": "interpreter",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 458554.62831581733,
-    "error": 0.3469597517406892,
-    "allocs": 13.0,
-    "jit": "interpreter",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "array 1000 lax valid",
-    "ips": 2293.5328280342555,
-    "error": 1.787635193133047,
-    "allocs": 2002.0,
-    "jit": "interpreter",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "array 1000 lax valid (frozen strings)",
-    "ips": 2450.933158210206,
-    "error": 1.0200196572580646,
-    "allocs": 1002.0,
-    "jit": "interpreter",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "array 1000 lax every item invalid",
-    "ips": 1129.270098812367,
-    "error": 5.490271996505024,
-    "allocs": 5002.0,
-    "jit": "interpreter",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "codegen",
     "case": "flat lax valid (typed)",
-    "ips": 5289331.120888524,
-    "error": 2.491865171372731,
+    "ips": 5087956.353158197,
+    "error": 4.053670780253,
     "allocs": 3.0001,
     "jit": "YJIT",
     "round": 2
@@ -1631,8 +1811,8 @@
   {
     "impl": "codegen",
     "case": "flat lax valid (typed, frozen strings)",
-    "ips": 6679265.575785511,
-    "error": 2.5843410183566435,
+    "ips": 6281837.20421824,
+    "error": 4.479485711776238,
     "allocs": 1.0,
     "jit": "YJIT",
     "round": 2
@@ -1640,8 +1820,8 @@
   {
     "impl": "codegen",
     "case": "flat lax valid (text)",
-    "ips": 1426199.7169568574,
-    "error": 1.0721499813944049,
+    "ips": 1374728.6442077872,
+    "error": 1.0632643803260036,
     "allocs": 3.0,
     "jit": "YJIT",
     "round": 2
@@ -1649,8 +1829,8 @@
   {
     "impl": "codegen",
     "case": "flat lax invalid",
-    "ips": 2141874.4316244526,
-    "error": 1.5178294077372023,
+    "ips": 1624313.0468295466,
+    "error": 1.126568553747526,
     "allocs": 2.0,
     "jit": "YJIT",
     "round": 2
@@ -1658,8 +1838,8 @@
   {
     "impl": "codegen",
     "case": "flat strict valid",
-    "ips": 5452018.398040057,
-    "error": 2.5152703088694244,
+    "ips": 5210875.172740215,
+    "error": 3.7128887871297604,
     "allocs": 3.0,
     "jit": "YJIT",
     "round": 2
@@ -1667,8 +1847,8 @@
   {
     "impl": "codegen",
     "case": "flat strict invalid",
-    "ips": 4371234.11751837,
-    "error": 1.692656993673116,
+    "ips": 4005862.9866820103,
+    "error": 2.979632613417562,
     "allocs": 2.0,
     "jit": "YJIT",
     "round": 2
@@ -1676,8 +1856,8 @@
   {
     "impl": "codegen",
     "case": "defaults lax valid (all given)",
-    "ips": 6553015.947998486,
-    "error": 1.808480262224861,
+    "ips": 6110234.848113717,
+    "error": 4.123933142730006,
     "allocs": 3.0,
     "jit": "YJIT",
     "round": 2
@@ -1685,8 +1865,8 @@
   {
     "impl": "codegen",
     "case": "defaults lax valid (defaults used)",
-    "ips": 8413477.691378584,
-    "error": 1.4918682214920491,
+    "ips": 7880741.836338651,
+    "error": 4.723933453617098,
     "allocs": 1.0,
     "jit": "YJIT",
     "round": 2
@@ -1694,8 +1874,8 @@
   {
     "impl": "codegen",
     "case": "defaults lax invalid",
-    "ips": 2251636.302484977,
-    "error": 1.5521600873741987,
+    "ips": 1706763.3056096814,
+    "error": 1.4913022746823001,
     "allocs": 2.0,
     "jit": "YJIT",
     "round": 2
@@ -1703,8 +1883,8 @@
   {
     "impl": "codegen",
     "case": "nested lax valid",
-    "ips": 3585790.3359866245,
-    "error": 2.136265448407013,
+    "ips": 3508664.1954982625,
+    "error": 2.7347444683680764,
     "allocs": 6.0,
     "jit": "YJIT",
     "round": 2
@@ -1712,8 +1892,8 @@
   {
     "impl": "codegen",
     "case": "nested lax valid (frozen strings)",
-    "ips": 4507504.051347018,
-    "error": 2.3213955840756344,
+    "ips": 4453767.687351462,
+    "error": 2.824978957867931,
     "allocs": 3.0,
     "jit": "YJIT",
     "round": 2
@@ -1721,8 +1901,8 @@
   {
     "impl": "codegen",
     "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 2699631.439626336,
-    "error": 2.0244615319624772,
+    "ips": 2394533.3167914003,
+    "error": 1.731360332691149,
     "allocs": 8.0,
     "jit": "YJIT",
     "round": 2
@@ -1730,8 +1910,8 @@
   {
     "impl": "codegen",
     "case": "array 1000 lax valid",
-    "ips": 7225.799061696106,
-    "error": 2.0758949801849407,
+    "ips": 7203.589000481166,
+    "error": 6.982630463320463,
     "allocs": 2002.0,
     "jit": "YJIT",
     "round": 2
@@ -1739,8 +1919,8 @@
   {
     "impl": "codegen",
     "case": "array 1000 lax valid (frozen strings)",
-    "ips": 8284.339408515567,
-    "error": 2.5952582263710617,
+    "ips": 8256.009279872796,
+    "error": 6.237880585424134,
     "allocs": 1002.0,
     "jit": "YJIT",
     "round": 2
@@ -1748,422 +1928,482 @@
   {
     "impl": "codegen",
     "case": "array 1000 lax every item invalid",
-    "ips": 6992.427266441093,
-    "error": 0.5005414953399123,
+    "ips": 6587.406938193135,
+    "error": 7.301810932784636,
     "allocs": 3003.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat lax valid (typed)",
+    "ips": 5023635.853884721,
+    "error": 3.8425754894381257,
+    "allocs": 3.0001,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 6254172.581305069,
+    "error": 5.573383136914708,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat lax valid (text)",
+    "ips": 1114170.1148580692,
+    "error": 0.9736394698920724,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat lax invalid",
+    "ips": 967958.4561880636,
+    "error": 8.947801369604694,
+    "allocs": 2.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat strict valid",
+    "ips": 5160951.64412219,
+    "error": 3.823345258906446,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat strict invalid",
+    "ips": 2168763.088252215,
+    "error": 1.4752648720974155,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "defaults lax valid (all given)",
+    "ips": 6328596.465894838,
+    "error": 2.467292721877184,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 4638390.301741761,
+    "error": 1.8686439553707388,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "defaults lax invalid",
+    "ips": 1077584.356325913,
+    "error": 0.9847024910586885,
+    "allocs": 2.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "nested lax valid",
+    "ips": 3502940.012963544,
+    "error": 2.413629684981988,
+    "allocs": 6.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 4329969.67987394,
+    "error": 2.4711258486945136,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 1003421.3197969544,
+    "error": 0.7575083217823284,
+    "allocs": 11.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "array 1000 lax valid",
+    "ips": 7013.8101826284565,
+    "error": 8.939506255144034,
+    "allocs": 2002.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 8179.639522198275,
+    "error": 5.990484038694076,
+    "allocs": 1002.0,
+    "jit": "YJIT",
+    "round": 2
+  },
+  {
+    "impl": "model_rules",
+    "case": "array 1000 lax every item invalid",
+    "ips": 5906.0893686580985,
+    "error": 3.5895156129032255,
+    "allocs": 3004.0,
     "jit": "YJIT",
     "round": 2
   },
   {
     "impl": "dry",
     "case": "flat lax valid (typed)",
-    "ips": 161753.8254749811,
-    "error": 0.3276584021698927,
-    "allocs": 51.000835421888056,
+    "ips": 164377.47238927125,
+    "error": 0.6819669287439211,
+    "allocs": 51.000798084596966,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat lax valid (typed, frozen strings)",
-    "ips": 162799.2647614637,
-    "error": 1.2242070029739864,
+    "ips": 165616.4080876903,
+    "error": 0.6509016905071522,
     "allocs": 51.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat lax valid (text)",
-    "ips": 162725.7765255292,
-    "error": 0.47626136224239457,
+    "ips": 163923.91059811355,
+    "error": 0.48986142233312546,
     "allocs": 51.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat lax invalid",
-    "ips": 84476.48491559092,
-    "error": 0.6262097677579481,
+    "ips": 84471.65013217542,
+    "error": 0.8866880176106616,
     "allocs": 183.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat strict valid",
-    "ips": 164016.37664278824,
-    "error": 0.4999500761962816,
+    "ips": 163274.12501480518,
+    "error": 0.6143043179126215,
     "allocs": 51.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat strict invalid",
-    "ips": 95935.07809793748,
-    "error": 0.8276430433396086,
+    "ips": 95274.22595080228,
+    "error": 0.9037071583710408,
     "allocs": 160.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "defaults lax valid (all given)",
-    "ips": 101414.68369123622,
-    "error": 0.7661612418627941,
+    "ips": 102341.016551195,
+    "error": 1.4500539959534648,
     "allocs": 83.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "defaults lax valid (defaults used)",
-    "ips": 195180.88594376275,
-    "error": 1.1327953499693884,
+    "ips": 194075.5760774936,
+    "error": 1.0521674294475043,
     "allocs": 47.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "defaults lax invalid",
-    "ips": 82628.29719044402,
-    "error": 0.8435366862196554,
+    "ips": 82306.94187619419,
+    "error": 0.7229037872589129,
     "allocs": 168.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "nested lax valid",
-    "ips": 94319.15791925692,
-    "error": 0.7177757042525276,
+    "ips": 92782.50577036981,
+    "error": 1.151079065102235,
     "allocs": 91.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "nested lax valid (frozen strings)",
-    "ips": 94400.01824873623,
-    "error": 0.6896185107556536,
+    "ips": 93320.59424553334,
+    "error": 1.0137097900502052,
     "allocs": 91.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 56938.87130357336,
-    "error": 0.5813251868574134,
+    "ips": 56621.98512837883,
+    "error": 1.146197892088249,
     "allocs": 226.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "array 1000 lax valid",
-    "ips": 170.8219181503283,
-    "error": 7.610264619883041,
+    "ips": 173.2925389860076,
+    "error": 12.118236666666666,
     "allocs": 59041.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "array 1000 lax valid (frozen strings)",
-    "ips": 171.51686177503754,
-    "error": 8.745495833333333,
+    "ips": 175.5393690920031,
+    "error": 13.102473888888888,
     "allocs": 59041.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "array 1000 lax every item invalid",
-    "ips": 123.59090429797179,
-    "error": 12.136815476190476,
+    "ips": 129.50528057781557,
+    "error": 13.899047142857142,
     "allocs": 117054.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat lax valid (typed)",
-    "ips": 5525483.142011973,
-    "error": 3.3349300914327307,
+    "ips": 5242509.691685312,
+    "error": 3.799401655201675,
     "allocs": 3.0001,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat lax valid (typed, frozen strings)",
-    "ips": 7081639.910856207,
-    "error": 2.4769686429706086,
+    "ips": 6629574.175574483,
+    "error": 5.124537278000369,
     "allocs": 1.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat lax valid (text)",
-    "ips": 1783340.3290309792,
-    "error": 0.9606130541167395,
+    "ips": 1747897.3141244866,
+    "error": 1.1916031812448116,
     "allocs": 4.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat lax invalid",
-    "ips": 1981832.8039782154,
-    "error": 0.6142294130748381,
+    "ips": 1950862.240495457,
+    "error": 1.0185239935216364,
     "allocs": 3.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat strict valid",
-    "ips": 5549938.311398267,
-    "error": 2.4364054591794653,
+    "ips": 5414067.817266498,
+    "error": 3.546279922606098,
     "allocs": 3.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat strict invalid",
-    "ips": 4495291.435465832,
-    "error": 2.3418058987112396,
+    "ips": 4454600.7669124,
+    "error": 3.603869536242932,
     "allocs": 2.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "defaults lax valid (all given)",
-    "ips": 6564254.15689787,
-    "error": 2.091920829355792,
+    "ips": 6485151.92649055,
+    "error": 3.652173498550113,
     "allocs": 3.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "defaults lax valid (defaults used)",
-    "ips": 9140862.162386445,
-    "error": 2.322144194159726,
+    "ips": 8865837.900583472,
+    "error": 3.508376799665259,
     "allocs": 1.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "defaults lax invalid",
-    "ips": 2119290.599027536,
-    "error": 0.7674266099921808,
+    "ips": 2098676.92471028,
+    "error": 1.1340954731889332,
     "allocs": 3.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "nested lax valid",
-    "ips": 4327165.848530928,
-    "error": 1.6371223678438511,
+    "ips": 4142906.2808347396,
+    "error": 2.634672198715713,
     "allocs": 6.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "nested lax valid (frozen strings)",
-    "ips": 5668756.564981917,
-    "error": 2.1204297383756754,
+    "ips": 5397682.497515303,
+    "error": 4.0685238544707,
     "allocs": 3.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 650511.9972825629,
-    "error": 0.8791536549503234,
+    "ips": 648095.2206017413,
+    "error": 0.8936958360258023,
     "allocs": 13.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "array 1000 lax valid",
-    "ips": 6750.5615917113655,
-    "error": 5.066245161290322,
+    "ips": 6904.119522265785,
+    "error": 10.428556424581007,
     "allocs": 2003.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "array 1000 lax valid (frozen strings)",
-    "ips": 7740.842791534156,
-    "error": 2.67412742481203,
+    "ips": 7878.3028269543765,
+    "error": 6.143455140415141,
     "allocs": 1003.0,
     "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "array 1000 lax every item invalid",
-    "ips": 1699.8293970327388,
-    "error": 6.235919921436588,
+    "ips": 1740.3932708661066,
+    "error": 5.630911222222223,
     "allocs": 5003.0,
     "jit": "YJIT",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax valid (typed)",
-    "ips": 4817347.8785135355,
-    "error": 2.6642460382081246,
-    "allocs": 3.0001,
-    "jit": "YJIT",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax valid (typed, frozen strings)",
-    "ips": 5914812.425117406,
-    "error": 2.6648013270999265,
-    "allocs": 1.0,
-    "jit": "YJIT",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax valid (text)",
-    "ips": 1527264.393906325,
-    "error": 0.9142490361008457,
-    "allocs": 4.0,
-    "jit": "YJIT",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax invalid",
-    "ips": 1941201.2937190884,
-    "error": 0.9537908335372925,
-    "allocs": 3.0,
-    "jit": "YJIT",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "flat strict valid",
-    "ips": 4936643.162798335,
-    "error": 2.698372063912566,
-    "allocs": 3.0,
-    "jit": "YJIT",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "flat strict invalid",
-    "ips": 5290507.677724016,
-    "error": 2.594401300614843,
-    "allocs": 1.0,
-    "jit": "YJIT",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "defaults lax valid (all given)",
-    "ips": 5747816.204285785,
-    "error": 3.529931939172215,
-    "allocs": 3.0,
-    "jit": "YJIT",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "defaults lax valid (defaults used)",
-    "ips": 8530401.90129692,
-    "error": 2.0968531385702414,
-    "allocs": 1.0,
-    "jit": "YJIT",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "defaults lax invalid",
-    "ips": 2105242.079444627,
-    "error": 0.8255582657071403,
-    "allocs": 3.0,
-    "jit": "YJIT",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "nested lax valid",
-    "ips": 3461391.558824457,
-    "error": 2.4555442097647564,
-    "allocs": 6.0,
-    "jit": "YJIT",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "nested lax valid (frozen strings)",
-    "ips": 4275845.178924152,
-    "error": 1.9967982101139246,
-    "allocs": 3.0,
-    "jit": "YJIT",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 618099.3534434055,
-    "error": 0.6160821846497319,
-    "allocs": 13.0,
-    "jit": "YJIT",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "array 1000 lax valid",
-    "ips": 6950.740554760504,
-    "error": 2.0573347382684353,
-    "allocs": 2002.0,
-    "jit": "YJIT",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "array 1000 lax valid (frozen strings)",
-    "ips": 7771.807407485878,
-    "error": 2.6248720446096656,
-    "allocs": 1002.0,
-    "jit": "YJIT",
-    "round": 2
-  },
-  {
-    "impl": "robust",
-    "case": "array 1000 lax every item invalid",
-    "ips": 1657.0592316594878,
-    "error": 6.155483041958043,
-    "allocs": 5002.0,
-    "jit": "YJIT",
-    "round": 2
+    "round": 2,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "codegen",
     "case": "flat lax valid (typed)",
-    "ips": 1957545.6427918773,
-    "error": 0.34415544918746327,
+    "ips": 1917456.7195984672,
+    "error": 0.9818735310981384,
     "allocs": 3.0001,
     "jit": "interpreter",
     "round": 3
@@ -2171,8 +2411,8 @@
   {
     "impl": "codegen",
     "case": "flat lax valid (typed, frozen strings)",
-    "ips": 2174737.9634002955,
-    "error": 0.3159920926406846,
+    "ips": 2151658.3657134627,
+    "error": 2.747555138958931,
     "allocs": 1.0,
     "jit": "interpreter",
     "round": 3
@@ -2180,8 +2420,8 @@
   {
     "impl": "codegen",
     "case": "flat lax valid (text)",
-    "ips": 1044723.1320059074,
-    "error": 0.3380800033802667,
+    "ips": 1033863.396965609,
+    "error": 0.5946627008988219,
     "allocs": 3.0,
     "jit": "interpreter",
     "round": 3
@@ -2189,8 +2429,8 @@
   {
     "impl": "codegen",
     "case": "flat lax invalid",
-    "ips": 990417.2836105276,
-    "error": 0.40154791983253774,
+    "ips": 797954.2959784452,
+    "error": 0.5590545752410491,
     "allocs": 2.0,
     "jit": "interpreter",
     "round": 3
@@ -2198,8 +2438,8 @@
   {
     "impl": "codegen",
     "case": "flat strict valid",
-    "ips": 1969011.6770100396,
-    "error": 0.37521362043005957,
+    "ips": 1957660.2290300194,
+    "error": 1.4695093445431007,
     "allocs": 3.0,
     "jit": "interpreter",
     "round": 3
@@ -2207,8 +2447,8 @@
   {
     "impl": "codegen",
     "case": "flat strict invalid",
-    "ips": 1908622.1348313536,
-    "error": 0.6204475880212068,
+    "ips": 1802809.8904802175,
+    "error": 1.4750307362090544,
     "allocs": 2.0,
     "jit": "interpreter",
     "round": 3
@@ -2216,8 +2456,8 @@
   {
     "impl": "codegen",
     "case": "defaults lax valid (all given)",
-    "ips": 2129388.947297653,
-    "error": 0.4474992702527635,
+    "ips": 2121466.378567469,
+    "error": 0.44158135592635644,
     "allocs": 3.0,
     "jit": "interpreter",
     "round": 3
@@ -2225,8 +2465,8 @@
   {
     "impl": "codegen",
     "case": "defaults lax valid (defaults used)",
-    "ips": 3049255.457423285,
-    "error": 0.1985402694045128,
+    "ips": 3047275.790448387,
+    "error": 0.7147367517002855,
     "allocs": 1.0,
     "jit": "interpreter",
     "round": 3
@@ -2234,8 +2474,8 @@
   {
     "impl": "codegen",
     "case": "defaults lax invalid",
-    "ips": 1089096.2329796017,
-    "error": 0.5633111027494395,
+    "ips": 872028.5863850514,
+    "error": 1.210281424804094,
     "allocs": 2.0,
     "jit": "interpreter",
     "round": 3
@@ -2243,8 +2483,8 @@
   {
     "impl": "codegen",
     "case": "nested lax valid",
-    "ips": 1066205.513784461,
-    "error": 0.26430176580100423,
+    "ips": 1074763.692347681,
+    "error": 0.571288371919968,
     "allocs": 6.0,
     "jit": "interpreter",
     "round": 3
@@ -2252,8 +2492,8 @@
   {
     "impl": "codegen",
     "case": "nested lax valid (frozen strings)",
-    "ips": 1193018.1071241603,
-    "error": 0.2849914833393349,
+    "ips": 1207186.956782353,
+    "error": 0.17859702574542569,
     "allocs": 3.0,
     "jit": "interpreter",
     "round": 3
@@ -2261,8 +2501,8 @@
   {
     "impl": "codegen",
     "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 833794.2007425025,
-    "error": 0.8006771927719036,
+    "ips": 748254.8895114056,
+    "error": 0.2381541403843826,
     "allocs": 8.0,
     "jit": "interpreter",
     "round": 3
@@ -2270,8 +2510,8 @@
   {
     "impl": "codegen",
     "case": "array 1000 lax valid",
-    "ips": 2464.306516873194,
-    "error": 2.150706482213439,
+    "ips": 2509.859812026264,
+    "error": 4.223343450980392,
     "allocs": 2002.0,
     "jit": "interpreter",
     "round": 3
@@ -2279,8 +2519,8 @@
   {
     "impl": "codegen",
     "case": "array 1000 lax valid (frozen strings)",
-    "ips": 2646.1295418641394,
-    "error": 1.3982686567164178,
+    "ips": 2695.2454493141386,
+    "error": 2.3745518248175186,
     "allocs": 1002.0,
     "jit": "interpreter",
     "round": 3
@@ -2288,422 +2528,482 @@
   {
     "impl": "codegen",
     "case": "array 1000 lax every item invalid",
-    "ips": 2194.64680205156,
-    "error": 2.232705506607929,
+    "ips": 2123.1929881321785,
+    "error": 5.133777316017316,
     "allocs": 3003.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat lax valid (typed)",
+    "ips": 1932611.1546952254,
+    "error": 1.2272515318137212,
+    "allocs": 3.0001,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 2174532.788043751,
+    "error": 1.2861153510202814,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat lax valid (text)",
+    "ips": 718253.1078675556,
+    "error": 0.9527282130830452,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat lax invalid",
+    "ips": 596992.4647051616,
+    "error": 0.3142418222860661,
+    "allocs": 2.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat strict valid",
+    "ips": 1951350.8054335203,
+    "error": 0.15963300864848637,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "model_rules",
+    "case": "flat strict invalid",
+    "ips": 832230.9524570771,
+    "error": 1.4207594616723693,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "model_rules",
+    "case": "defaults lax valid (all given)",
+    "ips": 2218465.243848294,
+    "error": 1.2950394458361256,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "model_rules",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 2824151.9630401377,
+    "error": 3.333460848851002,
+    "allocs": 1.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "model_rules",
+    "case": "defaults lax invalid",
+    "ips": 606588.6233902595,
+    "error": 4.356659353796967,
+    "allocs": 2.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "model_rules",
+    "case": "nested lax valid",
+    "ips": 1036863.6560261204,
+    "error": 0.8595151299020448,
+    "allocs": 6.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "model_rules",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 1133880.3114731102,
+    "error": 0.2552297602063647,
+    "allocs": 3.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "model_rules",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 475526.21687652695,
+    "error": 0.7025900742014208,
+    "allocs": 11.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "model_rules",
+    "case": "array 1000 lax valid",
+    "ips": 2526.0368545828405,
+    "error": 4.315059766536964,
+    "allocs": 2002.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "model_rules",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 2675.507929989896,
+    "error": 2.317316996336996,
+    "allocs": 1002.0,
+    "jit": "interpreter",
+    "round": 3
+  },
+  {
+    "impl": "model_rules",
+    "case": "array 1000 lax every item invalid",
+    "ips": 1824.0119530996076,
+    "error": 4.879353989361702,
+    "allocs": 3004.0,
     "jit": "interpreter",
     "round": 3
   },
   {
     "impl": "dry",
     "case": "flat lax valid (typed)",
-    "ips": 69925.41958361461,
-    "error": 0.5191245217569785,
+    "ips": 72816.53579377454,
+    "error": 0.4106210172464192,
     "allocs": 51.0001,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat lax valid (typed, frozen strings)",
-    "ips": 69870.60627720355,
-    "error": 0.593955057944589,
+    "ips": 72888.27538742487,
+    "error": 0.4513757504224899,
     "allocs": 51.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat lax valid (text)",
-    "ips": 70594.456440312,
-    "error": 0.594947565543071,
+    "ips": 72285.3036390267,
+    "error": 0.5353785354939832,
     "allocs": 51.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat lax invalid",
-    "ips": 47303.95052975698,
-    "error": 0.5623208992506245,
+    "ips": 48220.88449159614,
+    "error": 1.5346047833879242,
     "allocs": 183.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat strict valid",
-    "ips": 74377.69822732384,
-    "error": 0.6305653592110024,
+    "ips": 76382.22202827719,
+    "error": 0.9884499035920874,
     "allocs": 51.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "flat strict invalid",
-    "ips": 55827.4979371298,
-    "error": 0.6072276432337433,
+    "ips": 57105.59540491419,
+    "error": 0.8177832604470361,
     "allocs": 160.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "defaults lax valid (all given)",
-    "ips": 55746.86639748829,
-    "error": 0.6565391449814125,
+    "ips": 57657.446932927895,
+    "error": 1.018081845841785,
     "allocs": 83.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "defaults lax valid (defaults used)",
-    "ips": 100451.59414671964,
-    "error": 0.4071612834761133,
+    "ips": 102676.42979066801,
+    "error": 0.3603553422672945,
     "allocs": 47.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "defaults lax invalid",
-    "ips": 49668.02304659541,
-    "error": 0.589916775477707,
+    "ips": 51110.61230066559,
+    "error": 0.8765302934830345,
     "allocs": 168.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "nested lax valid",
-    "ips": 51508.96002226275,
-    "error": 0.5008837295268426,
+    "ips": 52326.41062415315,
+    "error": 1.0090506757524134,
     "allocs": 91.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "nested lax valid (frozen strings)",
-    "ips": 51474.292134809155,
-    "error": 0.4701375967759041,
+    "ips": 51836.74413583579,
+    "error": 1.8056689624395685,
     "allocs": 91.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 37990.40059812685,
-    "error": 0.526448778773502,
+    "ips": 38389.96907898123,
+    "error": 3.454027267570773,
     "allocs": 226.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "array 1000 lax valid",
-    "ips": 114.59572513297569,
-    "error": 6.108430303030303,
+    "ips": 118.32417471353224,
+    "error": 6.761086666666667,
     "allocs": 59011.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "array 1000 lax valid (frozen strings)",
-    "ips": 114.80052042902595,
-    "error": 6.968609523809523,
+    "ips": 117.58169723300871,
+    "error": 8.504725,
     "allocs": 59011.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "dry",
     "case": "array 1000 lax every item invalid",
-    "ips": 90.07729489781232,
-    "error": 6.660946031746032,
+    "ips": 91.59606136936111,
+    "error": 12.00925,
     "allocs": 117024.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat lax valid (typed)",
-    "ips": 2397727.047146402,
-    "error": 0.1684512006822011,
+    "ips": 2426373.516975907,
+    "error": 0.6185774735419284,
     "allocs": 3.0001,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat lax valid (typed, frozen strings)",
-    "ips": 2834689.6469528694,
-    "error": 0.33855558086636506,
+    "ips": 2850166.116271413,
+    "error": 0.18142802170298417,
     "allocs": 1.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat lax valid (text)",
-    "ips": 1403024.913251395,
-    "error": 0.3825306271691511,
+    "ips": 1428551.4412833438,
+    "error": 0.2035628480685014,
     "allocs": 4.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat lax invalid",
-    "ips": 1283973.2176802335,
-    "error": 0.2752393859417809,
+    "ips": 1293546.2437634778,
+    "error": 1.4805810068512635,
     "allocs": 3.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat strict valid",
-    "ips": 2426479.865274799,
-    "error": 0.20910950354930594,
+    "ips": 2448927.6408097814,
+    "error": 0.6982648125260892,
     "allocs": 3.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "flat strict invalid",
-    "ips": 2173531.201673179,
-    "error": 0.3935531265166634,
+    "ips": 2182746.8917804267,
+    "error": 0.3693969296377354,
     "allocs": 2.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "defaults lax valid (all given)",
-    "ips": 2395747.531657386,
-    "error": 0.25077767672137163,
+    "ips": 2416556.8973665424,
+    "error": 0.8843160292765334,
     "allocs": 3.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "defaults lax valid (defaults used)",
-    "ips": 3621881.2871744386,
-    "error": 0.2940460814580826,
+    "ips": 3697596.8109651376,
+    "error": 0.9479670659617109,
     "allocs": 1.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "defaults lax invalid",
-    "ips": 1295309.0515428153,
-    "error": 0.2808596138247359,
+    "ips": 1337482.6418374176,
+    "error": 0.7701782197224339,
     "allocs": 3.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "nested lax valid",
-    "ips": 1630310.4449486597,
-    "error": 0.3315932874471795,
+    "ips": 1654685.259066833,
+    "error": 0.21998141217821654,
     "allocs": 6.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "nested lax valid (frozen strings)",
-    "ips": 1889792.9837301248,
-    "error": 0.2602930607928676,
+    "ips": 1911512.6235827233,
+    "error": 0.43185694398019514,
     "allocs": 3.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 543695.1530885919,
-    "error": 0.8817441120757694,
+    "ips": 543610.571993372,
+    "error": 0.4755242324521087,
     "allocs": 13.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "array 1000 lax valid",
-    "ips": 3056.850606648553,
-    "error": 2.3880787579617833,
+    "ips": 3070.144991019337,
+    "error": 4.755475732484077,
     "allocs": 2003.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "array 1000 lax valid (frozen strings)",
-    "ips": 3301.511259343128,
-    "error": 1.3024338438438439,
+    "ips": 3319.752230243041,
+    "error": 2.831536617210683,
     "allocs": 1003.0,
     "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "plain",
     "case": "array 1000 lax every item invalid",
-    "ips": 1328.9660713182127,
-    "error": 5.568238467261905,
+    "ips": 1248.8450530712198,
+    "error": 10.08932210526316,
     "allocs": 5003.0,
     "jit": "interpreter",
-    "round": 3
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax valid (typed)",
-    "ips": 1659510.6680630834,
-    "error": 0.3059938147867916,
-    "allocs": 3.0001,
-    "jit": "interpreter",
-    "round": 3
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax valid (typed, frozen strings)",
-    "ips": 1846799.6367908902,
-    "error": 0.24122811761763582,
-    "allocs": 1.0,
-    "jit": "interpreter",
-    "round": 3
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax valid (text)",
-    "ips": 1002221.7103024706,
-    "error": 0.4604769536081185,
-    "allocs": 4.0,
-    "jit": "interpreter",
-    "round": 3
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax invalid",
-    "ips": 1027164.2378644102,
-    "error": 0.47324466923678776,
-    "allocs": 3.0,
-    "jit": "interpreter",
-    "round": 3
-  },
-  {
-    "impl": "robust",
-    "case": "flat strict valid",
-    "ips": 1681938.8225240214,
-    "error": 0.5051907885239771,
-    "allocs": 3.0,
-    "jit": "interpreter",
-    "round": 3
-  },
-  {
-    "impl": "robust",
-    "case": "flat strict invalid",
-    "ips": 2064011.0306735733,
-    "error": 0.4486410131722055,
-    "allocs": 1.0,
-    "jit": "interpreter",
-    "round": 3
-  },
-  {
-    "impl": "robust",
-    "case": "defaults lax valid (all given)",
-    "ips": 1659932.8966479737,
-    "error": 0.40067884752635846,
-    "allocs": 3.0,
-    "jit": "interpreter",
-    "round": 3
-  },
-  {
-    "impl": "robust",
-    "case": "defaults lax valid (defaults used)",
-    "ips": 2871495.1100993394,
-    "error": 0.2761975798637396,
-    "allocs": 1.0,
-    "jit": "interpreter",
-    "round": 3
-  },
-  {
-    "impl": "robust",
-    "case": "defaults lax invalid",
-    "ips": 1102796.2745549073,
-    "error": 1.079709849836563,
-    "allocs": 3.0,
-    "jit": "interpreter",
-    "round": 3
-  },
-  {
-    "impl": "robust",
-    "case": "nested lax valid",
-    "ips": 1034858.1510596136,
-    "error": 0.407785356445137,
-    "allocs": 6.0,
-    "jit": "interpreter",
-    "round": 3
-  },
-  {
-    "impl": "robust",
-    "case": "nested lax valid (frozen strings)",
-    "ips": 1127928.5740819587,
-    "error": 0.28539041158878364,
-    "allocs": 3.0,
-    "jit": "interpreter",
-    "round": 3
-  },
-  {
-    "impl": "robust",
-    "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 458568.59775767475,
-    "error": 0.3257964037017395,
-    "allocs": 13.0,
-    "jit": "interpreter",
-    "round": 3
-  },
-  {
-    "impl": "robust",
-    "case": "array 1000 lax valid",
-    "ips": 2293.0209510528407,
-    "error": 0.654158872517617,
-    "allocs": 2002.0,
-    "jit": "interpreter",
-    "round": 3
-  },
-  {
-    "impl": "robust",
-    "case": "array 1000 lax valid (frozen strings)",
-    "ips": 2447.6554569639497,
-    "error": 1.0213855846774194,
-    "allocs": 1002.0,
-    "jit": "interpreter",
-    "round": 3
-  },
-  {
-    "impl": "robust",
-    "case": "array 1000 lax every item invalid",
-    "ips": 1135.8518101839195,
-    "error": 5.106299913419914,
-    "allocs": 5002.0,
-    "jit": "interpreter",
-    "round": 3
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   },
   {
     "impl": "codegen",
     "case": "flat lax valid (typed)",
-    "ips": 5294355.621816903,
-    "error": 2.1951113280168544,
+    "ips": 5106164.487888838,
+    "error": 3.607247679483879,
     "allocs": 3.0001,
     "jit": "YJIT",
     "round": 3
@@ -2711,8 +3011,8 @@
   {
     "impl": "codegen",
     "case": "flat lax valid (typed, frozen strings)",
-    "ips": 6650607.117989776,
-    "error": 2.873948146523092,
+    "ips": 6388268.074051314,
+    "error": 4.255989210978376,
     "allocs": 1.0,
     "jit": "YJIT",
     "round": 3
@@ -2720,8 +3020,8 @@
   {
     "impl": "codegen",
     "case": "flat lax valid (text)",
-    "ips": 1422760.912556831,
-    "error": 1.9002489990685676,
+    "ips": 1385350.6031106757,
+    "error": 1.342909149368142,
     "allocs": 3.0,
     "jit": "YJIT",
     "round": 3
@@ -2729,8 +3029,8 @@
   {
     "impl": "codegen",
     "case": "flat lax invalid",
-    "ips": 2155175.05447609,
-    "error": 1.69986191719845,
+    "ips": 1629382.791299476,
+    "error": 2.0267797215203482,
     "allocs": 2.0,
     "jit": "YJIT",
     "round": 3
@@ -2738,8 +3038,8 @@
   {
     "impl": "codegen",
     "case": "flat strict valid",
-    "ips": 5381768.05368476,
-    "error": 2.5637113793028186,
+    "ips": 5101632.719073052,
+    "error": 3.7117920953432804,
     "allocs": 3.0,
     "jit": "YJIT",
     "round": 3
@@ -2747,8 +3047,8 @@
   {
     "impl": "codegen",
     "case": "flat strict invalid",
-    "ips": 4358560.579993427,
-    "error": 2.57211063016059,
+    "ips": 4218884.067401618,
+    "error": 3.4921319867113323,
     "allocs": 2.0,
     "jit": "YJIT",
     "round": 3
@@ -2756,8 +3056,8 @@
   {
     "impl": "codegen",
     "case": "defaults lax valid (all given)",
-    "ips": 6412822.372031041,
-    "error": 2.4368989336360736,
+    "ips": 6249889.234754158,
+    "error": 3.9949988011238955,
     "allocs": 3.0,
     "jit": "YJIT",
     "round": 3
@@ -2765,8 +3065,8 @@
   {
     "impl": "codegen",
     "case": "defaults lax valid (defaults used)",
-    "ips": 8350559.531288739,
-    "error": 1.9458097315656595,
+    "ips": 7927458.940746688,
+    "error": 5.205943078162797,
     "allocs": 1.0,
     "jit": "YJIT",
     "round": 3
@@ -2774,8 +3074,8 @@
   {
     "impl": "codegen",
     "case": "defaults lax invalid",
-    "ips": 2274015.26566707,
-    "error": 1.6691180825853345,
+    "ips": 1710384.3873968357,
+    "error": 1.0573061899567158,
     "allocs": 2.0,
     "jit": "YJIT",
     "round": 3
@@ -2783,8 +3083,8 @@
   {
     "impl": "codegen",
     "case": "nested lax valid",
-    "ips": 3590438.1082833307,
-    "error": 2.1597921384885392,
+    "ips": 3501075.2032069345,
+    "error": 2.788743295504388,
     "allocs": 6.0,
     "jit": "YJIT",
     "round": 3
@@ -2792,8 +3092,8 @@
   {
     "impl": "codegen",
     "case": "nested lax valid (frozen strings)",
-    "ips": 4488440.639897522,
-    "error": 2.1392061899295216,
+    "ips": 4354249.470119982,
+    "error": 3.295998563813235,
     "allocs": 3.0,
     "jit": "YJIT",
     "round": 3
@@ -2801,8 +3101,8 @@
   {
     "impl": "codegen",
     "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 2686439.524195916,
-    "error": 1.792335154628574,
+    "ips": 2371074.9124699975,
+    "error": 2.696878097933531,
     "allocs": 8.0,
     "jit": "YJIT",
     "round": 3
@@ -2810,8 +3110,8 @@
   {
     "impl": "codegen",
     "case": "array 1000 lax valid",
-    "ips": 7183.852776217697,
-    "error": 2.714420883534136,
+    "ips": 6923.583736278462,
+    "error": 8.391607903225806,
     "allocs": 2002.0,
     "jit": "YJIT",
     "round": 3
@@ -2819,8 +3119,8 @@
   {
     "impl": "codegen",
     "case": "array 1000 lax valid (frozen strings)",
-    "ips": 8264.955244306311,
-    "error": 2.940124813953488,
+    "ips": 7996.681714704634,
+    "error": 5.839922316043426,
     "allocs": 1002.0,
     "jit": "YJIT",
     "round": 3
@@ -2828,415 +3128,475 @@
   {
     "impl": "codegen",
     "case": "array 1000 lax every item invalid",
-    "ips": 6914.722598875231,
-    "error": 0.40493309166957125,
+    "ips": 6444.710359147778,
+    "error": 6.59455547752809,
     "allocs": 3003.0,
     "jit": "YJIT",
     "round": 3
   },
   {
-    "impl": "dry",
+    "impl": "model_rules",
     "case": "flat lax valid (typed)",
-    "ips": 163104.10123643384,
-    "error": 0.6112660518295369,
-    "allocs": 51.0007745933385,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "dry",
-    "case": "flat lax valid (typed, frozen strings)",
-    "ips": 164271.90968097653,
-    "error": 0.44560266050451175,
-    "allocs": 51.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "dry",
-    "case": "flat lax valid (text)",
-    "ips": 162705.86480428977,
-    "error": 0.5777296357022386,
-    "allocs": 51.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "dry",
-    "case": "flat lax invalid",
-    "ips": 83605.51444065863,
-    "error": 0.6745966504402229,
-    "allocs": 183.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "dry",
-    "case": "flat strict valid",
-    "ips": 163895.91355825047,
-    "error": 0.4277104808661728,
-    "allocs": 51.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "dry",
-    "case": "flat strict invalid",
-    "ips": 94875.4889861601,
-    "error": 0.6302997817352307,
-    "allocs": 160.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "dry",
-    "case": "defaults lax valid (all given)",
-    "ips": 101594.42012529458,
-    "error": 0.9065458505143759,
-    "allocs": 83.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "dry",
-    "case": "defaults lax valid (defaults used)",
-    "ips": 196183.9616594844,
-    "error": 0.5367411235316408,
-    "allocs": 47.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "dry",
-    "case": "defaults lax invalid",
-    "ips": 82297.03141256727,
-    "error": 0.5625962347036699,
-    "allocs": 168.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "dry",
-    "case": "nested lax valid",
-    "ips": 93774.11054103875,
-    "error": 1.3809781746031746,
-    "allocs": 91.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "dry",
-    "case": "nested lax valid (frozen strings)",
-    "ips": 94405.9380385492,
-    "error": 0.7457158041399181,
-    "allocs": 91.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "dry",
-    "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 56783.59082117529,
-    "error": 0.7783938874030715,
-    "allocs": 226.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "dry",
-    "case": "array 1000 lax valid",
-    "ips": 171.44391974138637,
-    "error": 9.332497777777778,
-    "allocs": 59041.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "dry",
-    "case": "array 1000 lax valid (frozen strings)",
-    "ips": 172.40966451952778,
-    "error": 9.280222222222223,
-    "allocs": 59041.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "dry",
-    "case": "array 1000 lax every item invalid",
-    "ips": 122.67283498393721,
-    "error": 13.0428224,
-    "allocs": 117054.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "plain",
-    "case": "flat lax valid (typed)",
-    "ips": 5445662.419640115,
-    "error": 2.0705102760933065,
+    "ips": 4969879.951722661,
+    "error": 3.729748038194546,
     "allocs": 3.0001,
     "jit": "YJIT",
     "round": 3
   },
   {
-    "impl": "plain",
+    "impl": "model_rules",
     "case": "flat lax valid (typed, frozen strings)",
-    "ips": 6863354.503237589,
-    "error": 2.5793509561030428,
+    "ips": 5930812.6669788975,
+    "error": 4.252284031902594,
     "allocs": 1.0,
     "jit": "YJIT",
     "round": 3
   },
   {
-    "impl": "plain",
+    "impl": "model_rules",
     "case": "flat lax valid (text)",
-    "ips": 1745689.66143097,
-    "error": 0.9728533298455099,
-    "allocs": 4.0,
+    "ips": 1100350.3090815505,
+    "error": 0.8939880253417505,
+    "allocs": 3.0,
     "jit": "YJIT",
     "round": 3
   },
   {
-    "impl": "plain",
+    "impl": "model_rules",
     "case": "flat lax invalid",
-    "ips": 1993131.1931864712,
-    "error": 0.8716937479777099,
-    "allocs": 3.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "plain",
-    "case": "flat strict valid",
-    "ips": 5596353.1774027245,
-    "error": 2.7661227784027,
-    "allocs": 3.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "plain",
-    "case": "flat strict invalid",
-    "ips": 4536737.901499137,
-    "error": 2.392644282230432,
+    "ips": 1013371.7362472039,
+    "error": 0.6709285207794111,
     "allocs": 2.0,
     "jit": "YJIT",
     "round": 3
   },
   {
-    "impl": "plain",
-    "case": "defaults lax valid (all given)",
-    "ips": 6690493.525949601,
-    "error": 2.8802807932266674,
-    "allocs": 3.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "plain",
-    "case": "defaults lax valid (defaults used)",
-    "ips": 9339653.384254426,
-    "error": 2.905835889558177,
-    "allocs": 1.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "plain",
-    "case": "defaults lax invalid",
-    "ips": 2138364.295074385,
-    "error": 0.8708993150931834,
-    "allocs": 3.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "plain",
-    "case": "nested lax valid",
-    "ips": 4340759.400717084,
-    "error": 1.906601872159237,
-    "allocs": 6.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "plain",
-    "case": "nested lax valid (frozen strings)",
-    "ips": 5760710.923195684,
-    "error": 2.2357483601789996,
-    "allocs": 3.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "plain",
-    "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 647267.0593377479,
-    "error": 0.5541762010367164,
-    "allocs": 13.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "plain",
-    "case": "array 1000 lax valid",
-    "ips": 6865.055383227982,
-    "error": 0.6554936193222782,
-    "allocs": 2003.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "plain",
-    "case": "array 1000 lax valid (frozen strings)",
-    "ips": 7793.496428382199,
-    "error": 3.3617773794808405,
-    "allocs": 1003.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "plain",
-    "case": "array 1000 lax every item invalid",
-    "ips": 1690.892250694659,
-    "error": 6.328020011685655,
-    "allocs": 5003.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax valid (typed)",
-    "ips": 4782949.399045568,
-    "error": 2.7187408678408462,
-    "allocs": 3.0001,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax valid (typed, frozen strings)",
-    "ips": 5890006.748892302,
-    "error": 2.078045157130227,
-    "allocs": 1.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax valid (text)",
-    "ips": 1522355.8400409564,
-    "error": 1.2985137561181606,
-    "allocs": 4.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "robust",
-    "case": "flat lax invalid",
-    "ips": 1925770.6929391935,
-    "error": 1.3101248291141505,
-    "allocs": 3.0,
-    "jit": "YJIT",
-    "round": 3
-  },
-  {
-    "impl": "robust",
+    "impl": "model_rules",
     "case": "flat strict valid",
-    "ips": 4900349.830629831,
-    "error": 2.4546002664577142,
+    "ips": 5075452.278884575,
+    "error": 3.922034708673241,
     "allocs": 3.0,
     "jit": "YJIT",
     "round": 3
   },
   {
-    "impl": "robust",
+    "impl": "model_rules",
     "case": "flat strict invalid",
-    "ips": 5452001.208532237,
-    "error": 2.621220989026033,
-    "allocs": 1.0,
+    "ips": 2096665.8248235707,
+    "error": 1.5243726311363635,
+    "allocs": 3.0,
     "jit": "YJIT",
     "round": 3
   },
   {
-    "impl": "robust",
+    "impl": "model_rules",
     "case": "defaults lax valid (all given)",
-    "ips": 5745944.30998665,
-    "error": 2.2831234157976863,
+    "ips": 6330276.949249288,
+    "error": 3.3212606918396057,
     "allocs": 3.0,
     "jit": "YJIT",
     "round": 3
   },
   {
-    "impl": "robust",
+    "impl": "model_rules",
     "case": "defaults lax valid (defaults used)",
-    "ips": 8521530.950601649,
-    "error": 2.1848890895227533,
+    "ips": 4717195.395308184,
+    "error": 3.1001895775921255,
     "allocs": 1.0,
     "jit": "YJIT",
     "round": 3
   },
   {
-    "impl": "robust",
+    "impl": "model_rules",
     "case": "defaults lax invalid",
-    "ips": 2118878.782906303,
-    "error": 0.6578007251968571,
-    "allocs": 3.0,
+    "ips": 1103920.001248145,
+    "error": 0.59578592584279,
+    "allocs": 2.0,
     "jit": "YJIT",
     "round": 3
   },
   {
-    "impl": "robust",
+    "impl": "model_rules",
     "case": "nested lax valid",
-    "ips": 3410253.3608893617,
-    "error": 1.689991736712778,
+    "ips": 3619188.0350642405,
+    "error": 2.255312495764017,
     "allocs": 6.0,
     "jit": "YJIT",
     "round": 3
   },
   {
-    "impl": "robust",
+    "impl": "model_rules",
     "case": "nested lax valid (frozen strings)",
-    "ips": 4259498.111486604,
-    "error": 1.884189120393566,
+    "ips": 4462022.548443048,
+    "error": 3.776045463033153,
     "allocs": 3.0,
     "jit": "YJIT",
     "round": 3
   },
   {
-    "impl": "robust",
+    "impl": "model_rules",
     "case": "nested lax invalid (4 errors, 2 levels down)",
-    "ips": 604803.2881569933,
-    "error": 0.44163119683745305,
-    "allocs": 13.0,
+    "ips": 1007305.3400246477,
+    "error": 1.410793672517637,
+    "allocs": 11.0,
     "jit": "YJIT",
     "round": 3
   },
   {
-    "impl": "robust",
+    "impl": "model_rules",
     "case": "array 1000 lax valid",
-    "ips": 6944.269283935597,
-    "error": 2.073652303966954,
+    "ips": 6948.851818051264,
+    "error": 6.591016933333334,
     "allocs": 2002.0,
     "jit": "YJIT",
     "round": 3
   },
   {
-    "impl": "robust",
+    "impl": "model_rules",
     "case": "array 1000 lax valid (frozen strings)",
-    "ips": 8037.379171399789,
-    "error": 2.6127920000000002,
+    "ips": 7944.014727206638,
+    "error": 6.2814586469864695,
     "allocs": 1002.0,
     "jit": "YJIT",
     "round": 3
   },
   {
-    "impl": "robust",
+    "impl": "model_rules",
     "case": "array 1000 lax every item invalid",
-    "ips": 1686.6350757239784,
-    "error": 7.82623354037267,
-    "allocs": 5002.0,
+    "ips": 5930.434934034794,
+    "error": 3.5579177977161507,
+    "allocs": 3004.0,
     "jit": "YJIT",
     "round": 3
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax valid (typed)",
+    "ips": 162330.4337156501,
+    "error": 0.45524427125876255,
+    "allocs": 51.00078247261346,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 163670.2693474464,
+    "error": 1.0032365722538714,
+    "allocs": 51.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax valid (text)",
+    "ips": 162915.24745282772,
+    "error": 1.1502913504413506,
+    "allocs": 51.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "dry",
+    "case": "flat lax invalid",
+    "ips": 84962.71548447621,
+    "error": 0.7273778815519575,
+    "allocs": 183.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "dry",
+    "case": "flat strict valid",
+    "ips": 165351.89093223462,
+    "error": 0.5467128285641935,
+    "allocs": 51.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "dry",
+    "case": "flat strict invalid",
+    "ips": 96717.41933979088,
+    "error": 0.7123845990755627,
+    "allocs": 160.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "dry",
+    "case": "defaults lax valid (all given)",
+    "ips": 101795.14379318632,
+    "error": 0.8811815245552419,
+    "allocs": 83.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "dry",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 195767.5222112537,
+    "error": 0.8530526315789475,
+    "allocs": 47.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "dry",
+    "case": "defaults lax invalid",
+    "ips": 82529.38634609128,
+    "error": 0.6106915637133781,
+    "allocs": 168.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "dry",
+    "case": "nested lax valid",
+    "ips": 94199.12285946675,
+    "error": 0.45329509133225193,
+    "allocs": 91.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "dry",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 94680.98899893281,
+    "error": 0.5027408406194037,
+    "allocs": 91.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "dry",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 57025.214845594484,
+    "error": 1.166150801536831,
+    "allocs": 226.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "dry",
+    "case": "array 1000 lax valid",
+    "ips": 176.00142365596022,
+    "error": 10.227190000000002,
+    "allocs": 59041.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "dry",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 176.61187773748412,
+    "error": 11.890479999999998,
+    "allocs": 59041.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "dry",
+    "case": "array 1000 lax every item invalid",
+    "ips": 129.1854946835555,
+    "error": 13.933452857142859,
+    "allocs": 117054.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax valid (typed)",
+    "ips": 5225423.308520444,
+    "error": 3.968080435931419,
+    "allocs": 3.0001,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax valid (typed, frozen strings)",
+    "ips": 6182657.2771958625,
+    "error": 3.215090067068307,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax valid (text)",
+    "ips": 1730921.8062894943,
+    "error": 0.8668213633614944,
+    "allocs": 4.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "plain",
+    "case": "flat lax invalid",
+    "ips": 1907796.54781862,
+    "error": 1.3924440753587952,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "plain",
+    "case": "flat strict valid",
+    "ips": 5055651.935218226,
+    "error": 2.9700027202034565,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "plain",
+    "case": "flat strict invalid",
+    "ips": 4268967.194165065,
+    "error": 4.597364914592299,
+    "allocs": 2.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "plain",
+    "case": "defaults lax valid (all given)",
+    "ips": 6201880.748655307,
+    "error": 3.6812865202140816,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "plain",
+    "case": "defaults lax valid (defaults used)",
+    "ips": 8940746.518338444,
+    "error": 5.612719239615111,
+    "allocs": 1.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "plain",
+    "case": "defaults lax invalid",
+    "ips": 1995908.6383478765,
+    "error": 2.1663316230641936,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "plain",
+    "case": "nested lax valid",
+    "ips": 4023548.1506618145,
+    "error": 3.180874074514269,
+    "allocs": 6.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "plain",
+    "case": "nested lax valid (frozen strings)",
+    "ips": 5226572.5922991615,
+    "error": 2.185141371006196,
+    "allocs": 3.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "plain",
+    "case": "nested lax invalid (4 errors, 2 levels down)",
+    "ips": 631292.5655338315,
+    "error": 1.760514950877303,
+    "allocs": 13.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "plain",
+    "case": "array 1000 lax valid",
+    "ips": 6663.413169156844,
+    "error": 10.400075492957745,
+    "allocs": 2003.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "plain",
+    "case": "array 1000 lax valid (frozen strings)",
+    "ips": 7616.3773929225545,
+    "error": 6.184042303860523,
+    "allocs": 1003.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
+  },
+  {
+    "impl": "plain",
+    "case": "array 1000 lax every item invalid",
+    "ips": 1572.102047482811,
+    "error": 13.485129692404268,
+    "allocs": 5003.0,
+    "jit": "YJIT",
+    "round": 3,
+    "key": "1df31c60e7a8e696",
+    "date": "2026-12-22"
   }
 ]

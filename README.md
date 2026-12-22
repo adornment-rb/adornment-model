@@ -7,9 +7,9 @@ Depends on adornment-core and json. Ruby >= 3.3.
 The design is in [docs/codegen-proposal.md](docs/codegen-proposal.md); speed in
 [BENCHMARKS.md](BENCHMARKS.md).
 
-Version 0.1.0, the first beta ([CHANGELOG.md](CHANGELOG.md)): scalar fields, times and dates, nested DTOs, lists,
+Version 0.2.0, a beta ([CHANGELOG.md](CHANGELOG.md)): scalar fields, times and dates, nested DTOs, lists,
 maps, `Optional`, `AnyOf`, `Any` and defaults, inheritance, custom validators, key casing,
-`validate_json`, `to_h`, `to_json`, JSON Schema and `TypeAdapter`.
+`validate_json`, `validate_attributes`, `to_h`, `to_json`, JSON Schema and `TypeAdapter`.
 
 ```ruby
 require "adornment/model"
@@ -109,10 +109,13 @@ User.__model_source                                        # the generated code
   def self.normalize_name(value) = value.strip.empty? ? Adornment::Model.error("must not be blank") : value.strip
   ```
 - DTO classes reserve constants starting with `MODEL_` (the generated code's table and helpers).
-- Mistakes raise when the class is defined: unknown types or constraints, `attr_reader :a, :b`,
-  a `def` or writer after a `Field`, a field name that would replace a method every DTO needs,
-  a validator that does not take one argument. A `Field` with no reader after it, and a
-  `Validates` of a field the class does not have, are reported at the first use.
+- Mistakes raise when the class is defined: unknown types or constraints, a `def` or a writer after
+  a `Field`, a field name that would replace a method every DTO needs, a validator that does not
+  take one argument. A `Field` with no reader after it, an inherited field's reader defined again
+  without a `Field`, and a `Validates` of a field the class does not have, are reported at the first
+  use.
+- A `Field` belongs to the first method defined after it: in `attr_reader :a, :b`, only `a` is a
+  field, and `b` is an ordinary reader that is always nil. Write one `attr_reader` per `Field`.
 
 ### Where validation goes
 
@@ -337,7 +340,7 @@ their checks (two keys that are one there fail as `duplicate_key`) and written b
 casing, the declared name of a renamed field is an undeclared key, and `Any` data is written as
 it is. `TypeAdapter[type, casing:]` (or `adapter.with_casing(casing)`) does the same for the
 classes inside a type. A class read with Symbol keys (`keys: :symbol`) has no casings, and an
-engine that compiles none (the native one) raises `Engine::Unsupported`.
+engine that compiles none raises `Engine::Unsupported`.
 
 ## Any
 
@@ -456,6 +459,52 @@ check: JSON.parse passes broken UTF-8 through. Documents deeper than JSON.parse'
 passes `allow_duplicate_key: false`, json 3 rejects them by default). Ruby 3.3 and 3.4 ship an
 older json, so Bundler installs a newer one there.
 
+A gem may set `Adornment::Model.json_reader` to something that reads the text faster (adornment-model-native,
+experimental, does it in Rust). It returns an instance or gives up, so results and errors stay the same; the
+contract is in `lib/adornment/model/json_reader.rb`.
+
+## Application objects
+
+`validate` reads a Hash. `validate_attributes` reads what an application has: an ORM row, a Struct, any
+object with a public reader per field, or a Hash with Symbol or String keys.
+
+```ruby
+class AddressOut
+  include Adornment::Model[]
+
+  Field String
+  attr_reader :city
+end
+
+class OrderOut
+  include Adornment::Model[]
+
+  Field Integer
+  attr_reader :id
+
+  Field List[AddressOut], default: -> { [] }
+  attr_reader :stops
+end
+
+OrderOut.validate_attributes(order)                       # => #<OrderOut id=1, stops=[...]>, or a Failure
+OrderOut.validate_attributes_to_h(order)                  # => {id: 1, stops: [{city: "Lviv"}]}
+OrderOut.cased(:camel).validate_attributes_to_wire(order) # => the same, written in the casing
+```
+
+- Nested model classes are read the same way, in lists and maps too. A list may be any object with
+  `to_ary` (a loaded association). An instance of the declared class is kept as it is.
+- The checks, conversions, defaults and errors are `validate`'s. An attribute the object has no public
+  reader for, or that is `Unset`, is a missing one. An error's `input` is read from the object again
+  when it is asked for.
+- Only declared fields are read, so `extra: :forbid` has nothing to refuse.
+- In a Hash, a field is looked up by its Ruby name as a Symbol, then by its `key:` as a String, then by
+  its Ruby name as a String.
+- What is inside an `Any` or an `AnyOf` is validated as given, not read by its readers.
+- Text, numbers, booleans, nil and Arrays have no fields to read: they fail as `model_type`.
+
+With the default engine and `:rules` the object is read and checked in one pass, by methods generated on
+their first call; `:plain` first copies it into a Hash, with the same results.
+
 ## Errors
 
 `validate` returns a `Failure` for invalid input; `failure.errors` lists every error in input
@@ -552,7 +601,7 @@ of one IR type node.
 
 `Adornment::Model::TypeAdapter[type, mode: :lax, casing: :declared, **constraints]` validates one value of a type,
 outside a class, with exactly a field's checks, coercions, codes and
-messages: it compiles one anonymous Model class with one field of that type.
+messages. The engine makes a validator for the type alone; no class is created.
 
 ```ruby
 ids = Adornment::Model::TypeAdapter[List[Integer, gt: 0], max_items: 10]
@@ -565,17 +614,26 @@ ids.json_schema               # => {"type" => "array", "items" => {...}, "maxIte
 Mistakes raise when it is built, as at a `Field` line. Each error's `input` is read from the
 value.
 
-A `Field` already built (`TypeAdapter[field]`, no keywords) is compiled as it is, the same object,
-as if it were declared above the field's reader. adornment-api's value parameters are Field
-subclasses held in its `Params` annotation and compiled this way. Such a subclass answers
+A `Field` already built (`TypeAdapter[field]`, no keywords) gives its type and constraints; its
+default is not used, as there is no key to be missing. `validate:` inside the type raises: it names
+a method of a class. adornment-api's value parameters are Field subclasses held in its `Params`
+annotation and validated this way. Such a subclass answers
 `self.attaches? = false` (it keeps no declaration location for a reader it never meets) and
 `self.own_frames` (the frames of its own construction, skipped so errors name the user's line).
 
 ## Running
 
 The first `validate`, `validate!`, `new` or `schema` compiles the class: its generated methods
-replace the stubs, and every later call runs them directly. `Adornment::Model.compile_all!`
-compiles every class at boot. A `Field` added after compilation raises.
+replace the stubs, and every later call runs them directly. The default engine generates the
+methods of the class's own key style (`keys:`) then, and those of the other one on their first
+call: for most classes that is the first `new`. `Adornment::Model.compile_all!` compiles every
+class at boot, for both key styles. A `Field` added after compilation raises.
+
+`Adornment::Model[engine: :rules]` (inherited like the other keys), or `Adornment::Model.default_engine =
+:rules` for every class that names none, compiles with a second engine, whose results are the same. It is
+experimental: its rules are ordinary Ruby classes, one per type, and the methods it generates are short.
+Valid input takes about as long as with the default engine; invalid input, and text that has to be
+converted, take longer. `Klass.__model_source` shows what either generated.
 
 Instances are frozen. A frozen string is kept; a mutable one is copied and frozen once the input
 is valid. The caller's objects are never frozen. `Adornment::Model[frozen: false]` (inherited like
@@ -593,8 +651,9 @@ only to be serialized (a web response): the Hash
 instance, and it keeps the input's own Strings, Arrays and Hashes where `validate` stores frozen
 copies (so the Hash may share them with the input: serialize it, don't keep it). A field whose
 custom validators see a list, a map or a nested value, or that holds an `Any`, is validated as
-`validate` does and then dumped. The default engine generates these methods on the first call;
-other engines (plain, native) run `validate` and `to_h`.
+`validate` does and then dumped. The default engine and `:rules` generate these methods on the first
+call; the plain engine runs `validate` and `to_h`. `validate_attributes_to_h(object)` is the same for an
+[application object](#application-objects).
 
 ## Testing
 
@@ -611,8 +670,8 @@ and with the newest json 3.x (`JSON_GEM=oldest|latest`, read by the Gemfile), an
 built gem once installed. Pushing a version tag publishes the gem (.github/workflows/release.yml).
 
 The conformance suite (`lib/adornment/model/rspec/engine_conformance.rb`, shipped in the gem) is
-the one definition of correct: every engine runs it. The differential spec compares the code
-generator with the plain reference engine on random schemas and inputs: the same instance, or
+the one definition of correct: every engine runs it. The differential spec compares `:codegen` and
+`:rules` with the plain reference engine on random schemas and inputs: the same instance, or
 the same errors with their codes, paths and messages. Its seed is fixed, so CI runs the same
 cases; `SEED=<n>` or `SEED=random` runs others.
 

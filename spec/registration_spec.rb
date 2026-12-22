@@ -25,17 +25,32 @@ RSpec.describe "Model declarations" do
     expect { Model[unknown: :forbid] }.to raise_error(ArgumentError, /unknown Model configuration unknown:/)
   end
 
-  it "rejects attr_reader with several names after a Field, and clears the declaration" do
-    expect do
-      dto { Field(Integer); attr_reader :a, :b }
-    end.to raise_error(Model::DefinitionError, /Field above attr_reader :a, :b: declare one attr_reader per Field/)
-    expect(Adornment::Core::Pending.empty?).to be(true)
+  it "defines no attr_* or method hook of its own: only core attaches a Field to a method" do
+    klass = dto { Field(Integer); attr_reader :a }
+    %i[attr attr_reader attr_writer attr_accessor].each { |name| expect(klass.method(name).owner).to equal(Module) }
+    %i[method_added singleton_method_added].each { |name| expect(klass.method(name).owner.name).to start_with("Adornment::Core::") }
   end
 
-  it "rejects attr with no names, writers and accessors after a Field" do
-    expect { dto { Field(Integer); attr } }.to raise_error(Model::DefinitionError, /one attr_reader per Field/)
-    expect { dto { Field(Integer); attr_accessor :a } }.to raise_error(Model::DefinitionError, /immutable/)
-    expect { dto { Field(Integer); attr_writer :a } }.to raise_error(Model::DefinitionError, /immutable/)
+  it "gives a Field to the first method defined after it, so a second name is a plain reader" do
+    klass = dto { Field(Integer); attr_reader :a, :b }
+    expect(klass.schema[:fields].map { |field| field[:name] }).to eq([:a])
+    expect(klass.validate("a" => 1, "b" => 2).b).to be_nil
+  end
+
+  it "rejects a writer after a Field" do
+    expect { dto { Field(Integer); attr_writer :a } }.to raise_error(Adornment::DefinitionError, /a reader, not a setter \(DTOs are immutable\)/)
+  end
+
+  it "rejects a Field followed by attr with no names when the class compiles" do
+    klass = dto { Field(Integer); attr }
+    expect { klass.validate({}) }.to raise_error(Model::DefinitionError, /no method after it/)
+  end
+
+  it "rejects an inherited field's reader defined again without a Field when the subclass compiles" do
+    parent = dto("PlainParent") { Field(Integer); attr_reader :a }
+    child = Class.new(parent) { attr_reader :a }
+    expect { child.validate("a" => 1) }.to raise_error(Model::DefinitionError, /the inherited field a \(declared in PlainParent\) has a reader without a Field/)
+    expect(parent.validate("a" => 1).a).to eq(1)
   end
 
   it "allows several readers when no Field is pending" do

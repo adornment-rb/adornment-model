@@ -62,9 +62,9 @@ module Adornment
       # Two map keys that one casing writes as one key (an output the casing cannot write).
       class KeyConflict < StandardError; end
 
-      LOCK = Monitor.new
-      CLASS_OF = ::Kernel.instance_method(:class)
-      private_constant :LOCK, :CLASS_OF
+      # The compilation's own: each may need the other's work, and two locks could wait for each other.
+      LOCK = Compilation::LOCK
+      private_constant :LOCK
 
       class << self
         # @param name [String, Symbol]
@@ -105,7 +105,7 @@ module Adornment
         # @param casing [Symbol, nil] nil or `:declared`: {IR.key}
         # @return [String]
         def key(klass, field, casing)
-          return IR.key(field) if casing.nil? || casing == :declared || klass.instance_variable_get(:@__model_casing_exempt)
+          return IR.key(field) if casing.nil? || casing == :declared
           return field[:key] if field.key?(:key)
 
           convert(field[:name], casing)
@@ -130,25 +130,38 @@ module Adornment
           end
         end
 
-        # A map key as read in a casing: a String into snake_case; any other key as it is.
+        # A map key as read in a casing: a String into snake_case; any other key as it is. The key is as
+        # the input gave it, not checked yet, so text without words to convert ({.words?}) also stays as
+        # it is, for the key's own check to refuse.
         # @api private
         def read_key(key) = ::String === key ? cached_key(key, :snake) : key
 
-        # A map key as written in a casing: a String or Symbol as a String in the casing; any
-        # other key as it is.
+        # A map key as written in a casing: a String or Symbol as a String in the casing (as it is
+        # without words to convert); any other key as it is.
         # @api private
         def write_key(key, casing) = ::String === key || ::Symbol === key ? cached_key(key, casing) : key
 
         # @api private
+        # @param key [String, Symbol]
+        # @return [String] never of a subclass, nor the caller's own String made frozen
         def cached_key(key, casing)
           cache = KEY_CACHE.fetch(casing)
           found = cache[key]
           return found if found
 
-          converted = convert(key, casing).freeze
-          cache[key] = converted if cache.size < KEY_CACHE_SIZE && key.length <= KEY_CACHE_LENGTH
+          name = ::Symbol === key ? key.name : Coerce.plain(key)
+          return name unless words?(name)
+
+          converted = -convert(name, casing) # a frozen copy: `convert` may return the name itself
+          cache[key] = converted if cache.size < KEY_CACHE_SIZE && name.length <= KEY_CACHE_LENGTH
           converted
         end
+
+        # Whether text can have words to convert: not empty, valid, and in an encoding the patterns
+        # above can read (UTF-16 is not one). Other text is never cached: an empty String equals one in
+        # any encoding.
+        # @api private
+        def words?(text) = !text.empty? && text.encoding.ascii_compatible? && text.valid_encoding?
 
         # @param klass [Class] a Model class
         # @param casing [Symbol] one of {STYLES}
@@ -165,7 +178,7 @@ module Adornment
           LOCK.synchronize do
             cache = klass.instance_variable_get(:@__model_variants) || {}
             unless cache.key?(casing)
-              install(klass, casing) unless casing == :declared
+              install([klass], casing)
               cache = cache.merge(casing => Variant.new(klass, casing)).freeze
               klass.instance_variable_set(:@__model_variants, cache)
             end
@@ -173,40 +186,46 @@ module Adornment
           end
         end
 
-        # A stored value as written in a casing, by its IR type node: model instances through their
-        # class's casing, map keys written in it (lists and maps copied), `Any` values with their
-        # instances written in it. What `to_wire` does for a field the generated dump does not.
+        # One stored value as `to_wire` writes it in a casing, by its IR type node.
+        # @api private Kept for adornment-api 0.1; {Serializer#value} does it.
+        # @raise [KeyConflict]
+        def dump(node, value, casing) = Serializer::TO_WIRE.fetch(casing).value(node, value)
+
+        # A map as a new Hash, its keys written in a casing and its values what the block gives.
         # @api private
         # @raise [KeyConflict]
-        def dump(node, value, casing)
-          case node[:kind]
-          when :dto then node[:class] === value ? node[:class].__send__(:"__model_to_wire_#{casing}", value) : value
-          when :list then ::Array === value ? value.map { |item| dump(node[:item], item, casing) } : value
-          when :map then ::Hash === value ? write_map(value, casing) { |item| dump(node[:value], item, casing) } : value
-          when :any, :any_of then any(value, casing)
-          else value
+        def write_map(map, casing)
+          out = {}
+          map.each_pair do |key, item|
+            written = write_key(key, casing)
+            if out.key?(written)
+              first = map.each_key.find { |each| write_key(each, casing) == written }
+              raise KeyConflict, "map keys #{first.inspect} and #{key.inspect} are both #{written.inspect} in #{casing} casing"
+            end
+
+            out[written] = yield(item)
           end
+          out
         end
 
-        # A value already dumped by a casing's one-pass dump (`validate_to_wire`), its nested
-        # classes written already: map keys written in the casing, at this class's level only.
+        # Compiles a casing on compiled classes and every class they nest. All of them are checked
+        # first: a class that cannot have the casing raises before any is compiled, on every call. Classes
+        # that have it return at once, without the lock.
         # @api private
-        # @raise [KeyConflict]
-        def rekey(node, value, casing)
-          case node[:kind]
-          when :list then ::Array === value ? value.map { |item| rekey(node[:item], item, casing) } : value
-          when :map then ::Hash === value ? write_map(value, casing) { |item| rekey(node[:value], item, casing) } : value
-          else value
-          end
-        end
+        # @param classes [Array<Class>]
+        # @param casing [Symbol] one of {STYLES}
+        # @return [void]
+        # @raise [ArgumentError, DefinitionError, Engine::Unsupported] (see {.variant})
+        def install(classes, casing)
+          return if casing == :declared || classes.all? { |each| installed(each).include?(casing) }
 
-        # Whether a type node holds a map at this class's level (not inside a nested class).
-        # @api private
-        def map_inside?(node)
-          case node[:kind]
-          when :map then true
-          when :list then map_inside?(node[:item])
-          else false
+          LOCK.synchronize do
+            all = with_nested(classes)
+            all.each { |each| check!(each, casing) }
+            missing = all.reject { |each| installed(each).include?(casing) }
+            missing.each { |each| install_one(each, casing) }
+            # Last, for a class that has the casing is used without the lock, and uses those it nests.
+            missing.each { |each| each.instance_variable_set(:@__model_casings, [*installed(each), casing].freeze) }
           end
         end
 
@@ -229,26 +248,31 @@ module Adornment
           ir.merge(fields: fields.freeze).freeze
         end
 
-        # Compiles the casing on `klass` and every class it nests (marked first: a recursive class
-        # reaches itself).
-        def install(klass, casing)
-          installed = klass.instance_variable_get(:@__model_casings) || []
-          return if installed.include?(casing)
+        # @return [Array<Class>] the classes and those they nest, at any depth, each once
+        def with_nested(classes)
+          classes = classes.dup
+          classes.each { |each| classes.concat(IR.nested(each.schema, members: true) - classes) } # visits those it adds
+        end
 
+        def installed(klass) = klass.instance_variable_get(:@__model_casings) || []
+
+        def check!(klass, casing)
           if klass.schema[:config][:keys] == :symbol
             raise ArgumentError, "#{Shared.label(klass)} reads Symbol keys (keys: :symbol): a casing renames String keys only"
           end
 
           name = Engine.resolve(klass)
-          engine = Engine.fetch(name)
-          raise Engine::Unsupported, "engine #{name.inspect} does not support casings, used by #{Shared.label(klass)}" unless engine.respond_to?(:install_casing)
+          unless Engine.fetch(name).respond_to?(:install_casing)
+            raise Engine::Unsupported, "engine #{name.inspect} does not support casings, used by #{Shared.label(klass)}"
+          end
 
-          ir = ir(klass, casing)
-          klass.instance_variable_set(:@__model_casings, [*installed, casing].freeze)
-          Shared::Dumper.install_casing(klass, klass.schema, casing)
+          ir(klass, casing) # raises when two fields have one key
+        end
+
+        def install_one(klass, casing)
+          Serializer::TO_WIRE.fetch(casing).install(klass, klass.schema)
           Shared::Validation.install_casing(klass, klass.schema, casing)
-          engine.install_casing(klass, ir, casing)
-          IR.nested(klass.schema).each { |nested| install(nested, casing) }
+          Engine.fetch(Engine.resolve(klass)).install_casing(klass, ir(klass, casing), casing)
         end
 
         # The common names (map keys on every request) without the general split: a snake_case
@@ -281,29 +305,6 @@ module Adornment
           end
           words.join
         end
-
-        def write_map(map, casing)
-          out = {}
-          map.each_pair do |key, item|
-            written = write_key(key, casing)
-            if out.key?(written)
-              first = map.each_key.find { |each| write_key(each, casing) == written }
-              raise KeyConflict, "map keys #{first.inspect} and #{key.inspect} are both #{written.inspect} in #{casing} casing"
-            end
-
-            out[written] = yield(item)
-          end
-          out
-        end
-
-        def any(value, casing)
-          case value
-          when InstanceMethods then variant(CLASS_OF.bind_call(value), casing).to_wire(value)
-          when ::Array then value.map { |item| any(item, casing) }
-          when ::Hash then value.transform_values { |item| any(item, casing) }
-          else value
-          end
-        end
       end
 
       # One Model class read and written in one casing ({Casing.variant}; `UserIn.cased(:camel)`).
@@ -330,6 +331,12 @@ module Adornment
         #   @param input [Object]
         #   @return [Hash, Failure]
         #   @raise [KeyConflict]
+        # @!method validate_attributes_to_wire(input)
+        #   The same for an application object ({Attributes}): the class's `validate_attributes` and
+        #   {#to_wire} in one pass.
+        #   @param input [Object]
+        #   @return [Hash, Failure]
+        #   @raise [KeyConflict]
         # @!method to_wire(instance)
         #   @param instance [InstanceMethods] an instance of the class (or of a subclass)
         #   @return [Hash] its fields under their keys in the casing, at every level
@@ -351,16 +358,23 @@ module Adornment
           input.instance_of?(Failure) ? input : json(input)
         end
 
-# Generates {#validate_to_wire} now, where the engine generates it on first use: for callers
-# that compile everything up front (adornment-api, when the app is built).
-# @return [Variant] self
-def compile_wire!
-  engine = Engine.fetch(Engine.resolve(@model))
-  engine.install_wire(@model, @casing) if @casing != :declared && engine.respond_to?(:install_wire)
-  self
-end
+        # Generates {#validate_to_wire} now, where the engine generates it on first use: for callers
+        # that compile everything up front (adornment-api, when the app is built).
+        # @return [Variant] self
+        def compile_wire!
+          engine = Engine.fetch(Engine.resolve(@model))
+          engine.install_wire(@model, @casing) if @casing != :declared && engine.respond_to?(:install_wire)
+          self
+        end
 
-# @param mode [Symbol] `:input` or `:output`
+        # The same for {#validate_attributes_to_wire}, in the class and every class nested in it.
+        # @return [Variant] self
+        def compile_attributes!
+          Compilation.compile_attributes(@model, (@casing unless @casing == :declared))
+          self
+        end
+
+        # @param mode [Symbol] `:input` or `:output`
         # @return [Hash] the class's JSON Schema in the casing
         def json_schema(mode: :input)
           generator = JSONSchema::Generator.new(root: [@model, mode], casing: @casing)
@@ -378,11 +392,14 @@ end
           if @casing == :declared
             define_singleton_method(:validate) { |input| @model.validate(input) }
             define_singleton_method(:json) { |input| @model.__send__(:__model_json, input) }
-            # String keys, as `Model#to_wire` writes them
-            define_singleton_method(:to_wire) { |instance| Shared::Wire.dump(@model, instance) }
+            define_singleton_method(:to_wire) { |instance| @model.__model_to_wire(instance) }
             define_singleton_method(:validate_to_wire) do |input|
               result = @model.validate(input)
-              result.instance_of?(Failure) ? result : Shared::Wire.dump(@model, result)
+              result.instance_of?(Failure) ? result : @model.__model_to_wire(result)
+            end
+            define_singleton_method(:validate_attributes_to_wire) do |input|
+              result = @model.validate_attributes(input)
+              result.instance_of?(Failure) ? result : @model.__model_to_wire(result)
             end
           else
             instance_eval(<<~RUBY, __FILE__, __LINE__ + 1)
@@ -390,6 +407,7 @@ end
               def json(input) = @model.__model_json_str_#{@casing}(input)
               def to_wire(instance) = @model.__model_to_wire_#{@casing}(instance)
               def validate_to_wire(input) = @model.__model_validate_to_wire_#{@casing}(input)
+              def validate_attributes_to_wire(input) = @model.__model_validate_attributes_to_wire_#{@casing}(input)
             RUBY
           end
           singleton_class.send(:private, :json)
