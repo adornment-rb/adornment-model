@@ -1,5 +1,58 @@
 # Changelog
 
+## 0.2.1 (2026-12-23)
+
+- Fixed: `json_schema` copied a `pattern:` that ECMA-262 reads differently, or not at all: `/\Aab\h+\z/` was
+  `^ab\h+$`, and `/\Aab\z/i` was `^ab$`, which refuses the `AB` that `validate` accepts. What ECMA-262 can say is
+  now written its way (`\h` as `[0-9a-fA-F]`, `{,3}` as `{0,3}`, `\@` as `@`, a Regexp inside another). A Regexp
+  with a flag, or with other syntax only Ruby has, gets no `pattern`: so does one with a quantifier on what
+  matches no character (`\b+`, `(?=a)*`) or with `]` first in a class (`[^]a]`). `JSONSchema.pattern` returns
+  nil for it.
+- Fixed: `json_schema` showed the names inside a default as Ruby has them. A model instance now shows a field's
+  own `key:`, and `cased(...).json_schema` shows field names and map keys in the casing, as a request sends them.
+- Fixed: a class's own `self.validate`, `self.new` or other method it is validated with was used for the first
+  call only, and then replaced by the generated one without a word. A subclass did not inherit it, and one from an
+  extended module could be missed too. It is now used on every call, and `super` calls the model's.
+- Fixed: `private_class_method :new` no longer ends when the class compiles.
+- `Error#input` and `Error#to_h` read an error under a Hash in one step. They walked every pair of the
+  Hash for each error, so 20,000 undeclared keys under `extra: :forbid`, or 20,000 bad values of a
+  `Map`, took 45 seconds to render.
+- A class that reaches itself through an `AnyOf` (`Field AnyOf[Integer, Expr]` in `Expr`) is bounded by
+  `max_depth:`: a deeper value is a `union_type` error. Nothing bounded it before, and deep input raised
+  `SystemStackError` out of `validate`. The README said such a class could not be declared; it can.
+- The cache of converted map keys of a casing starts again when it is full. It used to stop taking
+  keys, so one request with 4,096 made-up keys made every later `cased(...)` map 4.6 times slower (7.9
+  times with YJIT) for the life of the process.
+- A map key that is a String subclass is looked up in that cache as a plain copy: its own `eql?` ran
+  inside `cased(...).validate`.
+- Boolean text is looked up in one table of the 82 spellings of the twelve words, not compared with
+  each word: two Boolean text fields validate 1.9 to 2.5 times faster, 2.9 to 4.6 times with YJIT. The
+  same text is accepted and refused.
+- `Any`: a Hash nested `max_depth: 256` deep is copied within a Fiber's stack (232 levels before).
+- A `Map` in a Hash that compares by identity reports a key that is a `BasicObject` (it raised
+  `NoMethodError`: `nil?`).
+- The plain engine stores an `Adornment::Model::Error` given as an item of a `List[Any]` or a value of
+  a `Map[..., Any]`, as the other engines do; it took it for the item's failure.
+- The conformance suite covers all of the above on every engine, and spec/engines_together_spec.rb
+  checks a class of each engine inside a class of each engine on every entry point.
+- `engine: :rules` (experimental) is faster where a value is converted or refused, with the same results:
+  - Each scalar rule (`IntegerRule`, `StringRule`, ...) has its whole `apply` in its own class: the type, what
+    the mode converts, the constraints, what is stored. They shared one method with three hooks before. A
+    rule that converts nothing has its type error ready. The method the engine generates is as it was.
+  - Against the default engine, one process per case: invalid strict input 0.69 times its speed in the
+    interpreter and 0.82 with YJIT (0.45 and 0.57 in 0.2.0), invalid lax input 0.74 and 0.84 (0.63 and
+    0.85), text that is converted 0.80 and 0.93 (0.68 and 0.94), errors two classes down 0.73 and 0.74
+    (0.64 and 0.69). Valid input is as fast as before: 0.93 to 1.05 times the default engine's speed.
+  - `spec/golden/rules_sources.txt.gz` records what it generates (`rake golden` writes both files), and
+    `benchmarks/check_rules.rb` is its speed gate against the default engine.
+  - It stays experimental and codegen stays the default: input that is refused runs at 0.69 to 0.93 times
+    codegen's speed, and at `max_depth: 256` in a Fiber it reads a list of maps of a class 158 levels deep
+    where codegen reads 256 (docs/plan.md).
+- The conformance suite reads a class in a map, in a list of maps and with validated items at the default
+  `max_depth` in a Fiber, on every engine.
+- The example that reads thousands of errors under one Hash compares two sizes; with a limit in seconds it
+  failed on a busy machine.
+
 ## 0.2.0 (2026-12-23)
 
 - `validate_attributes(object)` and `validate_attributes_to_h(object)` read an ORM row, a Struct, any

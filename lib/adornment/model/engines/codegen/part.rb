@@ -51,7 +51,7 @@ module Adornment
             case style
             when :string then :__model_validate_str
             when :symbol then :__model_validate_sym
-            when :attributes then :validate_attributes
+            when :attributes then :__model_validate_attributes
             end
           end
 
@@ -77,9 +77,9 @@ module Adornment
             new(name: :to_h_sym, style: :symbol, table: :MODEL_TD_SYM, title: "validate_to_h (Symbol keys)", returns: :to_h, casing: nil,
                 validators: { __model_validate_to_h_sym: false }.freeze),
             new(name: :attributes, style: :attributes, table: :MODEL_TA, title: "validate_attributes", returns: :instance, casing: nil,
-                validators: { validate_attributes: false }.freeze),
+                validators: { __model_validate_attributes: false }.freeze),
             new(name: :attributes_to_h, style: :attributes, table: :MODEL_TAD, title: "validate_attributes_to_h", returns: :to_h, casing: nil,
-                validators: { validate_attributes_to_h: false }.freeze)
+                validators: { __model_validate_attributes_to_h: false }.freeze)
           ]
           casings = Casing::RENAMING.flat_map do |casing|
             [

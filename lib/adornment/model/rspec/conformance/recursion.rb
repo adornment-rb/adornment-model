@@ -67,5 +67,25 @@ module Adornment::Model
       expect(outcome).to eq([:depth_exceeded, 257])
       expect(Thread.new { deepest.validate(chain(256, {})).class }.value).to eq(deepest)
     end
+
+    # What holds the class takes its own share of the stack at every level: a map, a list of maps, and a
+    # custom validator on each of them. All of it fits a Fiber at the default max_depth; how much deeper an
+    # engine reads there is its own (README, "max_depth:").
+    it "stays within a Fiber's stack at the default max_depth, whatever holds the class" do
+      in_map = dto("FiberInMap") { Field(Optional[Map[String, FiberInMap]], default: nil); attr_reader :inner }
+      in_lists = dto("FiberInLists") { Field(Optional[List[Map[String, List[FiberInLists]]]], default: nil); attr_reader :inner }
+      validated = dto("FiberValidated") do
+        def self.same(value) = value
+        Field(Optional[List[Map[String, FiberValidated, validate: :same], validate: :same]], default: nil)
+        attr_reader :inner
+      end
+      shapes = { in_map => ->(inner) { { "k" => inner } }, in_lists => ->(inner) { [{ "k" => [inner] }] }, validated => ->(inner) { [{ "k" => inner }] } }
+
+      shapes.each do |model, wrap|
+        nested = ->(levels) { levels.times.reduce({ "inner" => nil }) { |inner, _| { "inner" => wrap.(inner) } } }
+        outcome = Fiber.new { [model.validate(nested.(64)).class, model.validate(nested.(65)).errors.map(&:code)] }.resume
+        expect(outcome).to eq([model, [:depth_exceeded]]), model.name
+      end
+    end
   end
 end

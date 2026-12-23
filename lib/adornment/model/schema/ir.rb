@@ -103,17 +103,19 @@ module Adornment
         # Whether `klass` can reach itself through the types of its nested fields (a class nested
         # in itself, or A -> B -> A).
         # @param klass [Class]
+        # @param members [Boolean] whether a way through an `AnyOf`'s members counts. The engines count
+        #   the depth of the ways that do not; {AnyOf::Reader} counts its own.
         # @return [Boolean]
-        def recursive?(klass)
+        def recursive?(klass, members: false)
           seen = {}.compare_by_identity
-          stack = nested_classes(klass)
+          stack = nested_classes(klass, members)
           until stack.empty?
             type = stack.pop
             return true if type.equal?(klass)
             next if seen[type]
 
             seen[type] = true
-            stack.concat(nested_classes(type))
+            stack.concat(nested_classes(type, members))
           end
           false
         end
@@ -153,7 +155,7 @@ module Adornment
         private
 
         # The Model classes a class's fields nest, at any level of their types.
-        def nested_classes(klass) = declared(klass).values.flat_map { |_, field| classes(field.node) }
+        def nested_classes(klass, members = false) = declared(klass).values.flat_map { |_, field| classes(field.node, members: members) }
       end
     end
   end

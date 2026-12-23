@@ -10,7 +10,8 @@ module Adornment
     #
     # The types are tried in order in strict mode, whatever the class's `mode:`, so a value is never
     # converted into another of the types; a nested class validates with its own `mode:`. `in:` is
-    # the only constraint. A class cannot reach itself through an `AnyOf`.
+    # the only constraint. A class may reach itself through an `AnyOf`: its {AnyOf::Reader} counts the
+    # depth, and `max_depth:` bounds it.
     module AnyOf
       # The type as written: its member types, and keywords (an error).
       Type = Data.define(:members, :options) do

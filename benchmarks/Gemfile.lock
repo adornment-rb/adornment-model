@@ -1,7 +1,7 @@
 PATH
   remote: ..
   specs:
-    adornment-model (0.2.0)
+    adornment-model (0.2.1)
       adornment-core (~> 0.1)
       json (>= 2.13)
 
@@ -65,7 +65,7 @@ DEPENDENCIES
 
 CHECKSUMS
   adornment-core (0.1.0) sha256=4ed1cfa7e51002d7cec190174840d2fb23695b1332d0e21d3aeed2e9635b1f2d
-  adornment-model (0.2.0)
+  adornment-model (0.2.1)
   benchmark-ips (2.15.1) sha256=07a1a9f3c6105ecaf68c174fc3fbcddd71a0e9ada6236ae03093a0dcfd812d59
   bigdecimal (4.1.3) sha256=61ebe1e5e559bdc3cc6f2c0ee7f427321fc838f59611c294356eb04d6e21cf66
   concurrent-ruby (1.3.8) sha256=b2f1be836e968ccc78ccfce277ea79c72a88633f22306782c16ff23fb415d1e1

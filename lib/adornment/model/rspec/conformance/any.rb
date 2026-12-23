@@ -213,5 +213,27 @@ module Adornment::Model
       expect(list[:type][:item][:kind]).to eq(:any)
       expect(klass.schema[:features]).to include(:any)
     end
+
+    it "copies Hashes nested max_depth: 256 deep within a Fiber's stack" do
+      deepest = dto("AnyDeepest", max_depth: 256) { Field(Any); attr_reader :v }
+      nested = ->(levels) { (1...levels).reduce({ "k" => 1 }) { |inner, _| { "k" => inner } } }
+      outcome = Fiber.new { [deepest.validate("v" => nested.(256)).class, deepest.validate("v" => nested.(257)).errors.first.code] }.resume
+      expect(outcome).to eq([deepest, :depth_exceeded])
+    end
+
+    it "stores an Error given as a value, in a list and a map too: it is no failure of the item" do
+      error = Error.of([:a].freeze, :missing)
+      klass = dto("AnyOfErrors") do
+        Field(Any); attr_reader :v
+        Field(List[Any], default: []); attr_reader :l
+        Field(Map[String, Any], default: {}); attr_reader :m
+        Field(List[Any, validate: :seen], default: []); attr_reader :checked
+        define_singleton_method(:seen) { |value| value.equal?(error) ? :seen : value }
+      end
+      result = klass.validate("v" => error, "l" => [1, error], "m" => { "k" => error }, "checked" => [error])
+      expect(result).to be_a(klass)
+      expect([result.v, result.l.last, result.m["k"]]).to all(equal(error))
+      expect(result.checked).to eq([:seen])
+    end
   end
 end

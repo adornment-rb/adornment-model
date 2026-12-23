@@ -93,7 +93,7 @@ RSpec.describe "Rules engine: generated methods" do
     it "prints no name or key that is not an identifier, whatever the IR says" do
       klass = rules { Field(Integer); attr_reader :a }.__model_compile!
       field = klass.schema[:fields][0]
-      %i[__model_validate_str __model_validate_sym __model_validate_to_h_str validate_attributes validate_attributes_to_h].each do |method|
+      %i[__model_validate_str __model_validate_sym __model_validate_to_h_str __model_validate_attributes __model_validate_attributes_to_h].each do |method|
         entry = Model::Engines::Rules::Entry.fetch(method)
         ir = { **klass.schema, fields: [{ **field, name: :"a\"; raise 'boom'" }] }
         expect { Model::Engines::Rules::Compiler.new(klass, ir, entry).source }.to raise_error(Model::DefinitionError, /is not an identifier/), method.to_s
@@ -177,6 +177,63 @@ RSpec.describe "Rules engine: generated methods" do
 
     it "is the errors and the Failure for one bad value" do
       expect(allocations { line.validate("sku" => "a", "qty" => 0) } - allocations { { "sku" => "a", "qty" => 0 } }).to eq(2)
+    end
+
+    # The same two for the nested class, and two for its Failure in the class around it: the error node
+    # and what carries it out of the condition.
+    it "is two more objects for the failure of a nested class" do
+      holder = rules("Holder") { Field(Line); attr_reader :line }
+      input = { "line" => { "sku" => "a", "qty" => 0 } }
+      expect(allocations { holder.validate(input) }).to eq(2 + 4)
+      expect(holder.validate(input).errors.map { |error| [error.path, error.code] }).to eq([[%i[line qty], :greater_than]])
+    end
+  end
+
+  # A value that passes the condition of its field is not given to its rule (FastCheck).
+  describe "the values a generated method reads without their rule" do
+    let!(:leaf) { rules("Leaf") { Field(Integer); attr_reader :n } }
+    let(:tree) { rules("Tree") { Field(Leaf); attr_reader :leaf; Field(List[Leaf], min_items: 1); attr_reader :leaves } }
+
+    it "are a nested class's Hash, which the class's own method reads" do
+      expect(tree.__model_source).to include(
+        "elsif !(::Hash === v_leaf && !(MODEL_FAILURE === (v_leaf = MODEL_VALIDATE_STR[0].klass.__model_validate_str(v_leaf)) " \
+        "&& (v_leaf = MODEL_VALIDATE_STR[0].refused(v_leaf))))\n"
+      )
+      one = leaf.new(n: 1)
+      expect(tree.validate("leaf" => one, "leaves" => [one]).leaf).to equal(one)
+      expect(error_list(tree.validate("leaf" => nil, "leaves" => [one]))).to eq([[[:leaf], :model_type]])
+      expect(error_list(tree.validate("leaf" => { "n" => "x" }, "leaves" => [one]))).to eq([[%i[leaf n], :int_parsing]])
+    end
+
+    it "are a plain Array of a class within its sizes, which the class's method for lists reads" do
+      expect(tree.__model_source).to include(
+        "elsif !(::Array === v_leaves && v_leaves.instance_of?(::Array) && v_leaves.size >= 1 && !(MODEL_REJECTED === " \
+        "(v_leaves = MODEL_VALIDATE_STR[1].item.klass.__model_validate_str_list(v_leaves, MODEL_VALIDATE_STR[1].path))))\n"
+      )
+      listed = Class.new(Array)
+      one = leaf.new(n: 1)
+      expect(tree.validate("leaf" => one, "leaves" => listed.new([one, { "n" => 2 }])).leaves.map(&:n)).to eq([1, 2])
+      expect(error_list(tree.validate("leaf" => one, "leaves" => []))).to eq([[[:leaves], :too_short]])
+      expect(error_list(tree.validate("leaf" => one, "leaves" => [{ "n" => 1 }, 5]))).to eq([[[:leaves, 1], :model_type]])
+    end
+
+    # A pattern in the condition would be matched again by the rule for a text that fails it: twice the
+    # time, and twice the timeout for a hostile one. It has a branch of its own.
+    it "are a text with a pattern, of which the rule is asked only that; what it refuses is not copied" do
+      klass = rules("Asked") { Field(String, pattern: /\Aa/, max_length: 3); attr_reader :s; Field(Integer, in: [1, 2]); attr_reader :n }
+      expect(klass.__model_source).to include(<<~RUBY.gsub(/^/, "  "))
+        elsif (refused = MODEL_VALIDATE_STR[0].mismatch(v_s))
+          errors = refused.add_to(errors)
+        else
+          v_s = (v_s.frozen? ? v_s : v_s.dup.freeze)
+        end
+      RUBY
+      expect(klass.__model_source).to include("elsif !(::Integer === v_n && MODEL_VALIDATE_STR[1].one_of?(v_n))\n")
+      expect(klass.validate("s" => +"ab", "n" => 2).s).to eq("ab").and be_frozen
+      expect(error_list(klass.validate("s" => "b", "n" => 3))).to eq([[[:s], :string_pattern_mismatch], [[:n], :literal_error]])
+      expect(error_list(klass.validate("s" => "abcd", "n" => "2"))).to eq([[[:s], :string_too_long]])
+      refused = allocations { klass.validate("s" => +"b", "n" => 1) } - allocations { { "s" => +"b", "n" => 1 } }
+      expect(refused).to eq(2) # the errors and the Failure: no copy of the text
     end
   end
 
@@ -275,11 +332,11 @@ RSpec.describe "Rules engine: generated methods" do
 
     it "are generated on their first call, each on its own, once" do
       expect(tree.validate_attributes(row).to_h).to eq(leaves: [{ n: 1 }, { n: 2 }], any: 3)
-      expect(generated(tree).keys).to eq(%i[__model_validate_str __model_json_str validate_attributes])
+      expect(generated(tree).keys).to eq(%i[__model_validate_str __model_json_str __model_validate_attributes])
       expect(tree.validate_attributes_to_h(row)).to eq(leaves: [{ n: 1 }, { n: 2 }], any: 3)
       expect(tree.cased(:camel).validate_attributes_to_wire(row)).to eq("leaves" => [{ "n" => 1 }, { "n" => 2 }], "any" => 3)
       all = generated(tree)
-      expect(all.keys).to eq(%i[__model_validate_str __model_json_str validate_attributes validate_attributes_to_h
+      expect(all.keys).to eq(%i[__model_validate_str __model_json_str __model_validate_attributes __model_validate_attributes_to_h
                                 __model_validate_str_camel __model_json_str_camel __model_validate_attributes_to_wire_camel])
       expect(generated(leaf).keys).to eq(all.keys)
 
@@ -296,7 +353,7 @@ RSpec.describe "Rules engine: generated methods" do
       threads = Array.new(8) { Thread.new { gate.pop && [tree.validate_attributes(row).to_h, tree.validate_attributes_to_h(row)] } }
       8.times { gate << true }
       expect(threads.flat_map(&:value).uniq).to eq([{ leaves: [{ n: 1 }, { n: 2 }], any: 3 }])
-      %i[validate_attributes validate_attributes_to_h __model_validate_attributes_list __model_validate_attributes_to_h_list].each do |name|
+      %i[__model_validate_attributes __model_validate_attributes_to_h __model_validate_attributes_list __model_validate_attributes_to_h_list].each do |name|
         expect(Model::Engines::Rules::Compiler).to have_received(:evaluate).with(anything, anything, anything, name).exactly(name.end_with?("list") ? 1 : 2).times
       end
     end
@@ -348,14 +405,14 @@ RSpec.describe "Rules engine: generated methods" do
       expect(klass.validate_attributes({ n: 42 }).to_h).to eq(n: 42, s: boom)
       expect(klass.validate_attributes_to_h({ "the-n" => 41, s: "x" }).errors.map { |e| [e.path, e.code] })
         .to eq([[[:"the-n"], :greater_than], [[:s], :literal_error]])
-      source = generated(klass).values_at(:validate_attributes, :validate_attributes_to_h).join
+      source = generated(klass).values_at(:__model_validate_attributes, :__model_validate_attributes_to_h).join
       expect(source).to include("41", '"the-n"').and not_include_boom
     end
 
     def not_include_boom = satisfy("not print a declared value") { |source| !source.include?("boom") }
 
     it "keep their constants reserved" do
-      { validate_attributes: :MODEL_VALIDATE_ATTRIBUTES, validate_attributes_to_h: :MODEL_VALIDATE_ATTRIBUTES_TO_H_ROOT }.each do |method, name|
+      { __model_validate_attributes: :MODEL_VALIDATE_ATTRIBUTES, __model_validate_attributes_to_h: :MODEL_VALIDATE_ATTRIBUTES_TO_H_ROOT }.each do |method, name|
         klass = rules { Field(Integer); attr_reader :a }.__model_compile!
         klass.const_set(name, 1)
         expect { klass.public_send(method, { a: 1 }) }.to raise_error(Model::DefinitionError, /defines #{name}; DTO classes reserve/)

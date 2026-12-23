@@ -16,7 +16,7 @@ module Adornment
     module JSONReader
       # A class's `validate_json` with a reader. The constant is private to the class.
       SOURCE = <<~RUBY
-        def self.validate_json(source)
+        def self.__model_validate_json(source)
           MODEL_JSON_READER.read(source) || __model_parse_json(source)
         end
       RUBY
@@ -28,12 +28,12 @@ module Adornment
         # @return [void]
         def install_stub(klass)
           klass.instance_variable_set(:@__model_json_reader, Model.json_reader)
-          klass.singleton_class.alias_method(:__model_parse_json, :validate_json)
-          klass.define_singleton_method(:validate_json) { |source| JSONReader.install(klass).validate_json(source) }
+          klass.singleton_class.alias_method(:__model_parse_json, :__model_validate_json)
+          klass.define_singleton_method(:__model_validate_json) { |source| JSONReader.install(klass).__model_validate_json(source) }
         end
 
         # Builds the class's reader, unless it was built or the class was compiled without one: nil gives the
-        # class its own `validate_json` back.
+        # class the `validate_json` without a reader back.
         # @param klass [Class] a compiled class
         # @return [Class] klass
         def install(klass)
@@ -47,8 +47,9 @@ module Adornment
             if reader
               klass.class_eval(SOURCE, "(adornment-model) #{Shared.label(klass)} validate_json", 1)
             else
-              klass.singleton_class.alias_method(:validate_json, :__model_parse_json)
+              klass.singleton_class.alias_method(:__model_validate_json, :__model_parse_json)
             end
+            Compilation.rebind(klass, [:__model_validate_json])
           end
           klass
         end

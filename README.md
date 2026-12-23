@@ -67,7 +67,12 @@ User.__model_source                                        # the generated code
   `min_entries: max_entries:` (maps).
   **Keyword arguments constrain the type immediately to their left.**
 - `max_depth:` (default 64, at most 256): for classes that nest themselves (directly, through
-  others, or through a list), how deep one input may go; deeper input is a `depth_exceeded` error.
+  others, through a list or through an `AnyOf`), how deep one input may go; deeper input is a
+  `depth_exceeded` error. The default fits a Fiber's stack on every engine. Above about 110, some
+  shapes need more stack than a Fiber has by default (maps of the class on `:rules`, and `==`, `hash`
+  and `inspect` of an instance nested that deep): on a Fiber-based server set
+  `RUBY_FIBER_VM_STACK_SIZE` higher (with 524288 a list of maps 256 deep validates on `:rules`), or keep
+  `max_depth:` lower.
 - `pattern:` and untrusted input (ReDoS): a match is bounded by the Regexp's own `timeout:`
   (`Regexp.new(source, timeout: 0.1)`), else by `pattern_timeout: 0.1` (seconds, default nil,
   inherited), else by the global `Regexp.timeout`. A match past it is the value's
@@ -136,6 +141,33 @@ def self.pair(row) = row.size == 2 ? row : Adornment::Model.error("needs two") #
 Validates(:rows)
 def self.not_all_zero(rows) = rows.flatten.any?(&:positive?) ? rows : Adornment::Model.error("is empty")
 ```
+
+### A `validate` of your own
+
+A class can define `validate`, `new` or any other method it is validated with (`validate!`, `validate_json`,
+`validate_json!`, `validate_to_h`, `validate_attributes`, `validate_attributes_to_h`), and call the model's with
+`super`:
+
+```ruby
+class Contact
+  include Adornment::Model[]
+
+  Field String
+  attr_reader :email
+
+  # Older clients send "mail".
+  def self.validate(input)
+    input = input.merge("email" => input["mail"]) if input.is_a?(Hash) && input.key?("mail")
+    super
+  end
+end
+
+Contact.validate("mail" => "ada@example.com").email # => "ada@example.com"
+```
+
+It runs on every call, for subclasses too, and may also come from a module the class extends. `validate!` calls
+`validate`, and `validate_json!` calls `validate_json`. Nothing else goes through it: not the other methods, not
+another casing (`cased(:camel)`), and not another model with a field of this class. A check that must always run belongs in a validator.
 
 ## Lists
 
@@ -289,8 +321,10 @@ attr_reader :break_start # Unset, nil or a String
 
 `AnyOf[String, Integer]` takes a value of one of several types. They are tried in order and strictly,
 whatever the class's `mode:`, so `"5"` stays a String and `5` an Integer. A member may be a model class
-(`AnyOf[String, FilterOperators]`), which validates with its own `mode:`. `in:` is the only constraint,
-and a class cannot reach itself through an `AnyOf`.
+(`AnyOf[String, FilterOperators]`), which validates with its own `mode:`. `in:` is the only constraint.
+A class may reach itself through an `AnyOf` (`Field AnyOf[Integer, Expr]` in `Expr`, or a list of it):
+`max_depth:` bounds it, and a value nested deeper is a `union_type` error at the outermost `AnyOf`, as
+any value is that none of the types accepts.
 
 ## Names outside Ruby
 
@@ -459,6 +493,11 @@ check: JSON.parse passes broken UTF-8 through. Documents deeper than JSON.parse'
 passes `allow_duplicate_key: false`, json 3 rejects them by default). Ruby 3.3 and 3.4 ship an
 older json, so Bundler installs a newer one there.
 
+`to_json` has the same limit: an instance that needs more than 100 levels of JSON arrays and objects
+raises `JSON::NestingError`. `max_depth:` counts classes, not JSON levels: a class with a list of
+itself takes two levels each, so such an instance can be written up to 49 nestings deep. Only input
+that did not come from `validate_json` can be deeper.
+
 A gem may set `Adornment::Model.json_reader` to something that reads the text faster (adornment-model-native,
 experimental, does it in Rust). It returns an instance or gives up, so results and errors stay the same; the
 contract is in `lib/adornment/model/json_reader.rb`.
@@ -573,7 +612,7 @@ valid dictionary".
 ## JSON Schema
 
 `User.json_schema` (`mode: :input`, the default) describes what `validate` accepts: a field with
-a default is not required, and its literal default is documented when JSON can hold it;
+a default is not required, and its literal default is documented, as a request would send it, when JSON can hold it;
 `extra: :forbid` adds `additionalProperties: false`. `User.json_schema(mode: :output)` describes
 what `to_h` gives: every field is required. Nested classes are `$ref`s under `$defs` (a class
 that nests itself refers to `"#"`). The schema is read from the IR only.
@@ -590,7 +629,7 @@ that nests itself refers to `"#"`). The schema is read from the IR only.
 | `gt ge lt le` | `exclusiveMinimum minimum exclusiveMaximum maximum` |
 | `min_length max_length`, `min_items max_items`, `min_entries max_entries` | `minLength maxLength`, `minItems maxItems`, `minProperties maxProperties` |
 | `in:` | `enum` (Symbols as Strings) |
-| `pattern:` | its source as ECMA-262: `\A` and `\z` (outside character classes) become `^` and `$`; nothing else is translated |
+| `pattern:` | `pattern`, as ECMA-262 writes it: `\A` and `\z` as `^` and `$`, `\h` as `[0-9a-fA-F]`. Left out for a Regexp with a flag (`/i`, `/m`, `/x`) or other syntax only Ruby has (`[[:alpha:]]`, `(?>...)`, `a++`): write `/\A[a-zA-Z]+\z/`, not `/\A[a-z]+\z/i`, to have it documented |
 
 `Adornment::Model::JSONSchema::Generator.new(prefix:, namer:)` places definitions elsewhere
 (`prefix: "#/components/schemas/"`, `namer: ->(klass, mode) { ... }`): `ref(klass, mode)` returns
@@ -632,8 +671,9 @@ class at boot, for both key styles. A `Field` added after compilation raises.
 `Adornment::Model[engine: :rules]` (inherited like the other keys), or `Adornment::Model.default_engine =
 :rules` for every class that names none, compiles with a second engine, whose results are the same. It is
 experimental: its rules are ordinary Ruby classes, one per type, and the methods it generates are short.
-Valid input takes about as long as with the default engine; invalid input, and text that has to be
-converted, take longer. `Klass.__model_source` shows what either generated.
+Valid input takes as long as with the default engine. A value that has to be converted or refused costs the
+call of its rule: such input runs at 0.69 to 0.93 times the default engine's speed, with YJIT at 0.74 to
+0.93 times ([BENCHMARKS.md](BENCHMARKS.md)). `Klass.__model_source` shows what either generated.
 
 Instances are frozen. A frozen string is kept; a mutable one is copied and frozen once the input
 is valid. The caller's objects are never frozen. `Adornment::Model[frozen: false]` (inherited like
@@ -659,8 +699,9 @@ call; the plain engine runs `validate` and `to_h`. `validate_attributes_to_h(obj
 
 ```sh
 bundle exec rspec                # conformance (every engine), differential fuzz, unit, codegen layout and allocations, golden source
-bundle exec rake golden          # re-record spec/golden/generated_sources.txt.gz (only for an intended change to generated code)
+bundle exec rake golden          # re-record spec/golden/*.txt.gz, the source of both generating engines (only for an intended change to generated code)
 ruby benchmarks/check_ratio.rb   # speed gate: codegen >= 0.7x the robust hand-written validator on valid input
+ruby benchmarks/check_rules.rb   # speed gate of the rules engine: its speed against codegen's on every case
 SEED=random SCHEMAS=1000 bundle exec rspec spec/fuzz/differential_spec.rb   # a new seed (local or nightly)
 ```
 

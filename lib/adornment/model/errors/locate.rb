@@ -4,14 +4,16 @@ module Adornment
   module Model
     # Reading an error's {Error#input}: its path walked into the input, guided by the class's IR,
     # so each step knows what it is in (a field of a class, a list, a map). No method of the input
-    # runs: Hashes are read by walking their pairs with Hash's own `each_pair` (never a default
-    # proc, never a subclass's `[]`, no key hashed again), Arrays with Array's own `[]`. Only the input of
+    # runs: Hashes are read with Hash's own `fetch` and, when that finds nothing, by walking their pairs
+    # with Hash's own `each_pair` (never a default proc, never a subclass's `[]`, no key of the input asked
+    # for its hash), Arrays with Array's own `[]`. Only the input of
     # `validate_attributes` is read as it was then ({Attributes}): its readers run again.
     # @api private
     module Locate
       EACH_PAIR = ::Hash.instance_method(:each_pair)
+      FETCH = ::Hash.instance_method(:fetch)
       ARRAY_AT = ::Array.instance_method(:[])
-      private_constant :EACH_PAIR, :ARRAY_AT
+      private_constant :EACH_PAIR, :FETCH, :ARRAY_AT
 
       # A pair not found.
       ABSENT = Object.new.freeze
@@ -82,9 +84,21 @@ module Adornment
           Unset.equal?(found) ? ABSENT : found
         end
 
-        # The value of `key` in `hash`, or {ABSENT}: the last pair whose key is `key` (equal Strings
-        # compared as plain copies, anything else by identity), as {Input.plain} would read it.
+        # The value of `key` in `hash`, or {ABSENT}. A String, Symbol or Integer key is looked up first, as
+        # the engines read a plain Hash: one step, whatever the size of the Hash (an input with thousands of
+        # errors under one Hash reads each of them). Only the path's own key is hashed and compared, never a
+        # key of the input. When the lookup finds nothing (a Hash that compares by identity, a key that is a
+        # String subclass, any other key), every pair is visited: the last one whose key is `key` (equal
+        # Strings compared as plain copies, anything else by identity), as {Input.plain} would read it.
         def pair(hash, key)
+          if (::String === key && key.instance_of?(::String)) || ::Symbol === key || ::Integer === key
+            found = FETCH.bind_call(hash, key, ABSENT)
+            return found unless ABSENT.equal?(found)
+          end
+          scan(hash, key)
+        end
+
+        def scan(hash, key)
           found = ABSENT
           EACH_PAIR.bind_call(hash) do |k, v|
             same = if ::String === key then ::String === k && ::String.new(k) == key

@@ -1,6 +1,6 @@
 # Benchmarks
 
-Version 0.2.0: flat scalars, optional fields and defaults, nested DTOs, lists, invalid input, `validate_json`,
+Version 0.2.1 (the tables are of 0.2.0 unless their section says otherwise): flat scalars, optional fields and defaults, nested DTOs, lists, invalid input, `validate_json`,
 `validate_attributes`, `to_h` and `to_wire`, the codegen and rules engines, and 0.2.0 against 0.1.0.
 
 ## How to run
@@ -179,6 +179,34 @@ or Hashes with Symbol keys, can copy them by hand into a Hash with String keys a
 - **A Hash with String keys** is read faster by `validate_to_h` (2.3 against 3.2 µs with YJIT), which looks only
   for those keys.
 
+## The rules engine against codegen (0.2.1, 2026-12-23)
+
+`ruby check_rules.rb`: every case in a process of its own, 3 rounds, Ruby 4.0.5. The speed of `engine: :rules`
+as a share of codegen's. The script exits 1 when a case falls below its limit: 0.85 for input that is valid as
+given, 0.7 (YJIT) and 0.65 (interpreter) for input that is converted or refused.
+
+| case | interpreter | YJIT |
+|---|---|---|
+| flat lax valid (typed) | 0.98 | 0.99 |
+| flat lax valid (typed, frozen strings) | 1.02 | 1.00 |
+| flat lax valid (text) | 0.80 | 0.93 |
+| flat lax invalid | 0.74 | 0.84 |
+| flat strict valid | 0.98 | 0.97 |
+| flat strict invalid | 0.69 | 0.82 |
+| defaults lax valid (all given) | 1.05 | 1.01 |
+| defaults lax valid (defaults used) | 0.93 | 0.96 |
+| defaults lax invalid | 0.72 | 0.85 |
+| nested lax valid | 0.94 | 1.01 |
+| nested lax valid (frozen strings) | 0.96 | 0.99 |
+| nested lax invalid (4 errors, 2 levels down) | 0.73 | 0.74 |
+| array 1000 lax valid | 1.00 | 1.02 |
+| array 1000 lax valid (frozen strings) | 0.99 | 1.00 |
+| array 1000 lax every item invalid | 0.93 | 0.90 |
+
+In 0.2.0 (two rounds, the same machine): strict invalid 0.45 (0.57 with YJIT), lax invalid 0.63 (0.85), text
+0.68 (0.94), defaults invalid 0.61, errors two levels down 0.64 (0.69). The lowest line with YJIT, errors two
+levels down, was measured four more times on its own: 0.73 each time.
+
 ## Profiles
 
 ### "flat"
@@ -313,7 +341,8 @@ validator; the robust one, which keeps adornment-model's invariant, is only in t
   - Codegen is 8–61x dry-schema + dry-struct.
   - Against plain Ruby, which does none of its robustness checks, it is 0.6–0.9x (interpreter)
     and 0.8–1.1x (YJIT).
-- **The rules engine** (experimental):
+- **The rules engine** (experimental; these tables are of 0.2.0, see "The rules engine against codegen"
+  for 0.2.1):
   - **Valid input** takes about as long as with codegen (0.93–1.03x its speed). Text that has to be converted
     is slower (0.70x, 0.80x with YJIT). So are defaults with YJIT when the class was first used with every field
     given, as in this table (0.59x); a class used only that way is as fast as with codegen.

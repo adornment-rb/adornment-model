@@ -99,12 +99,10 @@ module Adornment
 
         private
 
-        # Defined on the class itself, and not the stub that compiles it ({Compilation::Stubs}).
+        # Defined on the class itself: not inherited, and not a stub ({Compilation::Stubs}).
         def installed?(klass, method)
           singleton = klass.singleton_class
-          return false unless singleton.public_method_defined?(method, false) || singleton.private_method_defined?(method, false)
-
-          singleton.instance_method(method).source_location != Compilation::Stubs.instance_method(method).source_location
+          singleton.public_method_defined?(method, false) || singleton.private_method_defined?(method, false)
         end
 
         def label(klass) = MODULE_NAME.bind_call(klass) || klass.inspect

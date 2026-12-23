@@ -73,12 +73,13 @@ module Adornment
 
         # A key as error paths hold it, as the input gave it (as the root's undeclared keys are): a
         # String subclass as a plain copy, nil wrapped ({Input::OtherKey}: a nil index means "no
-        # index" in {Nested}), anything else as it is. Paths render keys without calling their methods.
+        # index" in {Nested}), anything else as it is. Paths render keys without calling their methods,
+        # and neither does this: a key may be a BasicObject, which has no `nil?`.
         # @param key [Object]
         # @return [Object]
         def at(key)
           if ::String === key then Coerce.plain(key)
-          elsif key.nil? then Input::OtherKey.new(key)
+          elsif nil.equal?(key) then Input::OtherKey.new(key)
           else key
           end
         end

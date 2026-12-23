@@ -28,7 +28,7 @@ module Adornment
               own, other = ir[:config][:keys] == :string ? %w[str sym] : %w[sym str]
               klass.instance_variable_set(:@__model_source, define(klass, ir, :"__model_validate_#{own}", :"__model_json_#{own}").first)
               wait(klass, :"__model_validate_#{other}", :"__model_json_#{other}", :__model_validate_to_h_str, :__model_validate_to_h_sym,
-                   :validate_attributes, :validate_attributes_to_h)
+                   :__model_validate_attributes, :__model_validate_attributes_to_h)
             end
 
             # Generates the validators of a key style now instead of on their first call.
@@ -49,7 +49,7 @@ module Adornment
             # fields they cannot read directly, and `validate_attributes_to_h` or a casing's `_to_wire`.
             # @param casing [Symbol, nil] one compiled on the class
             def install_attributes(klass, casing)
-              generate(klass, :validate_attributes, casing ? :"__model_validate_attributes_to_wire_#{casing}" : :validate_attributes_to_h)
+              generate(klass, :__model_validate_attributes, casing ? :"__model_validate_attributes_to_wire_#{casing}" : :__model_validate_attributes_to_h)
             end
 
             # Compiles a casing ({Casing}) on the class: its validators now, the rest on their first call.
@@ -72,8 +72,7 @@ module Adornment
               Compilation::LOCK.synchronize do
                 names -= Compiler.generated(klass).keys
                 define(klass, klass.schema, *names)
-                # (The alias still names the stub.)
-                Compilation.bind_validate_to_h(klass) if names.any? { |name| name.start_with?("__model_validate_to_h") }
+                Compilation.rebind(klass, names) # their other names still are the stubs
               end
               klass
             end

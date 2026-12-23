@@ -48,9 +48,20 @@ module Adornment
       INTEGER_TEXT = /\A[+-]?[0-9]+\z/
       # Float text (digits on either side of the point, optional exponent).
       FLOAT_TEXT = /\A[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\z/
-      # Boolean text, compared case-insensitively.
+      # Boolean text, in ASCII letters of either case.
       TRUE_TEXT = %w[true 1 on yes t y].freeze
       FALSE_TEXT = %w[false 0 off no f n].freeze
+      # Every spelling of those words (`true`, `True`, `tRUE`, ...) => its value: text is looked up once,
+      # whatever it is. Only these Strings are equal to a key: no non-ASCII letter, broken byte or
+      # other encoding (UTF-16) is, and neither is a word with anything after it.
+      BOOLEAN_TEXT = { true => TRUE_TEXT, false => FALSE_TEXT }.each_with_object({}) do |(value, words), table|
+        words.each do |word|
+          first, *rest = word.chars.map { |char| [char, char.upcase].uniq }
+          first.product(*rest) { |letters| table[letters.join.freeze] = value }
+        end
+      end.freeze
+      # The longest of them, in bytes: longer text is not hashed.
+      BOOLEAN_TEXT_SIZE = BOOLEAN_TEXT.each_key.map(&:bytesize).max
 
       # A String subclass as a plain String (C-level copy): coercers never call a subclass's methods.
       def self.plain(string) = string.instance_of?(::String) ? string : ::String.new(string)
@@ -95,9 +106,8 @@ module Adornment
         end
       end
 
-      # Boolean in lax mode: the Integers 1 and 0, and boolean text. `casecmp` folds
-      # ASCII only, without allocating; no non-ASCII character downcases to a letter of these
-      # words, so it agrees with `downcase` here.
+      # Boolean in lax mode: the Integers 1 and 0, and boolean text ({BOOLEAN_TEXT}: one lookup, no
+      # allocation; a String subclass is looked up as a plain copy, so its own `hash` and `eql?` never run).
       module LaxBoolean
         def self.coerce(value)
           if ::Integer === value
@@ -108,10 +118,10 @@ module Adornment
           return INVALID unless ::String === value
 
           value = Coerce.plain(value)
-          return INVALID unless Text.valid?(value)
-          return true if TRUE_TEXT.any? { |text| text.casecmp(value).zero? }
+          return INVALID if value.bytesize > BOOLEAN_TEXT_SIZE
 
-          FALSE_TEXT.any? { |text| text.casecmp(value).zero? } ? false : INVALID
+          found = BOOLEAN_TEXT[value]
+          nil.equal?(found) ? INVALID : found
         end
       end
 

@@ -8,8 +8,12 @@ module Adornment
     # {.compile}: check the declarations are complete, compile the ancestors, build the {IR},
     # resolve the engine ({Engine.resolve}), check it supports the IR's features, compile the
     # nested classes, install the shared methods ({Shared}), let the
-    # engine install its methods, check it installed every {Engine::REQUIRED} one, and bind
-    # `validate` to the key style. A compiled class's fields are fixed (see {Attach.check!}).
+    # engine install its methods, check it installed every {Engine::REQUIRED} one, and give the class
+    # its {ENTRY_POINTS}. A compiled class's fields are fixed (see {Attach.check!}).
+    #
+    # Everything installed is named `__model_*`. An entry point, `validate` say, is another name of
+    # `__model_validate`, unless the class has a `validate` of its own ({.own?}): that one stays, and its
+    # `super` gets to `__model_validate` through the {Stubs}.
     module Compilation
       # Serializes compilation: one class compiles at a time, and a nested class can compile while
       # its parent does (reentrant).
@@ -20,21 +24,25 @@ module Adornment
       # Key style => the suffix of the engine methods that read it.
       KEY_STYLES = { string: "str", symbol: "sym" }.freeze
 
+      # The public methods a class is validated with. Each is `__model_<name>` of the compiled class.
+      ENTRY_POINTS = %i[validate validate! validate_to_h validate_attributes validate_attributes_to_h validate_json validate_json! new].freeze
+
       MODULE_NAME = Module.instance_method(:name)
       private_constant :MODULE_NAME
 
-      # The methods compilation replaces. Each class has its own copy ({.install_stubs}): through
-      # singleton inheritance a subclass would otherwise run its parent's installed methods.
-      # Each compiles the class, then calls the method again, now the installed one.
+      # What a class answers with until it is compiled, and what `super` calls in an entry point of the
+      # class's own. Each compiles the class if need be, then calls the installed `__model_*` method.
+      # A subclass has a copy of the module ({.install_stubs}): through singleton inheritance it would
+      # otherwise run its parent's installed methods.
       module Stubs
         # @param input [Hash] keys in the configured style (`keys:`)
         # @return [self, Failure] a frozen instance, or every error with its path
-        def validate(input) = __model_compile!.validate(input)
+        def validate(input) = __model_compile!.__model_validate(input)
 
         # @param input [Hash]
         # @return [self]
         # @raise [ValidationError]
-        def validate!(input) = __model_compile!.validate!(input)
+        def validate!(input) = __model_compile!.__model_validate!(input)
 
         # `validate(input)` then `to_h`, in one pass:
         # the Hash `to_h` would give (Symbol keys, nested values dumped by their declared classes),
@@ -43,7 +51,7 @@ module Adornment
         # `validate` stores frozen copies and `to_h` new lists: dump it, don't keep it.
         # @param input [Hash] keys in the configured style (`keys:`)
         # @return [Hash{Symbol => Object}, Failure]
-        def validate_to_h(input) = __model_compile!.validate_to_h(input)
+        def validate_to_h(input) = __model_compile!.__model_validate_to_h(input)
 
         # Validates an application object: an ORM row, a Struct, any object with a public reader per field,
         # or a Hash with Symbol or String keys. Nested objects and lists of them are read the same way (see
@@ -51,12 +59,12 @@ module Adornment
         # returned as it is.
         # @param input [Object]
         # @return [self, Failure]
-        def validate_attributes(input) = __model_compile!.validate_attributes(input)
+        def validate_attributes(input) = __model_compile!.__model_validate_attributes(input)
 
         # `validate_attributes(input)` then `to_h`, in one pass, as {#validate_to_h} is.
         # @param input [Object]
         # @return [Hash{Symbol => Object}, Failure]
-        def validate_attributes_to_h(input) = __model_compile!.validate_attributes_to_h(input)
+        def validate_attributes_to_h(input) = __model_compile!.__model_validate_attributes_to_h(input)
 
         # Parses `source` with JSON.parse and validates the document (see {JSONInput}): the result of
         # `validate(JSON.parse(source))`, without the checks JSON.parse's plain output never needs.
@@ -64,25 +72,41 @@ module Adornment
         # nothing raises.
         # @param source [String]
         # @return [self, Failure]
-        def validate_json(source) = __model_compile!.validate_json(source)
+        def validate_json(source) = __model_compile!.__model_validate_json(source)
 
         # @param source [String]
         # @return [self]
         # @raise [ValidationError]
-        def validate_json!(source) = __model_compile!.validate_json!(source)
+        def validate_json!(source) = __model_compile!.__model_validate_json!(source)
 
         # `User.new(id: 1, name: "Ada")`: validates the keywords (symbol keys, whatever `keys:` is).
         # @return [self]
         # @raise [ValidationError]
-        def new(**fields) = __model_compile!.new(**fields)
+        def new(**fields) = __model_compile!.__model_new(**fields)
+
+        # @api private
+        def __model_validate(input) = __model_compile!.__model_validate(input)
+        # @api private
+        def __model_validate!(input) = __model_compile!.__model_validate!(input)
+        # @api private
+        def __model_validate_to_h(input) = __model_compile!.__model_validate_to_h(input)
+        # @api private
+        def __model_validate_attributes(input) = __model_compile!.__model_validate_attributes(input)
+        # @api private
+        def __model_validate_attributes_to_h(input) = __model_compile!.__model_validate_attributes_to_h(input)
+        # @api private
+        def __model_validate_json(source) = __model_compile!.__model_validate_json(source)
+        # @api private
+        def __model_validate_json!(source) = __model_compile!.__model_validate_json!(source)
+        # @api private
+        def __model_new(**fields) = __model_compile!.__model_new(**fields)
 
         # @api private
         def __model_validate_str(input) = __model_compile!.__model_validate_str(input)
         # @api private
         def __model_validate_sym(input) = __model_compile!.__model_validate_sym(input)
         # @api private
-        # The key-style alias `validate_json` calls: a stub too, so a `validate_json` installed
-        # while the class is still compiling waits for it (and a subclass never runs its parent's).
+        # What `__model_validate_json` calls: the validator of the class's key style.
         def __model_json(input) = __model_compile!.__model_json(input)
         # @api private
         def __model_json_str(input) = __model_compile!.__model_json_str(input)
@@ -109,11 +133,35 @@ module Adornment
           REGISTRY[klass] = klass
         end
 
-        # Gives a subclass its own copy of every stub.
+        # Gives a subclass its own copy of the stubs. An entry point its parent has itself is inherited.
         # @param klass [Class]
         # @return [void]
         def install_stubs(klass)
-          Stubs.instance_methods(false).each { |name| klass.define_singleton_method(name, Stubs.instance_method(name)) }
+          stubs = Stubs.dup
+          ENTRY_POINTS.each { |name| inherit(stubs, klass.superclass, name) if own?(klass.superclass, name) }
+          klass.singleton_class.include(stubs)
+        end
+
+        # Gives the class these entry points, leaving out those it has itself. An alias copies the method it
+        # names, so this is called again when a `__model_*` method is replaced ({.rebind}).
+        # @param klass [Class]
+        # @param names [Array<Symbol>] of {ENTRY_POINTS}
+        # @return [void]
+        def bind_entry_points(klass, names = ENTRY_POINTS)
+          names.each { |name| klass.singleton_class.alias_method(name, :"__model_#{name}") unless own?(klass, name) }
+        end
+
+        # Whether `name` is the class's own: defined on it, on a parent, or in a module one of them extends,
+        # so neither a stub nor another name of a `__model_*` method. A class that made it private, or
+        # undefined it, has decided too.
+        # @param klass [Class]
+        # @param name [Symbol] one of {ENTRY_POINTS}
+        # @return [Boolean]
+        def own?(klass, name)
+          return true unless klass.singleton_class.public_method_defined?(name)
+
+          method = klass.singleton_class.instance_method(name)
+          !method.original_name.start_with?("__model_") && method.source_location != Stubs.instance_method(name).source_location
         end
 
         # Compiles `klass` unless it is compiled already, or being compiled further up this call
@@ -140,16 +188,16 @@ module Adornment
           klass
         end
 
-        # Points `validate_to_h` at the class's current `__model_validate_to_h_*` method. An alias
-        # copies the method it names, so an engine that replaces those methods after compiling
-        # (codegen generates them on their first call) calls this again; otherwise
-        # `validate_to_h` keeps running the replaced one.
+        # For an engine that generates methods after compiling, on their first call: points the other names of
+        # the methods it has just replaced at the new ones.
         # @api private
-        # @param klass [Class]
-        # @param keys [Symbol] the class's key style
+        # @param klass [Class] a compiled class
+        # @param replaced [Array<Symbol>] `__model_*` methods
         # @return [void]
-        def bind_validate_to_h(klass, keys = klass.schema[:config][:keys])
-          klass.singleton_class.alias_method(:validate_to_h, :"__model_validate_to_h_#{KEY_STYLES.fetch(keys)}")
+        def rebind(klass, replaced)
+          to_h = :"__model_validate_to_h_#{KEY_STYLES.fetch(klass.schema[:config][:keys])}"
+          klass.singleton_class.alias_method(:__model_validate_to_h, to_h) if replaced.include?(to_h)
+          bind_entry_points(klass, ENTRY_POINTS.select { |name| replaced.include?(name == :validate_to_h ? to_h : :"__model_#{name}") })
         end
 
         # Compiles `klass` with everything `validate_to_h` runs, in it and in every class nested in it,
@@ -195,6 +243,17 @@ module Adornment
 
         private
 
+        # Makes a subclass's stub call its parent's own method, for as long as there is one: a test double on
+        # the parent is gone after its test, and the subclass may have been loaded during it.
+        def inherit(stubs, parent, name)
+          stubs.remove_method(name)
+          return unless parent.singleton_class.public_method_defined?(name) # private or undefined for the subclass too
+
+          stubs.define_method(name) do |*args, **fields, &block|
+            Compilation.own?(parent, name) ? super(*args, **fields, &block) : __model_compile!.__send__(:"__model_#{name}", *args, **fields)
+          end
+        end
+
         # An engine without methods of its own for attributes reads them with the validators of String keys.
         def install_attributes(engine, klass, casing)
           if engine.respond_to?(:install_attributes) then engine.install_attributes(klass, casing)
@@ -215,7 +274,7 @@ module Adornment
           # Nested classes first, so their definition errors surface here (their methods are
           # called by name at run time, so the order does not matter otherwise).
           IR.nested(ir, members: true).each { |nested| compile(nested) }
-          # Read by `validate_json`, which is callable (without the lock) once Shared installs it.
+          # Read by `__model_validate_json`.
           klass.instance_variable_set(:@__model_symbolize, ir[:config][:keys] == :symbol)
           Shared.install(klass, ir)
           engine.install(klass, ir)
@@ -223,15 +282,15 @@ module Adornment
           bind_key_style(klass, ir[:config][:keys])
           JSONReader.install_stub(klass) if Model.json_reader
           klass.instance_variable_set(:@__model_schema, ir)
+          bind_entry_points(klass)
           klass.instance_variable_set(:@__model_compiled, true)
         end
 
-        # `validate`, `validate_to_h` and `__model_json` read the class's key style.
+        # The methods that read the class's key style.
         def bind_key_style(klass, keys)
-          suffix = KEY_STYLES.fetch(keys)
-          klass.singleton_class.alias_method(:validate, :"__model_validate_#{suffix}")
-          klass.singleton_class.alias_method(:__model_json, :"__model_json_#{suffix}")
-          bind_validate_to_h(klass, keys)
+          %w[validate json validate_to_h].each do |name|
+            klass.singleton_class.alias_method(:"__model_#{name}", :"__model_#{name}_#{KEY_STYLES.fetch(keys)}")
+          end
         end
 
         # Declarations still waiting for a method would attach to an installed method: a `Field`

@@ -245,6 +245,46 @@ module Adornment::Model
       it "is nil for an error read outside a Failure" do
         expect(Error.of([:a].freeze, :missing).input).to be_nil
       end
+
+      # One step per error, whatever the size of the Hash it is in: walking every pair for each error took
+      # 45 s for 20,000 undeclared keys (a 250 KB document). Two sizes are compared, not a time with a
+      # limit, so a busy machine does not fail it: eight times the errors took 64 times as long.
+      it "reads thousands of errors under one Hash in time that follows their number" do
+        keys = ->(count) { (1..count).to_h { |i| ["k#{i}", i] } }
+        fastest = lambda do |&errors|
+          Array.new(3) do
+            fresh = errors.call
+            started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+            fresh.each(&:to_h)
+            Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+          end.min
+        end
+
+        undeclared = ->(count) { customer.validate(keys.(count).merge("id" => 1, "home" => { "zip" => "12345" })).errors }
+        expect(undeclared.(8_000).map(&:input)).to eq(keys.(8_000).values)
+        expect(fastest.call { undeclared.(8_000) }).to be < 24 * fastest.call { undeclared.(1_000) }
+
+        scores = dto("EScores") { Field(Map[String, Integer, gt: 8_000]); attr_reader :scores }
+        low = ->(count) { scores.validate("scores" => keys.(count)).errors }
+        expect(low.(8_000).map { |e| e.to_h[:input] }).to eq(keys.(8_000).values)
+        expect(fastest.call { low.(8_000) }).to be < 24 * fastest.call { low.(1_000) }
+      end
+
+      it "reads a key that is a String subclass, a Symbol key and an Integer key of a map" do
+        text = Class.new(String)
+        keyed = dto("EKeyed") do
+          Field(Map[String, Integer], default: {})
+          attr_reader :by_text
+          Field(Map[Symbol, Integer], default: {})
+          attr_reader :by_name
+          Field(Map[Integer, Integer], default: {})
+          attr_reader :by_number
+        end
+        result = keyed.validate("by_text" => { text.new("a") => "x" }, "by_name" => { b: "y" }, "by_number" => { (2**70) => "z", 3 => "w" })
+        expect(result.errors.map { |e| [e.path, e.input] }).to eq([
+          [[:by_text, "a"], "x"], [[:by_name, :b], "y"], [[:by_number, 2**70], "z"], [[:by_number, 3], "w"]
+        ])
+      end
     end
   end
 end

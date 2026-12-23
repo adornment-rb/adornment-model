@@ -49,19 +49,22 @@ module Adornment
             # Exactly a Time or a Date: a frozen copy (Time#localtime changes a Time in place).
             Temporal.frozen(value)
           elsif ::Array === value || ::Hash === value || ::Set === value
-            ::Ractor.shareable?(value) ? value : container(value, max_depth, depth + 1, seen || {}.compare_by_identity)
+            # The container's own checks are here, not in a method of their own: every level of a nested
+            # value costs the stack one frame less, and a Fiber's stack is small.
+            return value if ::Ractor.shareable?(value)
+
+            seen ||= {}.compare_by_identity
+            return seen[value] if seen.key?(value)
+
+            depth += 1
+            return TOO_DEEP if max_depth && depth > max_depth
+
+            if ::Array === value then array_copy(value, max_depth, depth, seen)
+            elsif ::Hash === value then hash_copy(value, max_depth, depth, seen)
+            else set_copy(value, max_depth, depth, seen)
+            end
           else
             value
-          end
-        end
-
-        def container(value, max_depth, depth, seen)
-          return seen[value] if seen.key?(value)
-          return TOO_DEEP if max_depth && depth > max_depth
-
-          if ::Array === value then array_copy(value, max_depth, depth, seen)
-          elsif ::Hash === value then hash_copy(value, max_depth, depth, seen)
-          else set_copy(value, max_depth, depth, seen)
           end
         end
 

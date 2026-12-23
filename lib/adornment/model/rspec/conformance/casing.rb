@@ -264,5 +264,19 @@ module Adornment::Model
       ids << 2 unless ids.frozen?
       expect(plain.validate_to_h({})).to eq(ids: [1])
     end
+
+    it "reads a map key that is a String subclass as a plain copy: its own eql? and hash never run" do
+      klass = dto("CasedHostileKeys") { Field(Map[String, Integer]); attr_reader :by_name }
+      variant = cased(klass, :camel)
+      expect(variant.validate("byName" => { "someKey" => 1 }).by_name).to eq("some_key" => 1)
+      liar = Class.new(String) do
+        def eql?(*) = raise("eql? called")
+        def ==(*) = raise("== called")
+        def hash = raise("hash called")
+      end
+      keyed = {}.compare_by_identity
+      keyed[liar.new("someKey")] = 2
+      expect(variant.validate("byName" => keyed).by_name).to eq("some_key" => 2)
+    end
   end
 end

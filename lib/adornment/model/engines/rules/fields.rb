@@ -8,13 +8,22 @@ module Adornment
         # missing key gives.
         module Fields
           class << self
+            # The rule of a field. In a method that returns an instance it is the type's rule, with the field's
+            # custom validators. In one that returns a Hash (`validate_to_h`, `validate_to_wire`) it is one of three:
+            #
+            # - the same rule, built for that method: its nested classes then give Hashes themselves;
+            # - that rule, then the serializer ({Dumped}), where a rule cannot write the value (a map's keys in a casing);
+            # - the rule of the method that returns an instance, then the serializer: for a field that cannot be read
+            #   as a Hash directly ({direct?}).
             # @return [Rule, Validated, Dumped]
             def rule(field, context)
               return validated(field, context) unless context.dump?
-              return Dumped.new(validated(field, context.with(entry: context.entry.instance)), field[:type], context.entry.output) unless direct?(field)
+
+              output = context.entry.output
+              return Dumped.new(validated(field, context.with(entry: context.entry.instance)), field[:type], output) unless direct?(field)
 
               rule = validated(field, context)
-              Dumped.needed?(field, context.entry) ? Dumped.new(rule, field[:type], context.entry.output) : rule
+              Dumped.needed?(field, context.entry) ? Dumped.new(rule, field[:type], output) : rule
             end
 
             # @return [Object, Proc, Rejected] the default, the default factory, or the error of a missing key
