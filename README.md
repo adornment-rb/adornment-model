@@ -612,7 +612,7 @@ valid dictionary".
 ## JSON Schema
 
 `User.json_schema` (`mode: :input`, the default) describes what `validate` accepts: a field with
-a default is not required, and its literal default is documented when JSON can hold it;
+a default is not required, and its literal default is documented, as a request would send it, when JSON can hold it;
 `extra: :forbid` adds `additionalProperties: false`. `User.json_schema(mode: :output)` describes
 what `to_h` gives: every field is required. Nested classes are `$ref`s under `$defs` (a class
 that nests itself refers to `"#"`). The schema is read from the IR only.
@@ -629,7 +629,7 @@ that nests itself refers to `"#"`). The schema is read from the IR only.
 | `gt ge lt le` | `exclusiveMinimum minimum exclusiveMaximum maximum` |
 | `min_length max_length`, `min_items max_items`, `min_entries max_entries` | `minLength maxLength`, `minItems maxItems`, `minProperties maxProperties` |
 | `in:` | `enum` (Symbols as Strings) |
-| `pattern:` | its source as ECMA-262: `\A` and `\z` (outside character classes) become `^` and `$`; nothing else is translated |
+| `pattern:` | `pattern`, as ECMA-262 writes it: `\A` and `\z` as `^` and `$`, `\h` as `[0-9a-fA-F]`. Left out for a Regexp with a flag (`/i`, `/m`, `/x`) or other syntax only Ruby has (`[[:alpha:]]`, `(?>...)`, `a++`): write `/\A[a-zA-Z]+\z/`, not `/\A[a-z]+\z/i`, to have it documented |
 
 `Adornment::Model::JSONSchema::Generator.new(prefix:, namer:)` places definitions elsewhere
 (`prefix: "#/components/schemas/"`, `namer: ->(klass, mode) { ... }`): `ref(klass, mode)` returns
@@ -671,8 +671,9 @@ class at boot, for both key styles. A `Field` added after compilation raises.
 `Adornment::Model[engine: :rules]` (inherited like the other keys), or `Adornment::Model.default_engine =
 :rules` for every class that names none, compiles with a second engine, whose results are the same. It is
 experimental: its rules are ordinary Ruby classes, one per type, and the methods it generates are short.
-Valid input takes about as long as with the default engine; invalid input, and text that has to be
-converted, take longer. `Klass.__model_source` shows what either generated.
+Valid input takes as long as with the default engine. A value that has to be converted or refused costs the
+call of its rule: such input runs at 0.69 to 0.93 times the default engine's speed, with YJIT at 0.74 to
+0.93 times ([BENCHMARKS.md](BENCHMARKS.md)). `Klass.__model_source` shows what either generated.
 
 Instances are frozen. A frozen string is kept; a mutable one is copied and frozen once the input
 is valid. The caller's objects are never frozen. `Adornment::Model[frozen: false]` (inherited like
@@ -698,8 +699,9 @@ call; the plain engine runs `validate` and `to_h`. `validate_attributes_to_h(obj
 
 ```sh
 bundle exec rspec                # conformance (every engine), differential fuzz, unit, codegen layout and allocations, golden source
-bundle exec rake golden          # re-record spec/golden/generated_sources.txt.gz (only for an intended change to generated code)
+bundle exec rake golden          # re-record spec/golden/*.txt.gz, the source of both generating engines (only for an intended change to generated code)
 ruby benchmarks/check_ratio.rb   # speed gate: codegen >= 0.7x the robust hand-written validator on valid input
+ruby benchmarks/check_rules.rb   # speed gate of the rules engine: its speed against codegen's on every case
 SEED=random SCHEMAS=1000 bundle exec rspec spec/fuzz/differential_spec.rb   # a new seed (local or nightly)
 ```
 

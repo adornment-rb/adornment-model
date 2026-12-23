@@ -127,10 +127,53 @@ RSpec.describe "JSON Schema" do
     expect(Model::JSONSchema.json_value?(cyclic)).to be(false)
   end
 
-  it "translates Ruby's absolute anchors to ECMA-262, outside character classes only" do
-    expect(Model::JSONSchema.pattern(/\A[a-z]+\z/)).to eq("^[a-z]+$")
-    expect(Model::JSONSchema.pattern(/\Aa\Z/)).to eq("^a$")
-    expect(Model::JSONSchema.pattern(/[\A]\d\\A/)).to eq("[\\A]\\d\\\\A")
+  it "writes a Regexp as an ECMA-262 pattern" do
+    word = /[a-z]+/
+    { /\A[a-z]+\z/ => "^[a-z]+$", /\Aa\Z/ => "^a$", /\A[\\A]\d\\A/ => "^[\\\\A]\\d\\\\A",
+      /\Aab\h+\z/ => "^ab[0-9a-fA-F]+$", /\H[\h:]/ => "[^0-9a-fA-F][0-9a-fA-F:]",
+      /\A#{word}(?:-#{word})*\z/ => "^(?:[a-z]+)(?:-(?:[a-z]+))*$",
+      /a{,3}b{2}c{1,}?d*?/ => "a{0,3}b{2}c{1,}?d*?", /{{x}}/ => "\\{\\{x\\}\\}",
+      /\A[\w.+\-]+\@[^\@\ ]+\.com\z/ => "^[\\w.+\\-]+@[^@ ]+\\.com$",
+      /(?<year>\d{4})-(?!00)\k<year>\b/ => "(?<year>\\d{4})-(?!00)\\k<year>\\b",
+      /(['"])\p{Lu}\t\x41\u00e9\1/ => "(['\"])\\p{Lu}\\t\\x41\\u00e9\\1",
+      # a group that holds a lookaround takes a quantifier; the lookaround itself does not
+      /(?:(?=a)a)+(a$|^b)?\b/ => "(?:(?=a)a)+(a$|^b)?\\b", /[\^\]a]^/ => "[\\^\\]a]^" }.each do |regexp, pattern|
+      expect(Model::JSONSchema.pattern(regexp)).to eq(pattern), regexp.inspect
+    end
+  end
+
+  # Ruby warns about `]` first in a class.
+  def quiet_regexp(source)
+    verbose = $VERBOSE
+    $VERBOSE = nil
+    Regexp.new(source)
+  ensure
+    $VERBOSE = verbose
+  end
+
+  it "leaves out a pattern ECMA-262 does not have" do
+    regexps = [/\Aab\z/i, /a b/x, /a.b/m, /(?i)a/, /(?i:a)/, /#{/a/i}b/, /[[:alpha:]]/, /[a-z&&[^aeiou]]/, /[a[b]]/, /[\H]/, /\p{Greek}/, /\p{^L}/,
+               /(?>a)/, /a++/, /a{2}?/, /\R/, /\X/, /a\Kb/, /\Ga/, /\e/, /\u{61}/, /(?<n>a)(?<n>b)/, /(?<n>a)\g<n>/,
+               # a quantifier on what matches no character: ECMA-262 refuses it
+               "(?=a)*b", "(?!a){2}b", "(?<=a)+b", "(?<!a)?b", "\\b+a", "a\\B*", "^*a", "a$?", "\\A?a", "a\\z*",
+               # `]` first in a class is a member in Ruby and closes the class in ECMA-262
+               "[^]a]", "[]a]"].map { |regexp| quiet_regexp(regexp) }
+    expect(regexps.to_h { |regexp| [regexp, Model::JSONSchema.pattern(regexp)] }.compact).to eq({})
+
+    code = dto("Code") do
+      Field(String, min_length: 2, pattern: /\Aab\z/i)
+      attr_reader :code
+
+      Field(Map[Key[String, pattern: /\Aab\z/i], Integer], default: {})
+      attr_reader :counts
+    end
+    expect(code.json_schema["properties"])
+      .to eq("code" => { "type" => "string", "title" => "Code", "minLength" => 2 },
+             "counts" => { "type" => "object", "title" => "Counts", "additionalProperties" => { "type" => "integer" },
+                           "propertyNames" => { "type" => "string" }, "default" => {} })
+  end
+
+  it "titles a field after its name" do
     expect(Model::JSONSchema.title(:item_id)).to eq("Item Id")
   end
 end

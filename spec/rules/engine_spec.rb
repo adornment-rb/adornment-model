@@ -178,6 +178,63 @@ RSpec.describe "Rules engine: generated methods" do
     it "is the errors and the Failure for one bad value" do
       expect(allocations { line.validate("sku" => "a", "qty" => 0) } - allocations { { "sku" => "a", "qty" => 0 } }).to eq(2)
     end
+
+    # The same two for the nested class, and two for its Failure in the class around it: the error node
+    # and what carries it out of the condition.
+    it "is two more objects for the failure of a nested class" do
+      holder = rules("Holder") { Field(Line); attr_reader :line }
+      input = { "line" => { "sku" => "a", "qty" => 0 } }
+      expect(allocations { holder.validate(input) }).to eq(2 + 4)
+      expect(holder.validate(input).errors.map { |error| [error.path, error.code] }).to eq([[%i[line qty], :greater_than]])
+    end
+  end
+
+  # A value that passes the condition of its field is not given to its rule (FastCheck).
+  describe "the values a generated method reads without their rule" do
+    let!(:leaf) { rules("Leaf") { Field(Integer); attr_reader :n } }
+    let(:tree) { rules("Tree") { Field(Leaf); attr_reader :leaf; Field(List[Leaf], min_items: 1); attr_reader :leaves } }
+
+    it "are a nested class's Hash, which the class's own method reads" do
+      expect(tree.__model_source).to include(
+        "elsif !(::Hash === v_leaf && !(MODEL_FAILURE === (v_leaf = MODEL_VALIDATE_STR[0].klass.__model_validate_str(v_leaf)) " \
+        "&& (v_leaf = MODEL_VALIDATE_STR[0].refused(v_leaf))))\n"
+      )
+      one = leaf.new(n: 1)
+      expect(tree.validate("leaf" => one, "leaves" => [one]).leaf).to equal(one)
+      expect(error_list(tree.validate("leaf" => nil, "leaves" => [one]))).to eq([[[:leaf], :model_type]])
+      expect(error_list(tree.validate("leaf" => { "n" => "x" }, "leaves" => [one]))).to eq([[%i[leaf n], :int_parsing]])
+    end
+
+    it "are a plain Array of a class within its sizes, which the class's method for lists reads" do
+      expect(tree.__model_source).to include(
+        "elsif !(::Array === v_leaves && v_leaves.instance_of?(::Array) && v_leaves.size >= 1 && !(MODEL_REJECTED === " \
+        "(v_leaves = MODEL_VALIDATE_STR[1].item.klass.__model_validate_str_list(v_leaves, MODEL_VALIDATE_STR[1].path))))\n"
+      )
+      listed = Class.new(Array)
+      one = leaf.new(n: 1)
+      expect(tree.validate("leaf" => one, "leaves" => listed.new([one, { "n" => 2 }])).leaves.map(&:n)).to eq([1, 2])
+      expect(error_list(tree.validate("leaf" => one, "leaves" => []))).to eq([[[:leaves], :too_short]])
+      expect(error_list(tree.validate("leaf" => one, "leaves" => [{ "n" => 1 }, 5]))).to eq([[[:leaves, 1], :model_type]])
+    end
+
+    # A pattern in the condition would be matched again by the rule for a text that fails it: twice the
+    # time, and twice the timeout for a hostile one. It has a branch of its own.
+    it "are a text with a pattern, of which the rule is asked only that; what it refuses is not copied" do
+      klass = rules("Asked") { Field(String, pattern: /\Aa/, max_length: 3); attr_reader :s; Field(Integer, in: [1, 2]); attr_reader :n }
+      expect(klass.__model_source).to include(<<~RUBY.gsub(/^/, "  "))
+        elsif (refused = MODEL_VALIDATE_STR[0].mismatch(v_s))
+          errors = refused.add_to(errors)
+        else
+          v_s = (v_s.frozen? ? v_s : v_s.dup.freeze)
+        end
+      RUBY
+      expect(klass.__model_source).to include("elsif !(::Integer === v_n && MODEL_VALIDATE_STR[1].one_of?(v_n))\n")
+      expect(klass.validate("s" => +"ab", "n" => 2).s).to eq("ab").and be_frozen
+      expect(error_list(klass.validate("s" => "b", "n" => 3))).to eq([[[:s], :string_pattern_mismatch], [[:n], :literal_error]])
+      expect(error_list(klass.validate("s" => "abcd", "n" => "2"))).to eq([[[:s], :string_too_long]])
+      refused = allocations { klass.validate("s" => +"b", "n" => 1) } - allocations { { "s" => +"b", "n" => 1 } }
+      expect(refused).to eq(2) # the errors and the Failure: no copy of the text
+    end
   end
 
   # A default factory and a custom validator are the app's own code, and may hold the input's objects.

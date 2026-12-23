@@ -17,7 +17,8 @@ module Adornment
     # `anyOf [T, null]`, `Any` → `{}`, Symbol → `string`. Constraints: `gt ge lt le` →
     # `exclusiveMinimum minimum exclusiveMaximum maximum`, `min_length max_length` → `minLength
     # maxLength`, `min_items max_items` → `minItems maxItems`, `min_entries max_entries` →
-    # `minProperties maxProperties`, `in:` → `enum`, `pattern:` → its source ({.pattern}).
+    # `minProperties maxProperties`, `in:` → `enum`, `pattern:` → `pattern`, where ECMA-262 has
+    # one for it ({Pattern}).
     #
     #   User.json_schema                 # standalone, nested classes under $defs
     #   User.json_schema(mode: :output)
@@ -42,8 +43,6 @@ module Adornment
       NULL = { "type" => "null" }.freeze
       # Keywords that null would fail, or that make a schema more than one plain type.
       UNION_KEYWORDS = %w[$ref enum const anyOf oneOf allOf not].freeze
-      # Ruby's absolute anchors (after a backslash) => ECMA-262's.
-      ANCHORS = { "A" => "^", "z" => "$", "Z" => "$" }.freeze
 
       class << self
         # The schema of one class, self-contained: nested classes under `$defs`, references to
@@ -64,31 +63,10 @@ module Adornment
         # @return [String]
         def title(name) = name.to_s.downcase.gsub(/(?<![A-Za-z])[a-z]/, &:upcase).tr("_", " ")
 
-        # A Ruby Regexp's source as an ECMA-262 pattern: the absolute anchors `\A` and `\z`
-        # (outside character classes) become `^` and `$`, which mean the whole string in JSON
-        # Schema; everything else is kept. No equivalence is claimed beyond the syntax both
-        # engines read alike (literals, classes, groups, alternation, quantifiers, `\d \w \s`).
         # @param regexp [Regexp]
-        # @return [String]
-        def pattern(regexp)
-          out = +""
-          escaped = false
-          in_class = false
-          regexp.source.each_char do |char|
-            if escaped
-              anchor = ANCHORS[char] unless in_class
-              out << (anchor || "\\#{char}")
-              escaped = false
-            elsif char == "\\"
-              escaped = true
-            else
-              in_class = true if char == "["
-              in_class = false if char == "]"
-              out << char
-            end
-          end
-          out
-        end
+        # @return [String, nil] its source as an ECMA-262 pattern, or nil when that has no such
+        #   pattern ({Pattern})
+        def pattern(regexp) = Pattern.translate(regexp)
 
         # @return [Boolean] whether `value` has a JSON form (finite numbers, String or Symbol keys,
         #   no container inside itself)
@@ -199,17 +177,16 @@ module Adornment
           schema
         end
 
-        # One field: its type's schema, titled, with its literal default in `:input` mode.
+        # One field: its type's schema, titled, with its literal default in `:input` mode, as a
+        # request would send it.
         # @param field [Hash] an IR field
         # @return [Hash]
         def property(field, mode)
           schema = node(field[:type], mode).dup
           schema["title"] = JSONSchema.title(field[:name]) unless schema.key?("$ref")
           if mode == :input && field.key?(:default) && JSONSchema.json_value?(field[:default])
-            default = field[:default]
-            # A Time or Date default as the field reads it: in its first format.
-            format = field[:type][:format]&.first
-            schema["default"] = format && Temporal.value?(default) ? Temporal.write(default, format) : JSONSchema.json(default)
+            default = written(field[:type], field[:default])
+            schema["default"] = default unless Unset.equal?(default)
           end
           schema
         end
@@ -229,6 +206,20 @@ module Adornment
         end
 
         private
+
+        # A default as JSON: a Time or Date in its field's first format, the names in it (of a
+        # model's fields, and map keys) in this generator's casing.
+        # @return [Object] {Unset} for a map with two keys that are one in the casing
+        def written(type, default)
+          format = type[:format]&.first
+          return Temporal.write(default, format) if format && Temporal.value?(default)
+
+          casing = @casing || :declared
+          Casing.install(IR.classes(type, members: true), casing) unless default.nil?
+          JSONSchema.json(Serializer::TO_WIRE.fetch(casing).value(type, default))
+        rescue Casing::KeyConflict
+          Unset
+        end
 
         def bare(node, mode)
           kind = node[:kind]
@@ -300,7 +291,9 @@ module Adornment
         def constrain(schema, option, value)
           case option
           when :in then schema["enum"] = value.map { |member| ::Symbol === member ? member.name : member }
-          when :pattern then schema["pattern"] = JSONSchema.pattern(value)
+          when :pattern
+            pattern = JSONSchema.pattern(value)
+            schema["pattern"] = pattern if pattern
           else schema[KEYWORDS.fetch(option)] = value
           end
         end

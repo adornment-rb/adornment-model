@@ -11,7 +11,7 @@ gives up on anything it is not sure about (`lib/adornment/model/json_reader.rb`)
   validator. Anything new on a list, a map, a field or a class has to be added there, or refused.
 - It uses `Engine.value_validator`, `IR.key`, `Temporal::KINDS` and `Failure`: renaming one changes it too.
 
-## Next release (after 0.2.0)
+## Next release (after 0.2.1)
 
 Found while measuring 0.2.0 (2026-12-23, Ruby 4.0.5, Apple M5). Nothing here changes a result.
 
@@ -24,8 +24,10 @@ Found while measuring 0.2.0 (2026-12-23, Ruby 4.0.5, Apple M5). Nothing here cha
    cause first. A likely one, seen before in `validate_attributes`: a constant that is first read in a branch which
    runs only after YJIT compiled the method. Then either fix it, or say in BENCHMARKS.md what it costs; and measure
    every input of `json.rb` in a process of its own.
-3. **`:rules`, invalid input.** Five wrong values in strict mode take 1079 ns against codegen's 581 (342 against 240
-   with YJIT). Profile it, and keep the rules as readable as they are.
+3. **`:rules`, invalid input.** Done as far as rule objects go (0.2.1): four wrong values in strict mode run at
+   0.69 of codegen's speed, from 0.45 (0.82 with YJIT, from 0.57). What is left is the call of the rule, the test
+   of what it returned and the call that adds the error, where codegen has the lines in its method; and errors in
+   a nested class, at 0.73 with and without YJIT. See "Making `:rules` the default" below.
 
 From the audit of 2026-12-23 (reports/adornment-model-audit.md in the monorepo):
 
@@ -39,6 +41,45 @@ From the audit of 2026-12-23 (reports/adornment-model-audit.md in the monorepo):
    overflow is not reliable: a test of it killed the test process (SIGILL) under a TracePoint.
 7. **Whitespace around Time and Date text** (`"2024-01-01\n"` is accepted, `" 2024-01-01"` is not), and **text of
    millions of digits** for an Integer field (0.22 s per million digits, as `JSON.parse` takes for a number): decide.
+
+## Making `:rules` the default
+
+Asked for on 2026-12-23, and not done: two things do not hold yet. `benchmarks/check_rules.rb` and the conformance
+suite say when they do.
+
+1. **Speed in the interpreter.** The target was 0.85 times codegen's speed on every case. With YJIT every case is
+   at 0.82 or above but errors in a nested class (0.74). In the interpreter, input that is refused or converted
+   is at 0.69 to 0.8: one Ruby method call
+   for each such value, which no change inside the rules removes. What would: printing the type error of a strict
+   scalar into the generated method, as codegen does. That makes the method longer for every field, so it is a
+   decision, not a fix.
+2. **Depth in a Fiber at `max_depth: 256`** (item 4 above). Codegen reads every shape 256 levels deep in a Fiber's
+   stack. `:rules` reads a class in a field or a list 256 deep, in a map 236, in a list of maps 158, and 139 with a
+   validator on each item: a rule is a frame of the stack. All shapes pass at the default 64 (conformance suite,
+   "whatever holds the class").
+
+Then, as the audit's proposal says: adornment-api's suite on `:rules`; the specs tied to codegen's layout moved or
+dropped; `Codegen::Literal` moved to a shared place.
+
+## Less generated text in `:rules`
+
+Asked for on 2026-12-23, and put off until after 0.2.1: the engine's generated method is as 0.2.0 had it. Two
+attempts were built and measured that day, and neither is in the gem. Both are kept in the monorepo, next to
+this gem's folder.
+
+1. **One form for the lines that read a value** (`adornment-model-rules-rewrite-2026-12-23.tar.gz`): a
+   condition, the lines under it, the rule for the rest; a list of a class and the stubs not generated. The
+   same speed as this release on most input, faster on a value refused by `in:` (0.93 of codegen against 0.60)
+   and on errors two classes down (0.81 against 0.74). It was 48 code lines longer (821 against 773), all of them in
+   the generator.
+2. **A tree of objects, and no generated text** (`adornment-model-tree-engine-2026-12-23.tar.gz`,
+   `engine: :tree`, 479 code lines): every field is an object with an `apply`, and one loop reads a class. It
+   passes the conformance suite. Against codegen: valid classes 0.42 to 0.47 of its speed in the interpreter
+   and 0.40 to 0.54 with YJIT, refused or converted input 0.49 to 0.65, lists and maps of scalars 0.53 to 0.75.
+   It is 1.5 to 2.1 times as fast as `:plain`, and compiles 600 classes in 201 ms where codegen takes 476.
+
+What is decided: the refactoring comes after this release. What is not: whether the tree engine replaces
+`:plain` as the engine without generated code.
 
 ## Next
 

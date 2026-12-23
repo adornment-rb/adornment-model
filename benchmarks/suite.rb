@@ -4,7 +4,9 @@
 # (codegen: adornment-model with its default engine; model_rules, model_plain: with engine: :rules, :plain).
 # Prints one JSON line per case: iterations per second (benchmark-ips), its error, and objects
 # allocated per call (GC.stat delta over CALLS calls after warmup). ONLY=valid runs only the
-# cases whose input is valid. Run through run.rb or check_ratio.rb.
+# cases whose input is valid; CASE=<name> runs that case alone (check_rules.rb: a case measured after others
+# can be slower with YJIT); CASES=list prints the names and whether their input is valid.
+# Run through run.rb, check_ratio.rb or check_rules.rb.
 require "bundler/setup"
 require "json"
 require "benchmark/ips"
@@ -15,6 +17,7 @@ TIME = Float(ENV.fetch("TIME", "2"))
 WARMUP = Float(ENV.fetch("WARMUP", "1"))
 CALLS = 10_000
 ONLY_VALID = ENV["ONLY"] == "valid"
+ONLY_CASE = ENV["CASE"]
 
 case IMPL
 when :codegen, :model_rules, :model_plain then require "adornment/model"
@@ -53,9 +56,14 @@ ensure
   GC.enable
 end
 
+if ENV["CASES"] == "list"
+  PROFILES.each { |profile| profile.cases(MODEL ? :model : IMPL).each { |name, (_, _, expected)| puts JSON.generate(case: name, valid: expected == :ok) } }
+  exit
+end
+
 PROFILES.each do |profile|
   profile.cases(MODEL ? :model : IMPL).each do |name, (call, input, expected)|
-    next if ONLY_VALID && expected != :ok
+    next if (ONLY_VALID && expected != :ok) || (ONLY_CASE && ONLY_CASE != name)
 
     got = outcome(call.call(input))
     abort "#{IMPL} #{name}: expected #{expected}, got #{got}" unless got == expected

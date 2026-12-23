@@ -175,4 +175,42 @@ RSpec.describe Adornment::Model::Casing do
   it "compiles under the compilation's lock, so that two first uses cannot wait for each other" do
     expect(Model::Casing.const_get(:LOCK)).to equal(Model::Compilation::LOCK)
   end
+
+  it "documents a default as a request sends it: names in the casing, a field's own key:" do
+    money = dto("CasingMoney") do
+      Field(Integer); attr_reader :amount_cents
+      Field(String, key: "cur"); attr_reader :currency
+    end
+    price = money.new(amount_cents: 5, currency: "EUR")
+    shop = dto("CasingShop") do
+      Field(CasingMoney, default: price); attr_reader :min_total
+      Field(List[CasingMoney], default: [price]); attr_reader :coin_values
+      Field(AnyOf[CasingMoney, Integer], default: price); attr_reader :one_of_two
+      Field(Map[String, Integer], default: { "main_site" => 1 }); attr_reader :site_ids
+      Field(Any, default: { "as_is" => 1 }); attr_reader :free_form
+      Field(Optional[CasingMoney], default: nil); attr_reader :no_total
+    end
+    defaults = ->(schema) { schema["properties"].transform_values { |property| property.fetch("default") } }
+    expect(defaults.(shop.cased(:camel).json_schema))
+      .to eq("minTotal" => { "amountCents" => 5, "cur" => "EUR" }, "coinValues" => [{ "amountCents" => 5, "cur" => "EUR" }],
+             "oneOfTwo" => { "amountCents" => 5, "cur" => "EUR" }, "siteIds" => { "mainSite" => 1 }, "freeForm" => { "as_is" => 1 }, "noTotal" => nil)
+    expect(defaults.(shop.json_schema)["min_total"]).to eq("amount_cents" => 5, "cur" => "EUR")
+    Model::Casing::STYLES.each do |casing|
+      cased = shop.cased(casing)
+      expect(cased.validate(defaults.(cased.json_schema))).to eq(cased.validate({})), casing.inspect
+    end
+  end
+
+  it "documents a default for a class no casing was compiled for, and none that a casing cannot write" do
+    inner = dto("CasingInner") { Field(Integer); attr_reader :a_b }
+    default = inner.new(a_b: 1)
+    outer = dto("CasingOuter") do
+      Field(CasingInner, default: default); attr_reader :first_one
+      Field(Map[String, Integer], default: { "a_b" => 1, "aB" => 2 }); attr_reader :same_keys
+    end
+    properties = Model::JSONSchema::Generator.new(casing: :pascal).object(outer, :input)["properties"]
+    expect(properties["FirstOne"]["default"]).to eq("AB" => 1)
+    expect(properties["SameKeys"]).not_to have_key("default")
+    expect(outer.json_schema["properties"]["same_keys"]["default"]).to eq("a_b" => 1, "aB" => 2)
+  end
 end

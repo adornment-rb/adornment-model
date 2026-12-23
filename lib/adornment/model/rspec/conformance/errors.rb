@@ -247,22 +247,27 @@ module Adornment::Model
       end
 
       # One step per error, whatever the size of the Hash it is in: walking every pair for each error took
-      # 45 s for 20,000 undeclared keys (a 250 KB document).
+      # 45 s for 20,000 undeclared keys (a 250 KB document). Two sizes are compared, not a time with a
+      # limit, so a busy machine does not fail it: eight times the errors took 64 times as long.
       it "reads thousands of errors under one Hash in time that follows their number" do
-        many = (1..8_000).to_h { |i| ["k#{i}", i] }
-        seconds = lambda do |&read|
-          started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-          read.call
-          Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+        keys = ->(count) { (1..count).to_h { |i| ["k#{i}", i] } }
+        fastest = lambda do |&errors|
+          Array.new(3) do
+            fresh = errors.call
+            started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+            fresh.each(&:to_h)
+            Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+          end.min
         end
 
-        undeclared = customer.validate(many.merge("id" => 1, "home" => { "zip" => "12345" }))
-        expect(undeclared.errors.size).to eq(8_000)
-        expect(seconds.call { expect(undeclared.errors.map(&:input)).to eq(many.values) }).to be < 1.5
+        undeclared = ->(count) { customer.validate(keys.(count).merge("id" => 1, "home" => { "zip" => "12345" })).errors }
+        expect(undeclared.(8_000).map(&:input)).to eq(keys.(8_000).values)
+        expect(fastest.call { undeclared.(8_000) }).to be < 24 * fastest.call { undeclared.(1_000) }
 
         scores = dto("EScores") { Field(Map[String, Integer, gt: 8_000]); attr_reader :scores }
-        low = scores.validate("scores" => many)
-        expect(seconds.call { expect(low.errors.map { |e| e.to_h[:input] }).to eq(many.values) }).to be < 1.5
+        low = ->(count) { scores.validate("scores" => keys.(count)).errors }
+        expect(low.(8_000).map { |e| e.to_h[:input] }).to eq(keys.(8_000).values)
+        expect(fastest.call { low.(8_000) }).to be < 24 * fastest.call { low.(1_000) }
       end
 
       it "reads a key that is a String subclass, a Symbol key and an Integer key of a map" do

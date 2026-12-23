@@ -18,12 +18,18 @@ module Adornment
         # | `__model_validate_attributes_to_h` | an object             | what `to_h` would give |
         # | `__model_validate_attributes_to_wire_camel` | an object    | what `to_wire` gives   |
         Entry = Data.define(:name, :symbols, :json, :attributes, :casing, :output) do
+          # @param symbols [Boolean] whether it reads Symbol keys, not String keys
+          # @param json [Boolean] whether its input comes from the JSON parser (text is converted as JSON allows)
           # @param attributes [Boolean] whether it reads an application object ({Attributes}), not a Hash's keys
+          # @param casing [Symbol, nil] the casing its keys are in ({Casing})
           # @param output [Symbol, Serializer] `:instance`, or what writes the Hash the method returns
           def initialize(name:, symbols: false, json: false, attributes: false, casing: nil, output: :instance) = super
 
+          # Whether it returns a Hash, not an instance.
           def dump? = output != :instance
+          # Whether that Hash is in a casing.
           def wire? = output.is_a?(Serializer::ToWire)
+          # The key it reads a field by.
           def key(field) = symbols ? field[:name] : -IR.key(field)
           # The method giving the instance for the same input.
           def instance = Entry.fetch(attributes ? :__model_validate_attributes : (symbols ? :__model_validate_sym : :__model_validate_str))

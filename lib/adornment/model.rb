@@ -104,6 +104,7 @@ require_relative "model/engines/rules/fields"
 require_relative "model/engines/rules/fast_check"
 require_relative "model/engines/rules/compiler"
 require_relative "model/engines/rules/engine"
+require_relative "model/json_schema/pattern"
 require_relative "model/json_schema"
 require_relative "model/type_adapter"
 
