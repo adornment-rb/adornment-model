@@ -14,7 +14,8 @@ module Adornment
     # `features:` restricts the schemas to a set of {IR::FEATURES} (an engine's SUPPORTS): every
     # class the generator declares then uses only those. Without it every feature is drawn
     # (but `recursive`, `renamed`, `unset` and `any_of`, which it never declares), and a
-    # seed generates the same schemas and inputs it always has.
+    # seed generates the same schemas and inputs it always has. Some fields and classes describe
+    # themselves ({DOCUMENTATION}), by turn and not at random, so a seed still does.
     #
     # Not loaded by `require "adornment/model"`.
     class RandomSchemas
@@ -70,6 +71,11 @@ module Adornment
       FIELD_TYPE_FEATURES = { Symbol => %i[symbol], Time => %i[temporal], Date => %i[temporal], Any => %i[any nullable] }.freeze
       ITEM_TYPE_FEATURES = { Symbol => %i[symbol], Time => %i[temporal], Date => %i[temporal], Any => %i[any nullable_items] }.freeze
 
+      # What its fields say about themselves, one after the other; a class with a description says the first
+      # one's. No engine reads any of it.
+      DOCUMENTATION = [{ description: "Text with \"quotes\", \#{code} and\na line." }, {}, { title: "A title", examples: [1, "a", nil, { "k" => [] }] },
+                       {}, { deprecated: true }, {}].freeze
+
       # A String subclass value (lax: copied to a String; strict: a type error).
       SubString = Class.new(String)
 
@@ -98,6 +104,7 @@ module Adornment
         @keys = types(KEY_TYPES, FIELD_TYPE_FEATURES)
         @classes = {}.compare_by_identity
         @made = []
+        @described = 0
       end
 
       # @return [Integer, Class] a class's place in the order this generator made its classes: the
@@ -129,7 +136,8 @@ module Adornment
       def model_class(config, fields, parent: nil)
         klass = parent ? Class.new(parent) : Class.new
         @made << klass
-        klass.include(Model[**config, **@engine]) unless parent && config.empty?
+        about = @made.size.odd? ? DOCUMENTATION.first : {}
+        klass.include(Model[**config, **@engine, **about]) unless parent && config.empty?
         fields.each do |name, type, constraints, options|
           declared = declared(klass, name, type)
           given = options.except(:optional, :omittable)
@@ -138,7 +146,7 @@ module Adornment
             declared = Optional[declared] unless declared == Any
             given[:default] = nil if options[:omittable] && !given.key?(:default)
           end
-          klass.Field(declared, **given, **constraints)
+          klass.Field(declared, **given, **constraints, **documentation)
           klass.attr_reader(name)
         end
         fields.each { |name, type, _, _| add_validators(klass, name, type) }
@@ -332,6 +340,9 @@ module Adornment
       end
 
       private
+
+      # What the next field says about itself.
+      def documentation = DOCUMENTATION[(@described += 1) % DOCUMENTATION.size]
 
       def pick(list) = list[random.rand(list.size)]
 

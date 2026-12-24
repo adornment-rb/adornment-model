@@ -53,6 +53,7 @@ require_relative "model/types/map"
 require_relative "model/types/list"
 require_relative "model/types/optional"
 require_relative "model/schema/constraints"
+require_relative "model/schema/documentation"
 require_relative "model/schema/keywords"
 require_relative "model/schema/nodes"
 require_relative "model/schema/defaults"
@@ -114,7 +115,8 @@ module Adornment
       # @param config [Hash] `mode:` (:lax | :strict), `extra:` (:ignore | :forbid),
       #   `keys:` (:string | :symbol), `max_depth:`, `pattern_timeout:`, `engine:` and `frozen:`
       #   (see {Config}); only the given keys override the defaults (or, in a subclass, the
-      #   parent's configuration)
+      #   parent's configuration). `description:` says what the class is, in its JSON Schema; a
+      #   subclass does not inherit it
       # @return [Configuration] the module to include
       # @raise [ArgumentError] for unknown keys or values
       def [](**config) = Configuration.new(config)

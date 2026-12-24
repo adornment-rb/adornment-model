@@ -20,6 +20,9 @@ module Adornment
     # `minProperties maxProperties`, `in:` → `enum`, `pattern:` → `pattern`, where ECMA-262 has
     # one for it ({Pattern}).
     #
+    # A field's `title:`, `description:`, `examples:` and `deprecated:`, and a class's description, are shown
+    # as declared ({Schema::Documentation}).
+    #
     #   User.json_schema                 # standalone, nested classes under $defs
     #   User.json_schema(mode: :output)
     #
@@ -171,23 +174,30 @@ module Adornment
             properties[key] = property(field, mode)
             required << key if mode == :output ? !Unset.equal?(field[:default]) : field[:required]
           end
-          schema = { "type" => "object", "title" => short_name(klass), "properties" => properties }
+          schema = { "type" => "object", "title" => short_name(klass) }
+          schema["description"] = ir[:description] if ir.key?(:description)
+          schema["properties"] = properties
           schema["required"] = required unless required.empty?
           schema["additionalProperties"] = false if mode == :input && ir[:config][:extra] == :forbid
           schema
         end
 
-        # One field: its type's schema, titled, with its literal default in `:input` mode, as a
-        # request would send it.
+        # One field: its type's schema, titled, with what the field says about itself and, in `:input`
+        # mode, its literal default as a request would send it. Beside a `$ref` these are valid keywords
+        # (draft 2020-12), and the class's own definition stays as it is.
         # @param field [Hash] an IR field
         # @return [Hash]
         def property(field, mode)
           schema = node(field[:type], mode).dup
-          schema["title"] = JSONSchema.title(field[:name]) unless schema.key?("$ref")
+          title = field[:title] || (JSONSchema.title(field[:name]) unless schema.key?("$ref"))
+          schema["title"] = title if title
+          schema["description"] = field[:description] if field.key?(:description)
+          schema["examples"] = field[:examples] if field.key?(:examples) && (mode == :input || !reformatted?(field[:type]))
           if mode == :input && field.key?(:default) && JSONSchema.json_value?(field[:default])
             default = written(field[:type], field[:default])
             schema["default"] = default unless Unset.equal?(default)
           end
+          schema["deprecated"] = true if field[:deprecated]
           schema
         end
 
@@ -209,7 +219,8 @@ module Adornment
 
         # A default as JSON: a Time or Date in its field's first format, the names in it (of a
         # model's fields, and map keys) in this generator's casing.
-        # @return [Object] {Unset} for a map with two keys that are one in the casing
+        # @return [Object] {Unset} for a map with two keys that are one in the casing, and for what JSON
+        #   cannot write (text that is not UTF-8, more than 100 levels)
         def written(type, default)
           format = type[:format]&.first
           return Temporal.write(default, format) if format && Temporal.value?(default)
@@ -217,8 +228,20 @@ module Adornment
           casing = @casing || :declared
           Casing.install(IR.classes(type, members: true), casing) unless default.nil?
           JSONSchema.json(Serializer::TO_WIRE.fetch(casing).value(type, default))
-        rescue Casing::KeyConflict
+        rescue Casing::KeyConflict, JSON::JSONError
           Unset
+        end
+
+        # Whether a value of the type is written another way than it was sent: a Time or a Date with a
+        # `format:` is in it, at any level, and output is ISO 8601. An example of the input is none of the output.
+        def reformatted?(type, seen = {}.compare_by_identity)
+          IR.nodes(type, members: true).any? do |node|
+            next true if node.key?(:format) && node[:format] != Temporal::DEFAULT
+            next false if !node.key?(:class) || seen.key?(node[:class])
+
+            seen[node[:class]] = true
+            node[:class].schema[:fields].any? { |field| reformatted?(field[:type], seen) }
+          end
         end
 
         def bare(node, mode)

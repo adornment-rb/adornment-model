@@ -25,6 +25,7 @@ module Adornment
         # @raise [DefinitionError]
         def build(warn: true)
           ir = { version: IR::VERSION, name: name_of(@klass), config: @config.to_h.except(:engine), recursive: IR.recursive?(@klass), fields: fields }
+          ir[:description] = @klass.model_description if @klass.model_description
           ir[:features] = IR.features(ir)
           ir = Frozen.copy(ir)
           ir[:fields].each { |field| Unbounded.warn(field[:type], "#{@label}##{field[:name]}", field[:location]) } if warn
@@ -57,7 +58,7 @@ module Adornment
           out[:key] = key.freeze if key && key != name.name
           location = Field.location(owner, name)
           out[:location] = location if location
-          out
+          out.merge!(field.documentation)
         end
 
         # @param names [Array<Symbol>] the class's fields

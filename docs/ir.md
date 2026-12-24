@@ -53,6 +53,7 @@ Current version: **9** (`Adornment::Model::IR::VERSION`).
 | `version` | `IR::VERSION`. An engine that reads another shape refuses the IR. |
 | `name` | `Module#name` of the class (Module's own method, so an overridden `name` is ignored), or nil. |
 | `config` | `mode` (`:lax`/`:strict`), `extra` (`:ignore`/`:forbid`), `keys` (`:string`/`:symbol`), `max_depth` (1..256), `pattern_timeout` (seconds or nil), `frozen` (true/false; read only by the shared initializer, so engines need not handle it, and it is not a version change). Merged along the class's ancestors. The engine choice is not part of it: it says how to compile, not what the declaration means. |
+| `description` | What the class is, for its JSON Schema (`Adornment::Model[description: ...]`), a frozen String. Present only when the class itself states one: a subclass does not inherit it, and it is not configuration. Engines need not read it, and it is not a version change. |
 | `recursive` | Whether the class can reach itself through the types of its nested fields, at any level of their types (A → A, or A → B → A). Only recursive classes check `max_depth`. |
 | `fields` | Declaration order. Inherited fields come first, in the root ancestor's order. A subclass's `Field` for an inherited name replaces that field in its place, and new names follow. |
 | `features` | The features the class uses, sorted (see below). |
@@ -69,6 +70,7 @@ Current version: **9** (`Adornment::Model::IR::VERSION`).
 | `default_factory` | A zero-argument Proc, called for a missing key. Its result is deep-frozen and not checked. Present only when declared. |
 | `location` | `"path:line"` of the `Field(...)` call, when known. An inheriting class has the very same String object. |
 | `validators` | The class's `Validates` methods for the field, in the order they run. Present only when there are any. |
+| `title`, `description`, `examples`, `deprecated` | What the field says about itself, for its JSON Schema: two Strings, an Array of plain JSON data (String keys), `true` or `false`. Each present only when declared. Engines need not read them, and they are not a version change. They are the field's and never a type node's: a node says what a value must be. |
 
 ### A type node
 
@@ -151,6 +153,14 @@ any other feature does not compile with it (`NotImplementedError`).
 
 Every engine handles the rest: Integer, Float, String and Boolean values, the number, length and
 `in:` constraints, both key styles, `validate_json` and `to_h`.
+
+## When it changes: the JSON reader
+
+adornment-model-native is no engine: it reads the text of `validate_json` in Rust and gives up on anything it is not
+sure about (`lib/adornment/model/json_reader.rb`). Its `Native::Plan` reads the IR's node kinds. A scalar kind or a
+constraint it does not know goes to this gem's own validator; anything new on a list, a map, a field or a class has
+to be added there, or refused. It also uses `Engine.value_validator`, `IR.key` and `Temporal::KINDS`, and builds a
+`Failure`: renaming one of them changes it too.
 
 ## Versions
 

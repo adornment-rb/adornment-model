@@ -146,4 +146,11 @@ RSpec.describe Adornment::Model::TypeAdapter do
 
     expect(klass.validate({ "id" => 0 }).errors.map(&:code)).to eq([:greater_than])
   end
+
+  it "refuses default: and key:, which a value outside a class has no use for" do
+    expect { described_class[Integer, default: 1] }.to raise_error(Model::DefinitionError, "Integer: default: belongs to Field; a TypeAdapter describes a type")
+    expect { described_class[Optional[Integer], default: nil] }.to raise_error(Model::DefinitionError, /: default: belongs to Field/)
+    expect { described_class[List[String], key: "names", max_items: 1] }.to raise_error(Model::DefinitionError, /: key: belongs to Field/)
+    expect(described_class[Model::Field.new(Integer, default: 1, key: "n")].validate("2")).to eq(2) # a built Field may have both
+  end
 end

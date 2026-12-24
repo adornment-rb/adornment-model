@@ -46,6 +46,8 @@ module Adornment
     # - `required:` is true unless the field has `default:` (a frozen literal, nil included) or
     #   `default_factory:` (a Proc), present only when declared; and `location:` ("path:line" of its `Field(...)`) when it is known (the same
     #   String object for every class that inherits the field).
+    # - `title:`, `description:`, `examples:` and `deprecated:` of a field, and the class's `description:`, are
+    #   for the JSON Schema ({Schema::Documentation}), present only when declared. Engines pass over them.
     # - Inheritance: `fields` are the root ancestor's, in their order, then each subclass's. A
     #   subclass's `Field` for an inherited name replaces that field entirely, in its place; new
     #   names follow. `config` is the parent's with the subclass's `Adornment::Model[...]` keys

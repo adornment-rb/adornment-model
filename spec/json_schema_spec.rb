@@ -176,4 +176,29 @@ RSpec.describe "JSON Schema" do
   it "titles a field after its name" do
     expect(Model::JSONSchema.title(:item_id)).to eq("Item Id")
   end
+
+  it "leaves out a default that JSON cannot write: text that is not UTF-8, or more than 100 levels" do
+    deep = 120.times.inject(1) { |inner, _| [inner] }
+    broken = "caf\xE9"
+    holder = dto("Unwritable") do
+      Field(Any, default: broken)
+      attr_reader :text
+
+      Field(List[Any], default: [{ broken => 1 }])
+      attr_reader :name
+
+      Field(Any, default: deep)
+      attr_reader :deep
+
+      Field(Any, default: "café")
+      attr_reader :fine
+    end
+    nesting = dto("Nesting") { Field(Unwritable, default: holder.new); attr_reader :inner }
+    [holder, holder.cased(:camel)].each do |each|
+      expect(each.json_schema["properties"].transform_values { |property| property["default"] }).to eq("text" => nil, "name" => nil, "deep" => nil, "fine" => "café")
+      expect(each.json_schema["properties"].select { |_, property| property.key?("default") }.keys).to eq(["fine"])
+    end
+    expect(nesting.json_schema["properties"]).to eq("inner" => { "$ref" => "#/$defs/Unwritable" })
+    expect(holder.new.text).to eq(broken) # still the default
+  end
 end

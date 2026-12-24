@@ -32,6 +32,10 @@ module Adornment
       # @return [Hash] the configuration keys this class itself set
       def model_overrides = @__model_overrides || {}.freeze
 
+      # @api private
+      # @return [String, nil] the description this class itself states (`Adornment::Model[description: ...]`)
+      def model_description = @__model_description
+
       # @return [Boolean] whether the class is compiled (its fields are fixed)
       def model_compiled? = @__model_compiled == true
 

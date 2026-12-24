@@ -46,4 +46,18 @@ RSpec.describe "Public API snapshot (0.1.0)" do
       expect(symbols.validate(id: 1).to_h.keys).to eq([:id])
     end
   end
+
+  describe "descriptions (since 0.2.2)" do
+    it "takes title:, description:, examples: and deprecated: on a Field, and description: in Model[...]" do
+      klass = dto("Described", description: "A thing.") do
+        Field(Integer, title: "T", description: "D", examples: [1], deprecated: true)
+        attr_reader :a
+      end
+      expect(klass.json_schema.except("$schema"))
+        .to eq("type" => "object", "title" => "Described", "description" => "A thing.", "required" => ["a"],
+               "properties" => { "a" => { "type" => "integer", "title" => "T", "description" => "D", "examples" => [1], "deprecated" => true } })
+      expect(klass.schema[:description]).to eq("A thing.")
+      expect(klass.schema[:fields].first).to include(title: "T", description: "D", examples: [1], deprecated: true)
+    end
+  end
 end
