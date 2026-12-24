@@ -41,7 +41,7 @@ module Adornment
       def self.check(overrides)
         overrides.each do |key, value|
           choices = self::CHOICES[key]
-          raise ArgumentError, "unknown Model configuration #{key}: (known: #{self::CHOICES.keys.map { |k| "#{k}:" }.join(', ')})" unless choices
+          raise ArgumentError, "unknown Model configuration #{key}: (known: #{[*self::CHOICES.keys, :description].map { |k| "#{k}:" }.join(', ')})" unless choices
 
           if choices == :seconds
             next if value.nil? || ((value.instance_of?(Integer) || value.instance_of?(Float)) && value.finite? && value.positive?)
@@ -72,17 +72,29 @@ module Adornment
     class Configuration < Module
       # @return [Hash] the given configuration keys (frozen)
       attr_reader :overrides
+      # @return [String, nil] what the class is, for its JSON Schema. Not configuration: it does not say how the
+      #   class validates, and a subclass does not inherit it
+      attr_reader :description
 
-      # @param overrides [Hash]
+      # @param given [Hash] configuration keys, and `description:`
       # @raise [ArgumentError] for unknown keys or values
-      def initialize(overrides)
+      def initialize(given)
         super()
-        @overrides = Config.check(overrides)
+        @overrides = Config.check(given.except(:description))
+        if given.key?(:description)
+          problem = Schema::Documentation.problem(:description, given[:description])
+          raise ArgumentError, problem if problem
+
+          @description = Frozen.copy(given[:description])
+        end
         freeze
       end
 
       # @return [String] e.g. `Adornment::Model[mode: :strict]`
-      def inspect = "Adornment::Model[#{@overrides.map { |k, v| "#{k}: #{v.inspect}" }.join(', ')}]"
+      def inspect
+        given = @description ? @overrides.merge(description: @description) : @overrides
+        "Adornment::Model[#{given.map { |k, v| "#{k}: #{v.inspect}" }.join(', ')}]"
+      end
       alias to_s inspect
 
       private
@@ -101,6 +113,7 @@ module Adornment
         end
         # Only this class's own keys: the parent's configuration is merged under them when read.
         base.instance_variable_set(:@__model_overrides, base.model_overrides.merge(@overrides).freeze)
+        base.instance_variable_set(:@__model_description, @description) if @description
       end
 
       def extend_object(_base) = raise(ArgumentError, "use include #{inspect}, not extend")

@@ -1,8 +1,8 @@
-# adornment-model codegen: proposal (step 1, for approval)
+# adornment-model codegen: the design
 
-Status: approved 2026-10-21 (answers at the end); phases 1 (flat scalars), 2 (optional
-fields, defaults), 3 (nested DTOs) and 4 (lists) are built. The "As built" sections list where
-the code differs from the examples below.
+How the default engine works, and why. Sections 0 to 10 are the design approved on 2026-10-21, before the
+code; all of it is built. The sections after them say what was built, where it differs, and what holds since.
+What is still to be done is in [plan.md](plan.md).
 
 ## 0. The gem
 
@@ -506,8 +506,7 @@ Where the phase-1 code differs from, or adds to, the sections above:
   The valid path with every key given is unchanged from phase 1.
 - **Schema:** each field has `required:` and `optional:`, and `default:` or `default_factory:` only
   when declared.
-- **Failure storage:** unchanged (Hash of path Arrays); the Array-of-Errors alternative is in
-  [failure-storage-proposal.md](failure-storage-proposal.md), for a decision before phase 3.
+- **Failure storage:** unchanged (Hash of path Arrays) until phase 3.
 
 ## As built (phase 3: nested DTOs)
 
@@ -532,15 +531,17 @@ Where the phase-1 code differs from, or adds to, the sections above:
   surface at the parent's first use. A class nested in itself (directly or through others)
   compiles once: a `@__model_compiling` mark stops the recursion. Validating deeply recursive
   input has no depth limit (as plain Ruby recursion).
-- **Failures:** the Array-of-Errors storage of
-  [failure-storage-proposal.md](failure-storage-proposal.md), adopted at the start of this phase.
+- **Failures:** an Array of frozen `Error`s that know their path, instead of the Hash of path Arrays, whose keys
+  cost most of a failure. `Failure#errors` is that Array, and `to_h` builds the Hash for whoever wants it. A nested
+  failure is one node, and paths are joined when the errors are read. Flat invalid input ran 1.5 to 1.8 times as
+  fast as with the Hash, 1.85 to 2.3 with YJIT.
 
 ## Robustness: `validate` never raises, never returns a wrong result (2026-10-22)
 
 The invariant, for any input value: `validate` returns a DTO whose fields hold only values of
 their declared types, or a Failure that renders. It never raises. `validate!` raises only
-`ValidationError`. The review's findings (docs/app-review-2026-10-22.md, R1–R3) were cases of
-it; each fix is its own commit.
+`ValidationError`. A review on 2026-10-22 found three cases that broke
+it (R1 to R3 in the conformance suite's `robustness.rb`); each fix is its own commit.
 
 **Rules the generated code and coercers follow:**
 - **Types** are tested with `Module#===` (`Integer === v`), never a method of the value
@@ -686,7 +687,7 @@ def self.__model_validate_str(input, depth = 0)
   limit was crossed, instead of a SystemStackError.
 - **Why 256** (corrected 2026-10-22; the first version accepted up to 10_000). Validation
   recurses in Ruby, one frame per level, and reading the errors recurses through the nodes.
-  The range was wrong, as `docs/app-review-2026-10-22.md` (R4) reported: `max_depth: 10_000`
+  The range was wrong, as the review of that day reported: `max_depth: 10_000`
   overflowed on 10,000-level input. Measured on Ruby 4.0.5, interpreter and YJIT alike except
   where noted:
 

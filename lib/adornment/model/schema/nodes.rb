@@ -67,7 +67,8 @@ module Adornment
             case kind
             when :any
               unless constraints.empty?
-                raise DefinitionError, "Any has no constraints, got #{constraints.keys.map { |option| "#{option}:" }.join(', ')}"
+                unknown = constraints.keys.filter_map { |option| Keywords.unknown(option) }.first
+                raise DefinitionError, unknown || "Any has no constraints, got #{constraints.keys.map { |option| "#{option}:" }.join(', ')}"
               end
 
               return node(kind, type, constraints, validators).merge(nullable: true) # nil is a value like any other
@@ -176,6 +177,9 @@ module Adornment
           # The node of the type inside a `List[...]`, `Map[...]` or `Key[...]`, whose keywords are its.
           def inside(container, type)
             options = container.options
+            described = options.keys & Documentation::KEYWORDS
+            raise DefinitionError, "#{container.inspect}: #{described.first}: belongs to Field" unless described.empty?
+
             validators = options.key?(:validate) ? validator_names(container, options[:validate]) : NO_VALIDATORS
             build(type, options.except(:validate), validators)
           end

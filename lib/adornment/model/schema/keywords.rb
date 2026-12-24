@@ -10,7 +10,7 @@ module Adornment
       # @api private
       module Keywords
         # Keywords that are not constraints: where they go, when given in the wrong place.
-        NOT_CONSTRAINTS = %i[default validate format key].freeze
+        NOT_CONSTRAINTS = [:default, :validate, :format, :key, *Documentation::KEYWORDS].freeze
         # A type that holds others => what it is called, what it holds, and the bounds of its size.
         CONTAINERS = { list: %i[list items min_items max_items], map: %i[map values min_entries max_entries] }.freeze
         private_constant :CONTAINERS
@@ -53,6 +53,16 @@ module Adornment
             raise DefinitionError, "#{min}: #{constraints[min]} is greater than #{max}: #{constraints[max]}"
           end
 
+          # @param option [Symbol]
+          # @return [String, nil] for what is no keyword of any type: that, and the one it may be meant for
+          def unknown(option)
+            known = Constraints::OPTIONS.keys + NOT_CONSTRAINTS
+            return if known.include?(option)
+
+            suggestion = DidYouMean::SpellChecker.new(dictionary: known.map(&:to_s)).correct(option.to_s).first
+            "unknown keyword #{option}:#{"; did you mean #{suggestion}:?" if suggestion}"
+          end
+
           # @param type [Object] the field's type
           # @return [String] where a `validate:` given to Field goes
           def misplaced_validate(type)
@@ -87,14 +97,10 @@ module Adornment
               return "#{option}: applies to Map, not #{name}; it goes where the map is used: on the Field, or in the List[...] or Map[...] that holds it"
             end
 
-            if Constraints::OPTIONS.key?(option) || NOT_CONSTRAINTS.include?(option)
+            unknown(option) || begin
               allowed = Constraints::KINDS.fetch(kind).options.map { |each| "#{each}:" }
-              return "#{option}: is not a constraint of #{name} fields (allowed: #{allowed.empty? ? 'none' : allowed.join(', ')})"
+              "#{option}: is not a constraint of #{name} fields (allowed: #{allowed.empty? ? 'none' : allowed.join(', ')})"
             end
-
-            known = Constraints::OPTIONS.keys + NOT_CONSTRAINTS
-            suggestion = DidYouMean::SpellChecker.new(dictionary: known.map(&:to_s)).correct(option.to_s).first
-            "unknown keyword #{option}:#{"; did you mean #{suggestion}:?" if suggestion}"
           end
         end
       end

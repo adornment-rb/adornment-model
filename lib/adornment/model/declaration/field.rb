@@ -17,6 +17,8 @@ module Adornment
     #
     # - `default: Unset`: a missing key is told apart from a nil one ({Unset}).
     # - `key: "services.id"`: the field's name outside Ruby ({Config#names} sets it for a whole class).
+    # - `title:`, `description:`, `examples:`, `deprecated:`: what the field's JSON Schema says about it
+    #   ({Schema::Documentation}); nothing else reads them.
     #
     # A default never replaces an explicit `nil`: that is a type error unless the type is `Optional`.
     #
@@ -75,7 +77,8 @@ module Adornment
       # @param type [Class, Module, List::Type] a type, or `List[item, **item_constraints]`
       # @param default [Object, Proc] a literal, or a zero-argument factory
       # @param key [String, nil] the field's name in String-keyed input, JSON and JSON Schema
-      # @param constraints [Hash{Symbol => Object}] the type's constraints
+      # @param constraints [Hash{Symbol => Object}] the type's constraints, and the
+      #   {Schema::Documentation::KEYWORDS}
       # @raise [DefinitionError] naming the `Field(...)` line: for an unsupported type, a keyword
       #   that does not apply to its type or is unknown, or a value of the wrong kind
       def initialize(type, default: NONE, key: nil, **constraints)
@@ -91,8 +94,11 @@ module Adornment
 
           raise DefinitionError, "key: must be a String of letters, digits, _, - and ., got #{key.inspect}" unless key.nil? || (key.is_a?(String) && KEY.match?(key))
 
+          documentation = constraints.slice(*Schema::Documentation::KEYWORDS)
+          constraints = constraints.except(*documentation.keys)
           node = Schema::Nodes.build(type, constraints)
           Schema::Defaults.check(node, default) unless default.equal?(NONE)
+          documentation = Schema::Documentation.check(documentation)
         rescue DefinitionError => e
           raise DefinitionError, location ? "#{location}: #{e.message}" : e.message
         end
@@ -100,6 +106,8 @@ module Adornment
         @default = default unless default.equal?(NONE)
         @key = key.dup.freeze if key
         @constraints = constraints
+        # Only when there is any: a subclass (adornment-api's parameters) may have such options of its own.
+        @documentation = documentation unless documentation.empty?
         DECLARED_AT[self] = location if location && self.class.attaches?
       end
 
@@ -111,6 +119,10 @@ module Adornment
 
       # @return [String, nil] the field's own name outside Ruby
       def key = @key
+
+      # @return [Hash{Symbol => Object}] the {Schema::Documentation::KEYWORDS} it was given, `examples:` as
+      #   JSON reads them back
+      def documentation = @documentation || Schema::Documentation::NOTHING
 
       # @return [Boolean] whether the default is a factory
       def factory? = @default.is_a?(Proc)

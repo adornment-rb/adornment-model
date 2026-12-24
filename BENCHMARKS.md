@@ -1,6 +1,6 @@
 # Benchmarks
 
-Version 0.2.1 (the tables are of 0.2.0 unless their section says otherwise): flat scalars, optional fields and defaults, nested DTOs, lists, invalid input, `validate_json`,
+Version 0.2.2, which generates the same methods as 0.2.1 (the tables are of 0.2.0 unless their section says otherwise): flat scalars, optional fields and defaults, nested DTOs, lists, invalid input, `validate_json`,
 `validate_attributes`, `to_h` and `to_wire`, the codegen and rules engines, and 0.2.0 against 0.1.0.
 
 ## How to run

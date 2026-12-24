@@ -7,7 +7,7 @@ Depends on adornment-core and json. Ruby >= 3.3.
 The design is in [docs/codegen-proposal.md](docs/codegen-proposal.md); speed in
 [BENCHMARKS.md](BENCHMARKS.md).
 
-Version 0.2.0, a beta ([CHANGELOG.md](CHANGELOG.md)): scalar fields, times and dates, nested DTOs, lists,
+Version 0.2.2, a beta ([CHANGELOG.md](CHANGELOG.md)): scalar fields, times and dates, nested DTOs, lists,
 maps, `Optional`, `AnyOf`, `Any` and defaults, inheritance, custom validators, key casing,
 `validate_json`, `validate_attributes`, `to_h`, `to_json`, JSON Schema and `TypeAdapter`.
 
@@ -52,7 +52,7 @@ User.__model_source                                        # the generated code
 
 ## Declaring
 
-- `include Adornment::Model[mode:, extra:, keys:, max_depth:, pattern_timeout:, frozen:]`: `mode: :lax` (default) coerces text and
+- `include Adornment::Model[mode:, extra:, keys:, max_depth:, pattern_timeout:, frozen:, description:]`: `mode: :lax` (default) coerces text and
   numbers with the rules in `Coerce::LAX` (Boolean: the Integers 1 and 0,
   and `true`/`false`, `1`/`0`, `yes`/`no`, `on`/`off`, `t`/`f`, `y`/`n` in any case); `:strict`
   takes exact types only. `extra: :ignore`
@@ -66,6 +66,8 @@ User.__model_source                                        # the generated code
   (strings), `in:` (Integer, Float, String, Symbol), `min_items: max_items:` (lists),
   `min_entries: max_entries:` (maps).
   **Keyword arguments constrain the type immediately to their left.**
+- `title: description: examples: deprecated:` on a `Field`, and `description:` in `Adornment::Model[...]`, are for
+  the [JSON Schema](#descriptions) and change nothing about validation.
 - `max_depth:` (default 64, at most 256): for classes that nest themselves (directly, through
   others, through a list or through an `AnyOf`), how deep one input may go; deeper input is a
   `depth_exceeded` error. The default fits a Fiber's stack on every engine. Above about 110, some
@@ -631,6 +633,39 @@ that nests itself refers to `"#"`). The schema is read from the IR only.
 | `in:` | `enum` (Symbols as Strings) |
 | `pattern:` | `pattern`, as ECMA-262 writes it: `\A` and `\z` as `^` and `$`, `\h` as `[0-9a-fA-F]`. Left out for a Regexp with a flag (`/i`, `/m`, `/x`) or other syntax only Ruby has (`[[:alpha:]]`, `(?>...)`, `a++`): write `/\A[a-zA-Z]+\z/`, not `/\A[a-z]+\z/i`, to have it documented |
 
+### Descriptions
+
+A field and a class can say what they are:
+
+```ruby
+class Product
+  include Adornment::Model[description: "Something the shop sells."]
+
+  Field String, title: "SKU", description: "Printed on the *label*.", examples: ["A-1", "B-20"]
+  attr_reader :sku
+
+  Field Optional[String], default: nil, deprecated: true
+  attr_reader :nickname
+end
+
+Product.json_schema["description"]       # => "Something the shop sells."
+Product.json_schema["properties"]["sku"]
+# => {"type" => "string", "title" => "SKU", "description" => "Printed on the *label*.", "examples" => ["A-1", "B-20"]}
+```
+
+- `title:` replaces the generated one ("Sku"). `title:` and `description:` are written as they are, Markdown too.
+  All four show in both modes and in every casing, beside the `$ref` when the type is a model class.
+- `examples:` are values as they are sent. They are not checked against the type, and names in them are not
+  renamed in a casing. When the type has a Time or Date with a `format:` in it, `:output` leaves them out: output is
+  ISO 8601.
+- On a Time or Date with a `format:`, your `description:` replaces the generated one, which is what names the format:
+  say it in yours. `examples:` replaces the generated examples.
+- A subclass inherits a field with its text, and a `Field` for an inherited name replaces all of it. It does not
+  inherit the class's description.
+- They describe a field, so they go on the `Field`, not inside `List[...]` or `Map[...]`, nor on a `TypeAdapter`.
+
+### Definitions elsewhere
+
 `Adornment::Model::JSONSchema::Generator.new(prefix:, namer:)` places definitions elsewhere
 (`prefix: "#/components/schemas/"`, `namer: ->(klass, mode) { ... }`): `ref(klass, mode)` returns
 a `$ref`, `definitions` every definition referenced so far, `node(type_node, mode)` the schema
@@ -650,7 +685,8 @@ ids.validate!(%w[0])          # raises Adornment::Model::ValidationError
 ids.json_schema               # => {"type" => "array", "items" => {...}, "maxItems" => 10}
 ```
 
-Mistakes raise when it is built, as at a `Field` line. Each error's `input` is read from the
+Mistakes raise when it is built, as at a `Field` line. What belongs to a field and not to its type is one:
+`default:`, `key:` and the [descriptions](#descriptions). Each error's `input` is read from the
 value.
 
 A `Field` already built (`TypeAdapter[field]`, no keywords) gives its type and constraints; its

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # `validate` never raises and never returns a wrong result, whatever the input values
-# (docs/app-review-2026-10-22.md, R1-R3). The input-value fuzz spec checks the same invariant
+# (R1-R3: what a review found on 2026-10-22). The input-value fuzz spec checks the same invariant
 # broadly; these are the reported cases.
 # In Adornment::Model lexically, so class bodies written as blocks resolve List and Boolean.
 module Adornment::Model

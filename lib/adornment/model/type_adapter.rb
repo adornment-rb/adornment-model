@@ -19,10 +19,15 @@ module Adornment
     # `TypeAdapter[List[UserIn], casing: :camel]` reads `[{"fullName" => ...}]`.
     #
     # A {Field} already built (a subclass's included, such as adornment-api's parameters) gives its
-    # type and constraints. Its default is not used: there is no key to be missing.
+    # type and constraints. Its default is not used: there is no key to be missing. Nor is what it says
+    # about itself ({Schema::Documentation}), which is for whoever uses the value.
     #
     #   Adornment::Model::TypeAdapter[Adornment::Model::Field.new(Integer, gt: 0)]
     class TypeAdapter
+      # The keywords of `Field` that say something about the field, not about its type.
+      OF_A_FIELD = [:default, :key, *Schema::Documentation::KEYWORDS].freeze
+      private_constant :OF_A_FIELD
+
       # @return [Hash] the type's IR node (see {IR})
       attr_reader :node
       # @return [Symbol] the key casing of the model classes inside the type ({Casing::STYLES})
@@ -32,7 +37,7 @@ module Adornment
       # @param mode [Symbol] `:lax` (default) or `:strict`
       # @param casing [Symbol] one of {Casing::STYLES} (`:declared`, the default: the declared names)
       # @param constraints [Hash] the type's keywords, as `Field` takes them
-      # @raise [DefinitionError]
+      # @raise [DefinitionError] for a mistake in the type, and for a keyword that belongs to a field
       def self.[](type, mode: :lax, casing: :declared, **constraints) = new(type, mode: mode, casing: casing, **constraints)
 
       def initialize(type, mode: :lax, casing: :declared, **constraints)
@@ -40,6 +45,9 @@ module Adornment
         if type.is_a?(Field)
           raise ArgumentError, "a built Field takes no keywords, got #{constraints.keys.map { |k| "#{k}:" }.join(', ')}" unless constraints.empty?
         else
+          misplaced = constraints.keys & OF_A_FIELD
+          raise DefinitionError, "#{type.inspect}: #{misplaced.first}: belongs to Field; a TypeAdapter describes a type" unless misplaced.empty?
+
           type = Field.new(type, **constraints)
         end
         prepare(node_of(type), mode, casing)

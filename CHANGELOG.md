@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.2 (2026-12-24)
+
+- `Field` takes `title:`, `description:`, `examples:` and `deprecated:`, and `Adornment::Model[...]` takes a
+  `description:` of the class. They are in the JSON Schema, in both modes, and in `Klass.schema` (the IR, whose
+  version stays 9). Nothing else reads them: validation, `to_h`, errors and the generated methods are as they were.
+  On a Time or Date with a `format:`, they replace the generated description and examples.
+- A misspelt keyword on an `Any` field is an "unknown keyword" with the one that was meant, as on any other type. It
+  was "Any has no constraints".
+- Fixed: `json_schema` raised a `JSON::GeneratorError` or `JSON::NestingError` for a class with a default that JSON
+  cannot write: an `Any` with text that is not valid UTF-8, or nested deeper than 100 levels. Such a default is left
+  out, as any other that JSON cannot hold.
+- `TypeAdapter[Integer, default: 1]` and `key:` are a `DefinitionError`. Both were accepted and did nothing. A built
+  `Field` that has them is taken as before.
+
 ## 0.2.1 (2026-12-23)
 
 - Fixed: `json_schema` copied a `pattern:` that ECMA-262 reads differently, or not at all: `/\Aab\h+\z/` was

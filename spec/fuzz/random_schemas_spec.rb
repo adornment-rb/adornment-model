@@ -35,6 +35,19 @@ RSpec.describe Model::RandomSchemas do
     expect(classes.map { |klass| Model::IR.build(klass, warn: false)[:features] }.uniq).to eq([[]])
   end
 
+  it "gives some fields and classes a description, and takes no random number for it" do
+    schemas = exercise(described_class.new(Random.new(7)), 6).map { |klass| Model::IR.build(klass, warn: false) }
+    keywords = schemas.flat_map { |ir| ir[:fields].flat_map { |field| field.keys & Model::Schema::Documentation::KEYWORDS } }
+    expect(keywords.uniq).to match_array(Model::Schema::Documentation::KEYWORDS)
+    expect(schemas.partition { |ir| ir.key?(:description) }).to all(satisfy { |part| part.size > 3 })
+
+    with, without = Array.new(2) { Random.new(7) }
+    exercise(described_class.new(with), 6)
+    stub_const("#{described_class}::DOCUMENTATION", [{}])
+    expect(exercise(described_class.new(without), 6).none?(&:model_description)).to be(true)
+    expect(with).to eq(without) # the same state after the same schemas and inputs
+  end
+
   it "refuses a feature the IR does not have" do
     expect { described_class.new(Random.new(1), features: %i[lists colour]) }.to raise_error(ArgumentError, /unknown features: \[:colour\]/)
   end
