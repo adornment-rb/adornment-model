@@ -41,7 +41,8 @@ jobs:
       - name: Versions
         # Fails when the job does not run the json it names, or YJIT is not what it says.
         run: |
-          bundle exec ruby -rjson -e '
+          bundle exec ruby -e '
+            require "json" # not -rjson: Ruby 4.1 may load that before Bundler picks the version
             default = Gem::Specification.default_stubs("json*.gemspec").first.version
             version = Gem::Version.new(JSON::VERSION)
             oldest = default >= Gem::Version.new("2.13") ? version == default : version.segments.first(2) == [2, 13]
