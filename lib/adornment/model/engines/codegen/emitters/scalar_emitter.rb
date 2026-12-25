@@ -33,10 +33,11 @@ module Adornment
             kind = node[:kind]
             x = at.var
             exact = Conditions.exact(kind, x, trusted: at.trusted?)
-            coercer = coercer_ref(node, at)
-            return check(at, "!#{exact}", Messages::TYPE_CODES.fetch(kind)) unless coercer
+            found = coercer(node, at)
+            return check(at, "!#{exact}", Messages::TYPE_CODES.fetch(kind)) unless found
 
-            codes = Messages.type_codes(kind, true)
+            coercer = coercer_ref(node, at, found)
+            codes = Messages.type_codes(kind, Coerce.reads_text?(found))
             return check(at, "!#{exact} && MODEL_INVALID.equal?(#{x} = #{coercer}.coerce(#{x}))", codes.first) if codes.one?
 
             # Which of them depends on the value given, kept in `given` on the coercion path only.
@@ -49,13 +50,12 @@ module Adornment
             end
           end
 
-          # The reference to the type's coercer, or nil: one per kind, or per value when it reads the type's own
-          # formats or members.
-          def coercer_ref(node, at)
-            found = coercer(node, at) or return
-
+          # The reference to the type's coercer: one per kind, or per value when it reads the type's own
+          # formats or members (another one for JSON, where that makes a difference).
+          def coercer_ref(node, at, found)
             key = if at.key? then [:key_coercer, node[:kind], at.trusted?]
-                  elsif node[:format] || node[:members] then [:coercer, node[:kind], *at.scope, :format]
+                  elsif node[:members] then [:coercer, node[:kind], *at.scope, at.trusted?]
+                  elsif node[:format] then [:coercer, node[:kind], *at.scope, :format]
                   else [:coercer, node[:kind]]
                   end
             ref(*key) { found }

@@ -252,6 +252,85 @@ module Adornment::Model
         expect(count.(klass, "name" => { "like" => "a" })).to eq([klass, nil])
         expect(count.(expression, nested(2))).to eq([expression, 0])
       end
+
+      # Two classes that contain each other: both are tried on every value, and each tries both on what is inside.
+      describe "in more than one of the types" do
+        # `UnionAnd` and `UnionOr`, told apart by their last field, and how often a field of either was read.
+        def operators(*others, **config)
+          reads = [0]
+          both = { "UnionAnd" => "and", "UnionOr" => "or" }.map { |name, kind| [dto(name, **config), kind] }
+          both.each do |klass, kind|
+            klass.class_eval do
+              Field(Integer, default: 0); attr_reader :rank
+              Field(List[AnyOf[Integer, UnionAnd, UnionOr, *others]]); attr_reader :all_items
+              Field(String, in: [kind]); attr_reader :kind
+              Validates(:rank)
+              define_singleton_method(:count) { |value| (reads[0] += 1) && value }
+            end
+          end
+          [UnionAnd, reads]
+        end
+
+        def group(kind, *items) = { "rank" => 1, "all_items" => items, "kind" => kind }
+        def chain(levels, leaf) = group("and", levels.times.inject(leaf) { |inner, _| group("or", inner) })
+
+        it "reads each value once for each type, however deep the input, taken or refused" do
+          [{}, { frozen: false }].each do |config|
+            klass, reads = operators(**config)
+            camel = ->(value) { value.is_a?(Hash) ? value.to_h { |key, each| [key == "all_items" ? "allItems" : key, each.is_a?(Array) ? each.map(&camel) : each] } : value }
+            { 1 => false, "x" => true }.each do |leaf, refused|
+              input = chain(12, leaf)
+              [-> { klass.validate(input) }, -> { klass.validate_json(JSON.generate(input)) }, -> { klass.validate_to_h(input) },
+               -> { klass.cased(:camel).validate(camel.(input)) }].each do |validation|
+                reads[0] = 0
+                expect([validation.call.is_a?(Model::Failure), config, leaf]).to eq([refused, config, leaf])
+                # Two types, for the field of each: 4 at a level. A taken class that is not frozen is built again.
+                expect(reads[0]).to be <= (config.empty? ? 4 * 13 : 4 * 13 * 13)
+              end
+            end
+          end
+        end
+
+        it "gives every value its own type" do
+          klass, = operators
+          input = group("and", 1, group("or", 2, group("and", 3)), group("and", group("or"), 4))
+          expect(klass.validate(input).to_wire).to eq(input)
+          expect(klass.validate(input).all_items.map(&:class)).to eq([Integer, UnionOr, UnionAnd])
+          expect(error_list(klass.validate(group("and", 1, group("or", group("nor")), group("or"))))).to eq([[[:all_items, 1], :union_type]])
+          untouched = Object.new
+          def untouched.hash = raise("called")
+          expect(klass.validate(chain(4, 1).merge("other" => untouched))).to be_a(klass)
+          expect(error_list(klass.validate(chain(4, untouched)))).to eq([[[:all_items, 0], :union_type]])
+        end
+
+        it "counts the depth of an object where it is, also of one given in two places or inside itself" do
+          klass, = operators(max_depth: 5)
+          two = group("or", group("or", 1))
+          fits = chain(3, two)["all_items"][0]
+          deep = chain(4, two)["all_items"][0]
+          expect(klass.validate(group("and", group("or", group("or", two)), fits))).to be_a(klass)
+          expect(error_list(klass.validate(group("and", group("or", group("or", two), deep))))).to eq([[[:all_items, 0], :union_type]])
+          expect(error_list(klass.validate(group("and", deep, fits)))).to eq([[[:all_items, 0], :union_type]])
+          circle = group("or")
+          circle["all_items"] << circle
+          expect(error_list(klass.validate(group("and", circle)))).to eq([[[:all_items, 0], :union_type]])
+        end
+
+        it "builds an instance for each place that holds the same object, when it is not frozen" do
+          leaf = dto("UnionLeaf", frozen: false) { Field(String); attr_reader :name }
+          [[operators(frozen: false)[0], group("or", 1)], [operators(leaf)[0], { "name" => "x" }]].each do |klass, given|
+            one, two = klass.validate(group("and", group("or", group("or", given, given)))).all_items[0].all_items[0].all_items
+            expect(one).to eq(two)
+            expect(one).not_to equal(two)
+          end
+          # In a field of its own, with types that never lead to the others.
+          %w[UnionLeft UnionRight].each { |name| dto(name) { Field(AnyOf[Integer, const_get(name)]); attr_reader :"#{name.downcase}" } }
+          box = dto("UnionBox") { Field(List[AnyOf[UnionLeft, UnionRight, UnionLeaf]]); attr_reader :boxed }
+          given = { "boxed" => [{ "name" => "x" }] * 2 }
+          one, two = operators(box)[0].validate(group("and", group("or", group("or", given)))).all_items[0].all_items[0].all_items[0].boxed
+          expect(one).not_to equal(two)
+        end
+      end
     end
 
     it "refuses declarations that mean nothing" do
@@ -260,6 +339,111 @@ module Adornment::Model
       expect { Field.new(AnyOf[String, Any]) }.to raise_error(DefinitionError, /cannot be a member/)
       expect { Field.new(AnyOf[String, Integer], min_length: 1) }.to raise_error(DefinitionError)
       expect { Field.new(AnyOf[String, Integer, in: [1]]) }.to raise_error(DefinitionError, /goes on the Field/)
+    end
+
+    # JSON has no dates, times or symbols, and one kind of number: what it writes for them is read as they are,
+    # as a field of the type reads it.
+    describe "what JSON writes as text or as a whole number" do
+      # validate_json's result, which is validate's of the parsed document in a lax class.
+      def read(klass, value)
+        result = klass.validate_json(JSON.generate({ "v" => value }))
+        parsed = klass.validate(JSON.parse(JSON.generate({ "v" => value })))
+        expect([result, result.failure? && result.errors]).to eq([parsed, parsed.failure? && parsed.errors])
+        result
+      end
+
+      it "reads dates, times, symbols and whole numbers, alone and in lists and maps" do
+        [[AnyOf[Integer, Date], "2026-10-25", Date.new(2026, 10, 25)],
+         [AnyOf[Boolean, Time], "2026-10-25T10:00:00Z", Time.utc(2026, 10, 25, 10)],
+         [AnyOf[Integer, Symbol], "open", :open],
+         [AnyOf[Float, String], 1, 1.0],
+         [AnyOf[Integer, List[Date]], %w[2026-10-25], [Date.new(2026, 10, 25)]],
+         [AnyOf[String, List[Float]], [1, 2.5], [1.0, 2.5]],
+         [AnyOf[Integer, Map[Integer, Symbol]], { "1" => "a" }, { 1 => :a }],
+         [AnyOf[Integer, List[AnyOf[Boolean, Date]]], [true, "2026-10-25"], [true, Date.new(2026, 10, 25)]]].each do |type, given, stored|
+          klass = dto("UnionRead") { Field(type); attr_reader :v }
+          result = read(klass, given)
+          expect([type, result.failure? ? result.errors : result.v]).to eql([type, stored])
+          expect(result.v).to be_frozen
+          expect(klass.validate_to_h("v" => given)).to eq(result.to_h)
+        end
+      end
+
+      it "reads a date by its format:, and refuses text that is none, and the type's constraints" do
+        klass = dto("UnionDated") { Field(AnyOf[Integer, List[Date, format: "%d/%m/%Y", ge: Date.new(2020)]]); attr_reader :v }
+        expect(read(klass, ["25/10/2026"]).v).to eq([Date.new(2026, 10, 25)])
+        [["2026-10-25"], ["30/02/2026"], ["25/10/2019"], ["soon"], "25/10/2026"].each { |v| expect(codes(read(klass, v))).to eq([:v] => :union_type) }
+      end
+
+      it "keeps a value that already is one of the types, wherever that type stands" do
+        [[AnyOf[Float, Integer], 1], [AnyOf[Integer, Float], 1.5], [AnyOf[Date, String], "2026-10-25"], [AnyOf[Symbol, String], "a"],
+         [AnyOf[List[Float], List[Integer]], [1, 2]], [AnyOf[Map[String, Float], Map[String, Integer]], { "a" => 1 }]].each do |type, given|
+          expect([type, read(dto("UnionKept") { Field(type); attr_reader :v }, given).v]).to eql([type, given])
+        end
+      end
+
+      it "converts nothing else" do
+        klass = dto("UnionExact") { Field(AnyOf[Integer, Float, Boolean, Date]); attr_reader :v }
+        ["5", "1.5", "true", "", nil, [], {}].each { |v| expect([v, codes(read(klass, v))]).to eq([v, { [:v] => :union_type }]) }
+        whole = dto("UnionWhole") { Field(AnyOf[Integer, Date]); attr_reader :v }
+        expect(codes(read(whole, 1.0))).to eq([:v] => :union_type)
+        huge = dto("UnionHuge") { Field(AnyOf[Float, Date]); attr_reader :v }
+        expect(codes(read(huge, 10**400))).to eq([:v] => :union_type)
+      end
+
+      it "reads them in a strict class from JSON only" do
+        klass = dto("UnionStrict", mode: :strict) { Field(AnyOf[Float, Date]); attr_reader :v }
+        expect(klass.validate_json('{"v":1}').v).to eql(1.0)
+        expect(klass.validate_json('{"v":"2026-10-25"}').v).to eq(Date.new(2026, 10, 25))
+        [1, "2026-10-25"].each { |v| expect(codes(klass.validate("v" => v))).to eq([:v] => :union_type) }
+        expect(codes(klass.validate_json('{"v":"1"}'))).to eq([:v] => :union_type)
+      end
+
+      it "reads a nested class as its own mode: does, from JSON or not, in the order of the types" do
+        dto("UnionStrictEvent", mode: :strict) { Field(Date); attr_reader :on }
+        dto("UnionLaxEvent") { Field(Date); attr_reader :on }
+        dto("UnionNamed") { Field(Any, default: nil); attr_reader :on }
+        strict = dto("UnionEvents") { Field(List[AnyOf[UnionStrictEvent, UnionNamed]]); attr_reader :v }
+        lax = dto("UnionLaxEvents") { Field(Map[Integer, AnyOf[UnionLaxEvent, UnionNamed]]); attr_reader :v }
+        json = '{"on":"2026-10-25"}'
+        expect(strict.validate_json(%({"v":[#{json}]})).v).to eq([UnionStrictEvent.new(on: Date.new(2026, 10, 25))])
+        expect(strict.validate("v" => [{ "on" => "2026-10-25" }]).v).to eq([UnionNamed.new(on: "2026-10-25")])
+        expect(read(lax, { "1" => { "on" => "2026-10-25" } }).v).to eq(1 => UnionLaxEvent.new(on: Date.new(2026, 10, 25)))
+      end
+
+      it "reads them in a casing" do
+        dto("UnionCasedEvent", mode: :strict) { Field(Date); attr_reader :starts_on }
+        klass = dto("UnionCased") { Field(AnyOf[Float, Date, UnionCasedEvent, Map[Integer, UnionCasedEvent]]); attr_reader :any_value }
+        camel = klass.cased(:camel)
+        day = Date.new(2026, 10, 25)
+        event = UnionCasedEvent.new(starts_on: day)
+        [["2026-10-25", day], [1, 1.0]].each do |given, stored|
+          expect(camel.validate("anyValue" => given).any_value).to eql(stored)
+          expect(camel.validate_json(JSON.generate({ "anyValue" => given })).any_value).to eql(stored)
+        end
+        expect(camel.validate_json('{"anyValue":{"startsOn":"2026-10-25"}}').any_value).to eq(event)
+        expect(camel.validate_json('{"anyValue":{"7":{"startsOn":"2026-10-25"}}}').any_value).to eq(7 => event)
+      end
+
+      # Each class is read once at every level, so the time follows the size of the input.
+      it "reads a class nested in a map or a list once, however deep the input, taken or refused" do
+        reads = 0
+        dto("UnionCounted") do
+          Field(Integer); attr_reader :n
+          Field(AnyOf[Integer, Date, Map[Symbol, UnionCounted], List[AnyOf[Float, UnionCounted]]]); attr_reader :v
+          Validates(:n)
+          define_singleton_method(:count) { |value| (reads += 1) && value }
+        end
+        [->(inner) { { "a" => inner } }, ->(inner) { [inner] }].each do |wrap|
+          { "2026-10-25" => UnionCounted, "x" => Model::Failure }.each do |leaf, outcome|
+            input = 20.times.inject({ "n" => 1, "v" => leaf }) { |inner, _| { "n" => 1, "v" => wrap.(inner) } }
+            [-> { UnionCounted.validate_json(JSON.generate(input)) }, -> { UnionCounted.validate(input) }].each do |validation|
+              reads = 0
+              expect([leaf, validation.call.class, reads]).to eq([leaf, outcome, 21])
+            end
+          end
+        end
+      end
     end
   end
 end

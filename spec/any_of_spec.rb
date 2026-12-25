@@ -57,4 +57,41 @@ RSpec.describe Adornment::Model::AnyOf::Reader do
     expect(nodes.map(&:node)).to match(nodes.map { |node| equal(node) })
     expect(nodes.last[:item][:members].map { |member| member.node[:kind] }).to eq(%i[integer symbol])
   end
+
+  # A Date is text in JSON, and a class has a method of its own for what JSON.parse gives.
+  it "is one of up to three for a node whose types JSON writes in another way or that has a class" do
+    dto("EitherEvent", mode: :strict) { Field(Date); attr_reader :on }
+    klass = dto { Field(AnyOf[Integer, Date, EitherEvent]); attr_reader :v }
+    node = klass.schema[:fields][0][:type]
+    lax, json, strict = [[:lax, false], [:lax, true], [:strict, false]].map { |mode, from_json| Model::Coerce.for(node, mode, from_json) }
+    expect([lax, json, strict].uniq(&:object_id).size).to eq(3)
+    expect(Model::Coerce.for(node, :strict, true)).to equal(json)
+    expect([lax, json, strict].map { |reader| reader.coerce("2026-10-25") }).to eq([Date.new(2026, 10, 25), Date.new(2026, 10, 25), Model::INVALID])
+  end
+
+  # Not in the conformance suite: spec/conformance/validate_to_h_spec.rb reads the inputs of its examples again.
+  it "keeps no result of classes that contain each other for the next call, also after a validator raised" do
+    %i[codegen rules plain].each do |engine|
+      raising = false
+      both = %w[KeptAnd KeptOr].map { |name| dto(name, engine: engine) }
+      both.each do |klass|
+        klass.class_eval do
+          Field(List[AnyOf[Integer, KeptAnd, KeptOr]]); attr_reader :all_items
+          Validates(:all_items)
+          define_singleton_method(:checked) { |value| raising ? raise(NoMemoryError) : value }
+        end
+      end
+      inmost = { "all_items" => [1] }
+      input = 4.times.inject(inmost) { |inner, _| { "all_items" => [inner] } }
+      expect(both[0].validate(input)).to be_a(both[0])
+      inmost["all_items"][0] = "x"
+      expect(both[0].validate(input)).to be_failure
+      raising = true
+      inmost["all_items"][0] = 1
+      expect { both[0].validate(input) }.to raise_error(NoMemoryError)
+      raising = false
+      expect(both[0].validate(input)).to be_a(both[0])
+      expect(Thread.current.keys.grep(/any_of/).to_h { |key| [key, Thread.current[key]] }.values - [nil, 0]).to eq([])
+    end
+  end
 end

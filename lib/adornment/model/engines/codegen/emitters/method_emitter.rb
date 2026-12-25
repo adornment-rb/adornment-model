@@ -42,7 +42,7 @@ module Adornment
             not_a_hash = "return #{refused} unless ::Hash === input"
             return line(not_a_hash) if entry.trusted
 
-            block("unless ::Hash === input && input.instance_of?(::Hash) && ((dflt = input.default) ? false : dflt.nil?) && " \
+            block("unless (plain = ::Hash) === input && input.instance_of?(plain) && ((dflt = input.default) ? false : dflt.nil?) && " \
                   "(input.default_proc ? false : true) && !input.compare_by_identity?") do
               line not_a_hash
               line "given = input"
@@ -52,8 +52,8 @@ module Adornment
 
           # An application object is anything but plain data ({Attributes.value?}).
           #
-          # {Unset} is read into a local variable once: a constant in a branch that first runs after YJIT
-          # compiled the method kept that branch slow (a Hash given after objects took three times as long).
+          # {Unset} is read into a local variable once, for the branches that no input took so far ({Emitter}):
+          # a Hash given after objects took three times as long.
           def guard_attributes
             line "unset = MODEL_UNSET"
             line "hash = ::Hash === input"

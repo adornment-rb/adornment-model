@@ -33,10 +33,7 @@ module Adornment
       # Every error, in input order (fields as declared, nested errors at their field, then
       # undeclared keys), each able to read its {Error#input}. Built on each call.
       # @return [Array<Error>] frozen
-      def errors
-        list = @nodes.all?(Error) ? @nodes : Failure.flatten(@nodes, nil, [])
-        list.map { |error| error.bound(self) }.freeze
-      end
+      def errors = Failure.flatten(@nodes, nil, [], self).freeze
 
       # @api private
       # @param error [Error] one of {#errors}
@@ -63,11 +60,14 @@ module Adornment
       alias to_s inspect
 
       class << self
+        # Appends every error of `nodes` to `out`, with `prefix` in front of its path.
         # @api private
-        def flatten(nodes, prefix, out)
+        # @param failure [Failure, nil] what the errors read their {Error#input} from
+        def flatten(nodes, prefix, out, failure = nil)
           nodes.each do |node|
-            if node.instance_of?(Error) then out << (prefix ? prefixed(node, prefix) : node)
-            else node.flatten_into(out, prefix)
+            if !node.instance_of?(Error) then node.flatten_into(out, prefix, failure)
+            elsif prefix then out << prefixed(node, prefix, failure)
+            else out << (failure ? node.bound(failure) : node)
             end
           end
           out
@@ -76,11 +76,11 @@ module Adornment
         # A nested error under `prefix`. A nested class's own `model_type` (its input was not a
         # Hash) takes the message of a nested value, where an instance of the class passes.
         # @api private
-        def prefixed(error, prefix)
+        def prefixed(error, prefix, failure)
           if error.code == :model_type && error.path.empty?
-            Error.new([*prefix].freeze, :model_type, Messages.message(:model_type, error.ctx), error.ctx)
+            Error.new([*prefix].freeze, :model_type, Messages.message(:model_type, error.ctx), error.ctx, failure)
           else
-            Error.new([*prefix, *error.path].freeze, error.code, error.message, error.ctx)
+            Error.new([*prefix, *error.path].freeze, error.code, error.message, error.ctx, failure)
           end
         end
 
@@ -114,12 +114,13 @@ module Adornment
 
       # Appends the inner errors to `out` with this node's prefix in front of their paths.
       # @param outer [Array, nil] the prefix of the enclosing node
-      def flatten_into(out, outer)
+      # @param failure [Failure, nil] see {Failure.flatten}
+      def flatten_into(out, outer, failure)
         prefix = outer ? [*outer, *@prefix] : @prefix
         prefix = [*prefix, @index] unless nil.equal?(@index) # a map key may be a BasicObject, which has no `nil?`
-        if @inner.instance_of?(Failure) then Failure.flatten(@inner.nodes, prefix, out)
-        elsif @inner.instance_of?(Nested) then @inner.flatten_into(out, prefix)
-        else out << Failure.prefixed(@inner, prefix)
+        if @inner.instance_of?(Failure) then Failure.flatten(@inner.nodes, prefix, out, failure)
+        elsif @inner.instance_of?(Nested) then @inner.flatten_into(out, prefix, failure)
+        else out << Failure.prefixed(@inner, prefix, failure)
         end
       end
     end
@@ -134,7 +135,9 @@ module Adornment
         freeze
       end
 
-      def flatten_into(out, outer) = out << Error.new([*outer, @key].freeze, :extra_forbidden, EXTRA_MESSAGE)
+      def flatten_into(out, outer, failure)
+        out << Error.new([*outer, @key].freeze, :extra_forbidden, EXTRA_MESSAGE, nil, failure)
+      end
     end
 
     # The message of an undeclared key.

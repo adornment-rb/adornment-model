@@ -42,11 +42,12 @@ RSpec.describe "Model pattern timeouts" do
     context "with a #{frozen ? '' : 'non-'}frozen Regexp" do
       let(:pattern) { regexp(frozen: frozen) }
       let(:klass) do
-        re = pattern
+        # One object for each field: Ruby 4.1 freezes every Regexp, and fields share a frozen one.
+        re = -> { frozen ? pattern : regexp(frozen: false) }
         dto("Timed") do
-          Field(String, pattern: re)
+          Field(String, pattern: re.call)
           attr_reader :name
-          Field(List[String, pattern: re])
+          Field(List[String, pattern: re.call])
           attr_reader :tags
           Field(Integer, gt: 0)
           attr_reader :id

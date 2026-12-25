@@ -91,12 +91,13 @@ module Adornment
         @coerced = coerced
         @nodes = Messages.type_codes(kind, coerced).to_h { |code| [code, yield(code, Messages.type_ctx(kind, code, formats))] }.freeze
         @only = @nodes.each_value.first if @nodes.size == 1
+        @text = @nodes.fetch(Messages.type_code(kind, coerced, "")) # the same for every text, and most often asked
         freeze
       end
 
       # @param value [Object] the value as given
       # @return [Object] the node of its type error
-      def for(value) = @only || @nodes.fetch(Messages.type_code(@kind, @coerced, value))
+      def for(value) = @only || (::String === value ? @text : @nodes.fetch(Messages.type_code(@kind, @coerced, value)))
     end
 
     # Raised by `validate!` and `new`.

@@ -9,7 +9,7 @@ module Adornment
     # - `install(klass, ir)`: defines the {REQUIRED} methods on the class's singleton class from
     #   its {IR} (frozen plain data: the engine reads nothing else, and never re-normalizes it).
     #
-    # - `value_validator(node, config, casing)`, optional: what validates one value outside any class
+    # - `value_validator(node, config, casing, json: false)`, optional: what validates one value outside any class
     #   (see {.value_validator}). The plain engine's is used for an engine without one.
     #
     # An engine may generate some of its methods on their first call, as codegen does for the key
@@ -64,13 +64,14 @@ module Adornment
         # are read by their own compiled methods, in a casing by those it was installed on
         # ({Casing.install}).
         # @param node [Hash] an IR type node
-        # @param mode [Symbol] `:lax` or `:strict`; the rest is {DEFAULT_CONFIG}'s
+        # @param mode [Symbol] a key of {Coerce::TABLES}; the rest is {DEFAULT_CONFIG}'s
         # @param casing [Symbol] one of {Casing::STYLES}
+        # @param json [Boolean] whether the values come from JSON.parse: read as `validate_json` reads a field
         # @return [#validate] `validate(value)` returns the value as a field stores it, or a {Failure}
-        def value_validator(node, mode:, casing: :declared)
+        def value_validator(node, mode:, casing: :declared, json: false)
           engine = fetch(Model.default_engine)
           engine = Engines::Plain::Engine unless engine.respond_to?(:value_validator)
-          engine.value_validator(node, DEFAULT_CONFIG.with(mode: mode).to_h.except(:engine), casing)
+          engine.value_validator(node, DEFAULT_CONFIG.with(mode: mode).to_h.except(:engine), casing, json: json)
         end
 
         # @param name [Symbol]

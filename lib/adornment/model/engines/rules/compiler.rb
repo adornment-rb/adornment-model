@@ -7,13 +7,13 @@ module Adornment
         # Writes one method of a class ({Entry}). It reads each key; a value that a line of Ruby can tell is
         # valid ({FastCheck}) is kept, any other goes to the field's {Rule}:
         #
-        #   def self.__model_validate_str(input, depth = 0)
+        #   def self.__model_validate_str(input)
         #     ...
         #     v_id = hash["id"]
         #     if (v_id ? false : v_id.nil?) && !hash.key?("id")
         #       errors = MODEL_VALIDATE_STR_MISSING[0].add_to(errors)
         #     elsif !(::Integer === v_id && v_id > 0)
-        #       v_id = MODEL_VALIDATE_STR[0].apply(v_id, depth)
+        #       v_id = MODEL_VALIDATE_STR[0].apply(v_id, 0)
         #       errors = v_id.add_to(errors) if MODEL_REJECTED === v_id
         #     end
         #     ...
@@ -25,6 +25,9 @@ module Adornment
         # All that is printed into it: field names and keys, checked against {Attach::NAME} and {Field::KEY}, and
         # finite numbers ({Codegen::Literal}). Everything else is in the class's constants. (`v_id ? false : ...`:
         # only nil and false can be nil, and asking them runs no method of the input's.)
+        #
+        # Where a constant is read, and `missing` counted, matters to YJIT: see {Codegen::Emitter}. `depth = 0`
+        # is such a line too, so only a recursive class's method has it.
         # @api private
         class Compiler
           CONSTANTS = { MODEL_FAILURE: Failure, MODEL_REJECTED: Rejected, MODEL_INPUT: Input, MODEL_EXTRA: Extra, MODEL_TEXT: Text,
@@ -76,7 +79,7 @@ module Adornment
           def source
             <<~RUBY.gsub(/^ *\n/, "")
               # frozen_string_literal: true
-              def self.#{@entry.name}(input, depth = 0)
+              def self.#{@entry.name}(input#{', depth = 0' if @ir[:recursive]})
                 #{"return #{own_instance} if self === input" if @entry.attributes}
                 #{"return #{@table}_DEPTH if depth > #{max_depth}" if @ir[:recursive]}
                 return MODEL_FAILURE.new(#{@table}_ROOT, input, self, :#{@entry.keys}) unless ::Hash === input#{' || !::Adornment::Model::Attributes.value?(input)' if @entry.attributes}
@@ -98,7 +101,8 @@ module Adornment
             return "hash = input" if @entry.json
 
             <<~RUBY.chomp.gsub("\n", "\n  ")
-              plain = input.instance_of?(::Hash) && ((dflt = input.default) ? false : dflt.nil?) && (input.default_proc ? false : true) && !input.compare_by_identity?
+              exact = ::Hash
+              plain = input.instance_of?(exact) && ((dflt = input.default) ? false : dflt.nil?) && (input.default_proc ? false : true) && !input.compare_by_identity?
               hash = plain ? input : MODEL_INPUT.plain(input)
             RUBY
           end
@@ -117,10 +121,10 @@ module Adornment
             <<~RUBY.gsub(/^(?=.)/, "  ")
               #{value}
               if #{missing}
-                #{'missing += 1' if forbid?}
                 #{missing(field, var, "#{@table}_MISSING[#{index}]")}
+                #{'missing += 1' if forbid?}
               #{check ? "elsif !(#{check})" : 'else'}
-                #{var} = #{@table}[#{index}].apply(#{var}, depth)
+                #{var} = #{@table}[#{index}].apply(#{var}, #{@ir[:recursive] ? 'depth' : 0})
                 errors = #{var}.add_to(errors) if MODEL_REJECTED === #{var}
               #{pattern(field, index) if check}
               #{copy(field) if check}

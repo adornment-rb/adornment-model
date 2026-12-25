@@ -5,7 +5,8 @@
 # Prints one JSON line per case: iterations per second (benchmark-ips), its error, and objects
 # allocated per call (GC.stat delta over CALLS calls after warmup). ONLY=valid runs only the
 # cases whose input is valid; CASE=<name> runs that case alone (check_rules.rb: a case measured after others
-# can be slower with YJIT); CASES=list prints the names and whether their input is valid.
+# can be slower with YJIT); CASES=list prints the names and whether their input is valid. SHAPES=1 adds
+# profiles/lists.rb, which only this gem has.
 # Run through run.rb, check_ratio.rb or check_rules.rb.
 require "bundler/setup"
 require "json"
@@ -29,7 +30,7 @@ end
 Adornment::Model.default_engine = IMPL == :codegen ? :codegen : IMPL.to_s.delete_prefix("model_").to_sym if MODEL
 
 Dir[File.join(__dir__, "profiles", "*.rb")].each { |f| require f }
-PROFILES = [Profiles::Flat, Profiles::Defaults, Profiles::Nested, Profiles::Array1000].freeze
+PROFILES = [Profiles::Flat, Profiles::Defaults, Profiles::Nested, Profiles::Array1000, *(Profiles::Lists if ENV["SHAPES"] == "1")].freeze
 
 def outcome(result)
   ok = case IMPL

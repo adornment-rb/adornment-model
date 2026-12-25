@@ -45,8 +45,9 @@ module Adornment
           # @param node [Hash] an IR type node
           # @param config [Hash]
           # @param casing [Symbol]
+          # @param json [Boolean]
           # @return [Module] what validates one value ({ValueCompiler})
-          def self.value_validator(node, config, casing) = ValueCompiler.build(node, config, casing)
+          def self.value_validator(node, config, casing, json: false) = ValueCompiler.build(node, config, casing, json)
 
           # Compiles a casing ({Casing}) on the class: its validators now, its dump on first use.
           # @param klass [Class]

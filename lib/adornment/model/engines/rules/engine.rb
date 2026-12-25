@@ -27,7 +27,7 @@ module Adornment
             def install(klass, ir)
               own, other = ir[:config][:keys] == :string ? %w[str sym] : %w[sym str]
               klass.instance_variable_set(:@__model_source, define(klass, ir, :"__model_validate_#{own}", :"__model_json_#{own}").first)
-              wait(klass, :"__model_validate_#{other}", :"__model_json_#{other}", :__model_validate_to_h_str, :__model_validate_to_h_sym,
+              wait(klass, ir, :"__model_validate_#{other}", :"__model_json_#{other}", :__model_validate_to_h_str, :__model_validate_to_h_sym,
                    :__model_validate_attributes, :__model_validate_attributes_to_h)
             end
 
@@ -56,14 +56,14 @@ module Adornment
             # @param ir [Hash] the class's IR in the casing ({Casing.ir})
             def install_casing(klass, ir, casing)
               define(klass, ir, :"__model_validate_str_#{casing}", :"__model_json_str_#{casing}")
-              wait(klass, :"__model_validate_to_wire_#{casing}", :"__model_validate_attributes_to_wire_#{casing}")
+              wait(klass, ir, :"__model_validate_to_wire_#{casing}", :"__model_validate_attributes_to_wire_#{casing}")
             end
 
             # Generates a casing's `validate_to_wire` now instead of on its first call.
             def install_wire(klass, casing) = generate(klass, :"__model_validate_to_wire_#{casing}")
 
             # @return [Module] what validates one value ({ValueValidator})
-            def value_validator(node, config, casing) = ValueValidator.build(node, config, casing)
+            def value_validator(node, config, casing, json: false) = ValueValidator.build(node, config, casing, json)
 
             # Generates methods unless they are generated already: on the first call of one (its stub, {#wait}).
             # @api private
@@ -81,9 +81,10 @@ module Adornment
 
             def define(klass, ir, *names) = Compiler.define(klass, ir, names.map { |name| Entry.fetch(name) })
 
-            def wait(klass, *names)
+            def wait(klass, ir, *names)
+              params, args = ir[:recursive] ? ["input, depth = 0", "input, depth"] : %w[input input]
               stubs = names.map do |name|
-                "def self.#{name}(input, depth = 0) = ::Adornment::Model::Engines::Rules::Engine.generate(self, :#{name}).#{name}(input, depth)\n"
+                "def self.#{name}(#{params}) = ::Adornment::Model::Engines::Rules::Engine.generate(self, :#{name}).#{name}(#{args})\n"
               end
               Compiler.evaluate(klass, stubs.join, names, "stubs")
             end
@@ -93,8 +94,8 @@ module Adornment
         # Validates one value outside any class.
         module ValueValidator
           # @return [Module] with the method `validate(value)`
-          def self.build(node, config, casing)
-            entry = Entry.fetch(casing == :declared ? :__model_validate_str : :"__model_validate_str_#{casing}")
+          def self.build(node, config, casing, json)
+            entry = Entry.fetch(:"__model_#{json ? 'json' : 'validate'}_str#{"_#{casing}" unless casing == :declared}")
             context = Context.new(klass: nil, config: config, recursive: false, entry: entry)
             check = FastCheck.new(context).of(node, "v", "MODEL_RULE")
             validator = Module.new

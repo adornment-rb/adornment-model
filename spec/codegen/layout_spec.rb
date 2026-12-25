@@ -50,10 +50,10 @@ RSpec.describe "Codegen engine layout" do
     source = place.__model_source
     trusted = source[/def self\.__model_json_str.*?^end$/m]
     plain = source[/def self\.__model_validate_str.*?^end$/m]
-    expect(trusted).not_to include("instance_of?(::Hash)", "MODEL_INPUT", "instance_of?(::Array)", "instance_of?(::String)")
+    expect(trusted).not_to match(/instance_of\?|MODEL_INPUT/)
     expect(trusted).not_to match(/MODEL_T\[\d+\] === /) # no "is it an instance already" test
     expect(trusted.scan(/MODEL_T\[\d+\]\.__model_json_str\(/).size).to eq(2) # geo, and each item of more
-    expect(plain).to include("instance_of?(::Hash)", "MODEL_INPUT", "instance_of?(::Array)", "instance_of?(::String)")
+    expect(plain).to include("(plain = ::Hash) === input && input.instance_of?(plain)", "MODEL_INPUT", ".instance_of?(array)", ".instance_of?(text)")
     expect(plain).to match(/MODEL_T\[\d+\] === /)
     expect(plain).not_to include("__model_json")
   end

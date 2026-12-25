@@ -108,18 +108,22 @@ module Adornment
         # @param members [Boolean] whether a way through an `AnyOf`'s members counts. The engines count
         #   the depth of the ways that do not; {AnyOf::Reader} counts its own.
         # @return [Boolean]
-        def recursive?(klass, members: false)
+        def recursive?(klass, members: false) = reached(klass, members: members).any? { |type| type.equal?(klass) }
+
+        # @param klass [Class]
+        # @param members [Boolean] as for {.recursive?}
+        # @return [Array<Class>] the classes nested in its fields, at any depth
+        def reached(klass, members: false)
           seen = {}.compare_by_identity
           stack = nested_classes(klass, members)
           until stack.empty?
             type = stack.pop
-            return true if type.equal?(klass)
             next if seen[type]
 
             seen[type] = true
             stack.concat(nested_classes(type, members))
           end
-          false
+          seen.keys
         end
 
         # @param klass [Class] a Model class

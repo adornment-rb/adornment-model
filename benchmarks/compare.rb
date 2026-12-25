@@ -9,7 +9,7 @@ require_relative "harness"
 
 VERSION = ARGV.fetch(0)
 ROUNDS = Integer(ENV.fetch("ROUNDS", "3"))
-RUNS = [*%w[flat nested patterns recursive array].map { |profile| ["^#{profile} ", "runtime"] }, [nil, "compile", "require"]].freeze
+RUNS = [*%w[flat nested patterns recursive array map lists any].map { |profile| ["^#{profile} ", "runtime"] }, [nil, "compile", "require"]].freeze
 SIDES = { "before" => File.join(Gem::Specification.find_by_name("adornment-model", VERSION).full_gem_path, "lib"),
           "after" => File.expand_path("../lib", __dir__) }.freeze
 

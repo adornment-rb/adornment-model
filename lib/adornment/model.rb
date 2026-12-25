@@ -143,6 +143,17 @@ module Adornment
       #   nil (JSON.parse, then the engine) unless a gem sets it
       attr_accessor :json_reader
 
+      # What writes an output (whatever `validate_attributes` reads) as JSON text, with no Hash in between, for
+      # a framework that sends it: this gem never calls it. nil unless a gem sets it; adornment-model-native
+      # has one, written in Rust.
+      #
+      # `build(klass, casing)` gives an object whose `write(output)` returns the JSON of
+      # `klass.cased(casing).validate_attributes_to_wire(output)`, or nil for an output it is not sure about: that
+      # one is then validated and written as always, so its readers may be called twice. An exception they
+      # raise goes on to the caller. `build` is nil for a class that has no output it can write.
+      # @return [#build, nil]
+      attr_accessor :json_writer
+
       # @return [Array<Class>] the Model classes that are still reachable
       def classes = Compilation::REGISTRY.keys
 

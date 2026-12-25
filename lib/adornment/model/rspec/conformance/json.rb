@@ -159,5 +159,28 @@ module Adornment::Model
       expect { place.validate_json!("{") }.to raise_error(Adornment::Model::ValidationError, /\(input\): Invalid JSON/)
       expect(place.validate_json!(valid)).to be_an_instance_of(place)
     end
+
+    # As for a Time or a Date ("times and dates"): JSON has no Symbols, and one kind of number.
+    it "reads whole numbers for a Float and text for a Symbol in strict mode, and converts nothing else" do
+      strict = dto("JStrict", mode: :strict) do
+        Field(Float, gt: 0); attr_reader :price
+        Field(Symbol, in: %i[open done]); attr_reader :state
+        Field(Map[String, List[Float]], default: {}); attr_reader :rates
+        Field(Integer, default: 0); attr_reader :count
+      end
+      result = strict.validate_json('{"price":1,"state":"open","rates":{"a":[1,2.5]}}')
+      expect(result.to_h).to eql(price: 1.0, state: :open, rates: { "a" => [1.0, 2.5] }, count: 0)
+      expect(strict.cased(:camel).validate_json('{"price":1,"state":"open"}')).to eq(strict.new(price: 1.0, state: :open))
+      expect(error_list(strict.validate("price" => 1, "state" => "open"))).to eq([[[:price], :float_type], [[:state], :symbol_type]])
+
+      { '"1.5"' => :float_type, "true" => :float_type, "null" => :float_type, "0" => :greater_than, "1#{'0' * 400}" => :finite_number }.each do |price, code|
+        expect([price, error_list(strict.validate_json(%({"price":#{price},"state":"open"})))]).to eq([price, [[[:price], code]]])
+      end
+      { '"other"' => :literal_error, "1" => :symbol_type, "\"\xFF\"" => :string_unicode }.each do |state, code|
+        source = (+%({"price":1,"state":#{state}})).force_encoding(Encoding::UTF_8)
+        expect([state, error_list(strict.validate_json(source))]).to eq([state, [[[:state], code]]])
+      end
+      expect(error_list(strict.validate_json('{"price":1,"state":"open","count":1.0}'))).to eq([[[:count], :int_type]])
+    end
   end
 end

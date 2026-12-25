@@ -76,7 +76,7 @@ module Adornment
             @nullable = node[:nullable]
             @coercer = coercer
             if Messages::TYPE_CODES.key?(node[:kind])
-              @type_errors = TypeFailures.new(node[:kind], !coercer.nil?, node[:format]) { |code, ctx| context.rejected(path, code, ctx) }
+              @type_errors = TypeFailures.new(node[:kind], Coerce.reads_text?(coercer), node[:format]) { |code, ctx| context.rejected(path, code, ctx) }
             end
             @errors = node[:constraints].to_h do |option, bound|
               [option, context.rejected(path, *Messages.constraint(option, bound, node[:shown].fetch(option)))]

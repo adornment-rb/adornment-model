@@ -66,5 +66,15 @@ module Adornment::Model
       expect(lax.validate("s" => sub.new("abc")).s).to be_instance_of(String).and eq("abc")
       expect(error_list(klass.validate("s" => sub.new("abc")))).to eq([[[:s], :string_type]])
     end
+
+    # The time to read a number grows faster than its digits.
+    it "reads no Integer text of more than 10 000 characters, as a value and as a map's key" do
+      lax = dto("LaxDigits") { Field(Integer); attr_reader :i; Field(Map[Integer, Integer], default: {}); attr_reader :m }
+      longest = "7" * 10_000
+      expect(lax.validate("i" => longest, "m" => { longest => longest }).to_h).to eq(i: longest.to_i, m: { longest.to_i => longest.to_i })
+      over = "7" * 10_001
+      expect(error_list(lax.validate("i" => over, "m" => { over => 1 }))).to eq([[[:i], :int_parsing], [[:m, over, :"[key]"], :int_parsing]])
+      expect(lax.validate("i" => over.to_i).i).to eq(over.to_i)
+    end
   end
 end

@@ -11,8 +11,10 @@ module Adornment
     #
     # The contract, for `Adornment::Model.json_reader = reader`:
     #
-    # - `reader.build(klass)`: an object whose `read(source)` returns an instance or nil, or nil when no
-    #   text of this class can be read this way. Called once per class, on its first `validate_json`.
+    # - `reader.build(klass, casing = nil)`: an object whose `read(source)` returns an instance or nil, or nil
+    #   when no text of this class can be read this way. Called once per class, on its first `validate_json`. A
+    #   framework that parses JSON itself gives a casing (`:declared` for none), and gets the instance that
+    #   `klass.cased(casing).validate(JSON.parse(source))` would return.
     module JSONReader
       # A class's `validate_json` with a reader. The constant is private to the class.
       SOURCE = <<~RUBY

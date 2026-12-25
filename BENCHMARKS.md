@@ -1,6 +1,7 @@
 # Benchmarks
 
-Version 0.2.2, which generates the same methods as 0.2.1 (the tables are of 0.2.0 unless their section says otherwise): flat scalars, optional fields and defaults, nested DTOs, lists, invalid input, `validate_json`,
+Version 0.2.3 (the tables are of 0.2.0 unless their section says otherwise; what 0.2.3 changed is in
+"Speed that depends on earlier input"): flat scalars, optional fields and defaults, nested DTOs, lists, invalid input, `validate_json`,
 `validate_attributes`, `to_h` and `to_wire`, the codegen and rules engines, and 0.2.0 against 0.1.0.
 
 ## How to run
@@ -66,7 +67,8 @@ ratios of the same run were 0.63–0.88 (interpreter) and 0.79–1.13 (YJIT).
 
 ## 0.2.0 against 0.1.0 (2026-12-23)
 
-`ruby compare.rb 0.1.0`: this version and the published gem on the same five profiles, interleaved, 3 rounds, every
+`ruby compare.rb 0.1.0`: this version and the published gem on the same five profiles (`compare.rb` has three more
+since 0.2.3: maps, lists of lists, `Any`), interleaved, 3 rounds, every
 profile in a process of its own. Ruby 4.0.5, Apple M5, codegen. All rows:
 `results/compare-0.1.0-4.0.5-arm64-darwin25.md`. Calls per second; the ratio is 0.2.0's speed to 0.1.0's.
 
@@ -112,21 +114,19 @@ All rows in short, and the times to compile and load:
   then compiles about 0.4 ms faster, so from about 8 classes on an application starts faster.
 - **The first class with YJIT** takes longer because YJIT compiles the generator itself then.
 
-## validate_json (2026-12-23)
+## validate_json (0.2.3, 2026-12-25)
 
 `ruby json.rb` compares, on each profile's JSON source, `validate(JSON.parse(source))`,
 `validate(JSON.parse(source, freeze: true))`, and `validate_json(source)`. The last runs the
-trusted variant, with no entry guard and no subclass copies. 3 rounds, Ruby 4.0.5, a process for each class,
-results in `results/json-4.0.5-arm64-darwin25.md`.
+trusted variant, with no entry guard and no subclass copies. 3 rounds of 1 second, Ruby 4.0.5, a process for each
+case, results in `results/json-4.0.5-arm64-darwin25.md`.
 
-| | interpreter | YJIT, the first input of each class |
+| | interpreter | YJIT |
 |---|---|---|
-| validate_json vs parse+validate, flat and defaults | 0.94–1.02x | 1.01–1.02x |
-| nested / array cases | 1.09–1.21x | 1.03–1.10x |
+| validate_json vs parse+validate, flat and defaults | 0.94–1.00x | 1.00–1.01x |
+| nested / array cases | 1.09–1.19x | 1.04–1.09x |
 
-With YJIT the other inputs of a class (text, defaults used, invalid) show 1.23–1.60x in the results file. Do not
-rely on those: they ran in the same process after the class's first input, and their speed depends on that
-(docs/plan.md, "Next release").
+(Flat strict in the interpreter shows 1.13x in the results file, with ±34% on one side: not a result.)
 
 JSON.parse is most of the cost: under YJIT, `validate` of a parsed flat document runs at
 5.1M/s, and parse plus validate at 2.0M/s. So skipping the per-object guards shows only where
@@ -179,6 +179,31 @@ or Hashes with Symbol keys, can copy them by hand into a Hash with String keys a
 - **A Hash with String keys** is read faster by `validate_to_h` (2.3 against 3.2 µs with YJIT), which looks only
   for those keys.
 
+## Speed that depends on earlier input (0.2.3, 2026-12-25)
+
+Every table here measures a class that sees one kind of input, in a process of its own. An application validates one
+class for a while, then another, or gives a class its first nested object late. With YJIT on Ruby 3.4 and 4.0 that
+made up to three times the difference, for as long as the process ran; `spec/late_use_spec.rb` now compares the same
+call on classes with different histories, 29 cases on each engine, and fails when one takes 1.5 times the fastest.
+
+| slow cases of 29 | codegen, 0.2.2 | codegen, 0.2.3 | rules, 0.2.2 | rules, 0.2.3 |
+|---|---|---|---|---|
+| Ruby 4.0.5, macOS | 17 | 0 | 6 | 0 |
+| Ruby 3.4.13, Linux | 17 | 0 or 1 | 6 | 0 |
+| Ruby 3.3.14, Linux | 0 | 0 | 0 | 0 |
+
+(0 or 1: in nine runs, one case with a map was twice at about 1.5 times the fastest, a different one or none in the
+others.)
+
+`validate` of a small class that was first used by a compiled caller: 304 ns before, 105 ns now, as when it is used
+first by the interpreter. The "defaults" profile on the rules engine, with its defaults used after inputs that gave
+every field: 190 ns before, 98 ns now (106 ns without those inputs). What each table here measures did not change by more than its error (within 2%).
+
+The speed gates on this code (3 rounds of 1 second): codegen is at 0.97 to 1.70 of the robust baseline's speed, and
+the rules engine at 0.64 to 1.04 of codegen's. The lowest, "flat strict invalid" in the interpreter, is at its limit of
+0.65: nine rounds of that case alone gave 0.65 to 0.71, and 0.68 to 0.72 for 0.2.2. The rules engine takes the same time
+there as in 0.2.2; codegen is 3% faster.
+
 ## The rules engine against codegen (0.2.1, 2026-12-23)
 
 `ruby check_rules.rb`: every case in a process of its own, 3 rounds, Ruby 4.0.5. The speed of `engine: :rules`
@@ -202,6 +227,21 @@ given, 0.7 (YJIT) and 0.65 (interpreter) for input that is converted or refused.
 | array 1000 lax valid | 1.00 | 1.02 |
 | array 1000 lax valid (frozen strings) | 0.99 | 1.00 |
 | array 1000 lax every item invalid | 0.93 | 0.90 |
+
+In 0.2.3 (2026-12-25, 3 rounds of 0.8 seconds) these cases are within 0.07 of the table, and the gate has six more,
+valid input as given of one list or map (`profiles/lists.rb`). Before that day it measured no list of anything but a class.
+
+| case | interpreter | YJIT |
+|---|---|---|
+| list of 100 Integers | 1.88 | 1.49 |
+| list of 100 Integers, half of them nil | 1.08 | 1.25 |
+| list of 100 Strings, half of them nil | 0.74 | 0.80 |
+| list of 100 objects or nil | 0.72 | 0.86 |
+| 10 lists of 10 Integers | 0.57 | 0.75 |
+| map of 10 lists of 10 Integers | 0.65 | 0.77 |
+
+The two lists with nil items were at 0.45 and 0.50 (0.48 and 0.73 with YJIT) when each item was a call of its rule, as
+in 0.2.2. The last four have a limit of their own: 0.5, and 0.65 with YJIT.
 
 In 0.2.0 (two rounds, the same machine): strict invalid 0.45 (0.57 with YJIT), lax invalid 0.63 (0.85), text
 0.68 (0.94), defaults invalid 0.61, errors two levels down 0.64 (0.69). The lowest line with YJIT, errors two
@@ -344,8 +384,8 @@ validator; the robust one, which keeps adornment-model's invariant, is only in t
 - **The rules engine** (experimental; these tables are of 0.2.0, see "The rules engine against codegen"
   for 0.2.1):
   - **Valid input** takes about as long as with codegen (0.93–1.03x its speed). Text that has to be converted
-    is slower (0.70x, 0.80x with YJIT). So are defaults with YJIT when the class was first used with every field
-    given, as in this table (0.59x); a class used only that way is as fast as with codegen.
+    is slower (0.70x, 0.80x with YJIT). Defaults with YJIT are at 0.59x in this table because the class was first used
+    with every field given; since 0.2.3 that makes no difference ("Speed that depends on earlier input").
   - **Invalid input** runs at 0.46–0.84x of codegen's speed in the interpreter and 0.43–0.91x with YJIT.
   - It is 7–62x dry-schema + dry-struct on valid input, 11–46x on invalid input.
 - **Missing keys filled by defaults** are the fastest case. Literal defaults are shared frozen

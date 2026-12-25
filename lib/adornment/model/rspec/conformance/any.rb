@@ -235,5 +235,36 @@ module Adornment::Model
       expect([result.v, result.l.last, result.m["k"]]).to all(equal(error))
       expect(result.checked).to eq([:seen])
     end
+
+    # A deeply frozen value is kept, so nothing copies it level by level, and Ruby's own test for one
+    # (`Ractor.shareable?`) walks it to the end.
+    it "refuses frozen values nested deeper than max_depth too, however deep, and keeps the others" do
+      frozen = dto("AnyFrozen") { Field(Any); attr_reader :v }
+      wraps = {
+        list: ->(inner) { [inner].freeze }, map: ->(inner) { { "k" => inner }.freeze },
+        key: ->(inner) { {}.compare_by_identity.tap { |map| map[inner] = 1 }.freeze },
+        set: ->(inner) { Set.new.compare_by_identity.add(inner).freeze }
+      }
+      wraps.each do |name, wrap|
+        nested = ->(levels) { levels.times.reduce(1) { |inner, _| wrap.(inner) } }
+        expect(frozen.validate("v" => deepest = nested.(64)).v).to equal(deepest), name.to_s
+        [65, 20_000].each do |levels|
+          value = nested.(levels)
+          [value, [value]].each do |given|
+            errors = Fiber.new { error_list(frozen.validate("v" => given)) }.resume
+            expect(errors).to eq([[[:v], :depth_exceeded]]), "#{name}, #{levels}"
+          end
+        end
+      end
+    end
+
+    it "takes a frozen part once, wherever it is: twice in each of 60 levels, in itself, in a list" do
+      frozen = dto("AnyShared") { Field(Any); attr_reader :v }
+      doubled = 60.times.reduce(["x"].freeze) { |inner, _| [inner, inner].freeze }
+      expect(frozen.validate("v" => doubled).v).to equal(doubled)
+      expect(frozen.validate("v" => [doubled, doubled]).v).to all(equal(doubled))
+      circle = [1].tap { |list| list << list }.freeze
+      expect(frozen.validate("v" => circle).v).to equal(circle)
+    end
   end
 end

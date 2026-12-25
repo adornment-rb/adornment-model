@@ -3,8 +3,9 @@
 The IR is the contract between the model and its engines. `IR.build(klass)` produces it once per
 class, when the class compiles; `Klass.schema` returns it. An engine's `install(klass, ir)` reads
 the IR and nothing else: not the annotations, not the class's configuration, not `Field`. Its
-`value_validator(node, config, casing)` gets one type node, for a value outside any class (a
-`TypeAdapter`'s, or an `AnyOf` member's).
+`value_validator(node, config, casing, json: false)` gets one type node, for a value outside any class (a
+`TypeAdapter`'s, or an `AnyOf` member's); with `json: true` its values come from JSON.parse.
+An `AnyOf` member's `config` may have the mode `:strict_json`: `:strict`, and what JSON writes for a type (`Coerce::TABLES`).
 
 Current version: **9** (`Adornment::Model::IR::VERSION`).
 
@@ -87,7 +88,7 @@ Every type, at every level, is one node:
 | `item` | `:list` only: the item's node (a list node for a list of lists). |
 | `key` | `:map` only: the key's node (`:string`, `:symbol` or `:integer`, never nullable), with `Key[...]`'s constraints and validators. |
 | `value` | `:map` only: the value's node. |
-| `members` | `:any_of` only: the node of each member type, in order. The first that accepts the value in strict mode reads it. Engines do not walk them: `AnyOf::Reader` builds a validator per member, which `Coerce.for(node, ...)` returns. |
+| `members` | `:any_of` only: the node of each member type, in order. The first that accepts the value in strict mode reads it, else the first that reads what JSON writes for it. Engines do not walk them: `AnyOf::Reader` builds a validator per member, which `Coerce.for(node, ...)` returns. |
 
 `Field List[List[Optional[Integer], gt: 0], max_items: 3, validate: :pair], max_items: 100` is
 the `rows` field above: `Field`'s keywords go to the root (the outer list), the outer `List[...]`'s to its
@@ -154,13 +155,14 @@ any other feature does not compile with it (`NotImplementedError`).
 Every engine handles the rest: Integer, Float, String and Boolean values, the number, length and
 `in:` constraints, both key styles, `validate_json` and `to_h`.
 
-## When it changes: the JSON reader
+## When it changes: the JSON reader and writer
 
-adornment-model-native is no engine: it reads the text of `validate_json` in Rust and gives up on anything it is not
-sure about (`lib/adornment/model/json_reader.rb`). Its `Native::Plan` reads the IR's node kinds. A scalar kind or a
+adornment-model-native is no engine: it reads the text of `validate_json` in Rust, writes outputs as text, and gives
+up on anything it is not sure about (`lib/adornment/model/json_reader.rb`, `Model.json_writer`). Its `Native::Plan` and
+`Native::OutputPlan` read the IR's node kinds. A scalar kind or a
 constraint it does not know goes to this gem's own validator; anything new on a list, a map, a field or a class has
-to be added there, or refused. It also uses `Engine.value_validator`, `IR.key` and `Temporal::KINDS`, and builds a
-`Failure`: renaming one of them changes it too.
+to be added there, or refused. It also uses `Engine.value_validator`, `IR.key`, `Casing.key`, `Temporal::KINDS`,
+`Temporal.iso` and `Attributes.list`, and builds a `Failure`: renaming one of them changes it too.
 
 ## Versions
 

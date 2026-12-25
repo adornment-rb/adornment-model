@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.2.3 (2026-12-26)
+
+- `Adornment::Model.json_writer`: a gem may write an output as JSON text itself, with no Hash in between, for a
+  framework that asks it to (adornment-api does). It is nil here; adornment-model-native has one in Rust. A
+  `json_reader` is built with a casing too: `build(klass, casing = nil)`.
+- A framework that parses JSON itself can have a `TypeAdapter` read the parsed value as `validate_json` reads a field:
+  a strict class takes the text of a Time, a Date, a Symbol and a map's key, and a whole number for a Float (`for_json`,
+  internal; adornment-api uses it).
+- Ruby 4.1 is supported: the specs pass on it and CI runs them. The conformance suite for engines of your own
+  no longer adds a method to a Regexp, which Ruby 4.1 freezes.
+- Fixed: with YJIT on Ruby 3.4 and 4.0, a class could stay up to three times slower for as long as the process ran,
+  because of what was validated before: a class first used when its caller was compiled already, or a value that came
+  only after many calls without it (a nested object, the first item of a list or a map, a field given after its
+  default was used). Both engines, and `TypeAdapter` and `AnyOf`. Ruby 3.3 and the interpreter were not affected.
+- Fixed: a frozen value nested deeper than `max_depth:` in an `Any` was accepted, and one some thousand levels deep
+  overflowed the stack (a frozen Hash of 5 000 levels in a Fiber; `JSON.parse` stops at 100 levels unless it is told
+  not to). It is a `depth_exceeded` error now, as for a value that is not frozen. Counting the levels has a price: a
+  frozen value takes about half the time of copying it (1000 Hashes of four keys: 0.09 ms before, 0.4 to 0.7 ms now),
+  and a small one that is not frozen 5% more in the interpreter, nothing with YJIT.
+- Fixed: `Time` and `Date` fields took text with whitespace after it (`"2026-10-25\n"`), and with `format: :httpdate`
+  or `:rfc2822` before it too. The text has to match completely, as the README says and as the other formats, Integer
+  and Float have it: it is a `date_parsing` or `datetime_parsing` error now.
+- Fixed: Integer text of more than 10 000 characters, in a field or as a map's key, is an `int_parsing` error. Reading
+  it took time that grew faster than its length: eight seconds for ten million digits.
+- Fixed: an `AnyOf` refused what JSON writes for its own types: `AnyOf[Integer, Date]` refused `"2026-10-25"`, which
+  its JSON Schema allows, and so did a `Time` or `Symbol` among the types with text, and a `Float` with `1`. A value
+  that is none of the types is read that way now, also inside a `List` or a `Map`. What an `AnyOf` accepted
+  stays what it was, but for a type with a model class in it, which is tried once, in its place: a nested
+  `mode: :strict` class with a `Date` takes an object from `validate_json` that a later type took before.
+- Fixed: two classes that contain each other through an `AnyOf` (`Field List[AnyOf[Integer, And, Or]]` in both) took
+  twice as long for each level of the input: half a second for 16 levels, and `max_depth:` allows 64. The time follows
+  the size of the input now: about a millisecond for 64 levels. Results and errors are the same; a custom validator
+  of such a class is called less often for the same value.
+- An `AnyOf` is read 10 to 35% faster with YJIT.
+- Fixed: a `mode: :strict` class takes a whole number for a `Float`, and text for a `Symbol`, from `validate_json`, as
+  it already took text for a `Time` or a `Date`: a `Symbol` could not be read from JSON at all. Its `validate`
+  still takes only Floats and Symbols.
+- `:rules` reads the items of a `List[Optional[Integer]]`, and of any other scalar that may be nil, without a call for
+  each: a list of 100, half of them nil, takes 40% of the time for Integers and 68% for Strings (36% and 87% with YJIT).
+- `:rules` reads recursive classes deeper within a Fiber's stack: 256 levels of a map of the class (232 before), 211
+  of a list of maps (155).
+- `Failure#errors` builds an error of a nested class once, not twice: about 25% less time for five errors, two of
+  them nested, and three objects fewer. A value refused for its type is recorded faster when it is text (4 to 7%
+  of the whole call).
+- `hash` of an instance needs less stack. In a Fiber it reaches classes nested in fields 240 levels deep or more
+  (161 to 227 before, by the Ruby), and in lists 151 to 208 (115 to 158 before).
+- README: `RUBY_FIBER_VM_STACK_SIZE` does not help `==`, `hash` and `inspect` of a deeply nested instance in a Fiber;
+  `RUBY_FIBER_MACHINE_STACK_SIZE` does.
+
 ## 0.2.2 (2026-12-24)
 
 - `Field` takes `title:`, `description:`, `examples:` and `deprecated:`, and `Adornment::Model[...]` takes a

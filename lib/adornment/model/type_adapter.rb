@@ -58,7 +58,17 @@ module Adornment
       def with_casing(casing)
         return self if casing == @casing
 
-        self.class.allocate.tap { |adapter| adapter.send(:prepare, @node, @mode, casing) }
+        self.class.allocate.tap { |adapter| adapter.send(:prepare, @node, @mode, casing, json: @json) }
+      end
+
+      # The same type for what JSON.parse returned, read as `validate_json` reads a field of it: text is a Time or a
+      # Date, and any map's key, in strict classes too. For a framework that parses the JSON itself.
+      # @api private
+      # @return [TypeAdapter] self when there is no difference: in lax mode, without a model class
+      def for_json
+        return self if @json || (@mode == :lax && IR.classes(@node, members: true).empty?)
+
+        self.class.allocate.tap { |adapter| adapter.send(:prepare, @node, @mode, @casing, json: true) }
       end
 
       # @param value [Object]
@@ -111,16 +121,17 @@ module Adornment
         node
       end
 
-      def prepare(node, mode, casing)
+      def prepare(node, mode, casing, json: false)
         raise ArgumentError, "casing #{Casing.problem(casing)}" if Casing.problem(casing)
 
         @node = node
         @mode = mode
         @casing = casing
+        @json = json
         # Now, so that a mistake in one is raised here.
         classes = IR.classes(node, members: true).each { |klass| Compilation.compile(klass) }
         Casing.install(classes, casing)
-        @validator = Engine.value_validator(node, mode: mode, casing: casing)
+        @validator = Engine.value_validator(node, mode: mode, casing: casing, json: json)
         freeze
       end
     end

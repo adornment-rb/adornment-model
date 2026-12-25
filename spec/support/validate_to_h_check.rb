@@ -22,8 +22,9 @@ module ValidateToHCheck
   # Leaves compared with their own `==` (core value classes, read before any other method).
   VALUES = [Integer, Symbol, NilClass, TrueClass, FalseClass, Rational, Complex, Date].freeze
   METHODS = { __model_validate_str: :__model_validate_to_h_str, __model_validate_sym: :__model_validate_to_h_sym }.freeze
-  # {Adornment::Model::AnyOf::Reader}'s Fiber-local count.
+  # {Adornment::Model::AnyOf::Reader}'s Fiber-local count, and the results it keeps while the count is not 0.
   ANY_OF_DEPTH = :__adornment_model_any_of_depth
+  ANY_OF_MADE = :__adornment_model_any_of_made
 
   @counts = Hash.new(0)
 
@@ -80,6 +81,7 @@ module ValidateToHCheck
         dump.arity == 1 ? dump.call(input) : dump.call(input, depth)
       ensure
         Thread.current[ANY_OF_DEPTH] = outside
+        Thread.current[ANY_OF_MADE] = nil
       end
       @counts[valid ? :valid : :invalid] += 1
       problem = compare(klass, result, actual)

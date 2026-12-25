@@ -22,6 +22,7 @@ module Adornment
             at = Place.field(entry, plan.index, once(:path, plan.index) { [IR.step(plan.field)].freeze })
 
             line "# #{Comments.field(plan)}"
+            line "#{errors_before(plan)} = #{ERROR_COUNT}" if plan.validators # first: no constant may follow it ({Emitter})
             part.attributes? ? attribute(plan, at) : keyed(plan, at)
           end
 
@@ -54,16 +55,14 @@ module Adornment
 
           # A value: its checks, then its custom validators when they recorded no error.
           def given(plan, at)
-            before = "b#{plan.index}"
-            line "seen += 1" if forbid?
-            line "#{before} = #{ERROR_COUNT}" if plan.validators
             value(plan.type, at)
-            return unless plan.validators
-
-            block("if (#{ERROR_COUNT}) == #{before}") do
-              freeze_text(plan.type, at)
-              field_validators(plan, at)
+            if plan.validators
+              block("if (#{ERROR_COUNT}) == #{errors_before(plan)}") do
+                freeze_text(plan.type, at)
+                field_validators(plan, at)
+              end
             end
+            line "seen += 1" if forbid?
           end
 
           # A nullable field's nil: a given one is valid, and goes to the custom validators (they see input
@@ -73,8 +72,8 @@ module Adornment
             if plan.validators || (forbid? && absent)
               branches do
                 branch(key_given) do
-                  line "seen += 1" if forbid?
                   field_validators(plan, at) if plan.validators
+                  line "seen += 1" if forbid?
                 end
                 otherwise { line absent } if absent
               end
@@ -93,6 +92,9 @@ module Adornment
             default = "MODEL_FROZEN.copy(#{default}.call)" if plan.factory?
             "#{at.var} = #{@dump.default(plan, default, at)}"
           end
+
+          # The local variable holding how many errors there were before the field's.
+          def errors_before(plan) = "b#{plan.index}"
 
           def field_validators(plan, at)
             validators = ref(:validators, plan.index) { plan.validators }

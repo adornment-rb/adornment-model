@@ -207,7 +207,7 @@ RSpec.describe "Rules engine: generated methods" do
 
     it "are a plain Array of a class within its sizes, which the class's method for lists reads" do
       expect(tree.__model_source).to include(
-        "elsif !(::Array === v_leaves && v_leaves.instance_of?(::Array) && v_leaves.size >= 1 && !(MODEL_REJECTED === " \
+        "elsif !((array = ::Array) === v_leaves && v_leaves.instance_of?(array) && v_leaves.size >= 1 && !(MODEL_REJECTED === " \
         "(v_leaves = MODEL_VALIDATE_STR[1].item.klass.__model_validate_str_list(v_leaves, MODEL_VALIDATE_STR[1].path))))\n"
       )
       listed = Class.new(Array)
@@ -234,6 +234,15 @@ RSpec.describe "Rules engine: generated methods" do
       expect(error_list(klass.validate("s" => "abcd", "n" => "2"))).to eq([[[:s], :string_too_long]])
       refused = allocations { klass.validate("s" => +"b", "n" => 1) } - allocations { { "s" => +"b", "n" => 1 } }
       expect(refused).to eq(2) # the errors and the Failure: no copy of the text
+    end
+
+    # `list[i]` is nil for a nil item and past the end: the index tells which.
+    it "are the items of a list, the nil ones too where an item may be nil" do
+      klass = rules("Maybe") { Field(List[Integer]); attr_reader :all; Field(List[Optional[Integer], gt: 0]); attr_reader :some }
+      expect(klass.__model_source).to include("(i = 0; i += 1 while (x = v_all[i]; ::Integer === x); i == v_all.size)")
+      expect(klass.__model_source).to include("(i = 0; i += 1 while (x = v_some[i]; nil.equal?(x) ? i < v_some.size : ::Integer === x && x > 0); i == v_some.size)")
+      expect(klass.validate("all" => [1], "some" => [nil, 2, nil]).some).to eq([nil, 2, nil]).and be_frozen
+      expect(error_list(klass.validate("all" => [1, nil], "some" => [nil, 0]))).to eq([[[:all, 1], :int_type], [[:some, 1], :greater_than]])
     end
   end
 
@@ -478,6 +487,16 @@ RSpec.describe "Rules engine: generated methods" do
           expect(error_list(klass.validate_attributes_to_h(bad))).to eq(errors)
         end
       end
+    end
+  end
+
+  # Each level is a frame of the method and one of each rule on the way (README, "max_depth:").
+  it "reads a class in a map 256 levels deep in a Fiber's stack, and in a list of maps 190" do
+    in_map = rules("DeepInMap", max_depth: 256) { Field(Map[String, DeepInMap], default: {}); attr_reader :inner }
+    in_maps = rules("DeepInMaps", max_depth: 256) { Field(List[Map[String, DeepInMaps]], default: []); attr_reader :inner }
+    { in_map => [256, ->(inner) { { "k" => inner } }], in_maps => [190, ->(inner) { [{ "k" => inner }] }] }.each do |model, (levels, wrap)|
+      input = levels.times.reduce({}) { |inner, _| { "inner" => wrap.(inner) } }
+      expect(Fiber.new { model.validate(input) }.resume).to be_an_instance_of(model), model.name
     end
   end
 end
