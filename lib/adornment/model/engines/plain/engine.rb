@@ -26,8 +26,9 @@ module Adornment
           # @param node [Hash] an IR type node
           # @param config [Hash]
           # @param casing [Symbol]
+          # @param json [Boolean] whether the values come from JSON.parse
           # @return [ValueValidator]
-          def self.value_validator(node, config, casing) = ValueValidator.new(node, config, casing)
+          def self.value_validator(node, config, casing, json: false) = ValueValidator.new(node, config, casing, json)
 
           # A casing's validators: `__model_validate_str_<casing>` and `__model_json_str_<casing>`,
           # through plans of the class's IR in the casing ({Casing.ir}).

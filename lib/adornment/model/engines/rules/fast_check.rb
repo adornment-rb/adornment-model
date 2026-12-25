@@ -16,7 +16,7 @@ module Adornment
         # with a pattern has no condition: a hostile text must not use up its timeout here and again in the
         # rule. (A field's pattern has a branch of its own: {Compiler#pattern}.)
         class FastCheck
-          TEXT = "::String === %<v>s && %<v>s.instance_of?(::String) && (%<v>s.ascii_only? || MODEL_TEXT.valid?(%<v>s))"
+          TEXT = "(text = ::String) === %<v>s && %<v>s.instance_of?(text) && (%<v>s.ascii_only? || MODEL_TEXT.valid?(%<v>s))"
           EXACT = {
             integer: "::Integer === %<v>s",
             float: "::Float === %<v>s && %<v>s.finite?",
@@ -24,8 +24,8 @@ module Adornment
             symbol: "::Symbol === %<v>s",
             boolean: "(true.equal?(%<v>s) || false.equal?(%<v>s))",
             dto: "::Hash === %<v>s",
-            list: "::Array === %<v>s && %<v>s.instance_of?(::Array)",
-            map: "::Hash === %<v>s && %<v>s.instance_of?(::Hash) && !%<v>s.compare_by_identity?"
+            list: "(array = ::Array) === %<v>s && %<v>s.instance_of?(array)",
+            map: "(exact = ::Hash) === %<v>s && %<v>s.instance_of?(exact) && !%<v>s.compare_by_identity?"
           }.freeze
           BOUNDS = { gt: "%<v>s > %<bound>s", ge: "%<v>s >= %<bound>s", lt: "%<v>s < %<bound>s", le: "%<v>s <= %<bound>s",
                      min_length: "%<v>s.length >= %<bound>s", max_length: "%<v>s.length <= %<bound>s",
@@ -87,12 +87,18 @@ module Adornment
           end
 
           def items(item, var, rule)
-            return if item[:nullable] || !item[:validators].empty?
-            return ["!(MODEL_REJECTED === (#{var} = #{rule}.item.klass.#{ModelList.name(@context.entry)}(#{var}, #{rule}.path#{depth(item)})))"] if item[:kind] == :dto
+            return unless item[:validators].empty?
+            if item[:kind] == :dto
+              return if item[:nullable]
 
-            check = scalar(item, "x", "#{rule}.item")
-            # Stops at the first item that is not valid, or past the end: there `x` is nil, which no check accepts.
-            ["(i = 0; i += 1 while (x = #{var}[i]; #{check}); i == #{var}.size)"] if check
+              return ["!(MODEL_REJECTED === (#{var} = #{rule}.item.klass.#{ModelList.name(@context.entry)}(#{var}, #{rule}.path#{depth(item)})))"]
+            end
+
+            check = scalar(item, "x", "#{rule}.item") or return
+            # Stops at the first item that is not valid, or past the end: there `x` is nil, which no check accepts,
+            # and an item that may be nil has an index.
+            check = "nil.equal?(x) ? i < #{var}.size : #{check}" if item[:nullable]
+            ["(i = 0; i += 1 while (x = #{var}[i]; #{check}); i == #{var}.size)"]
           end
 
           def entries(type, var, rule)

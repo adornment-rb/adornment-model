@@ -175,7 +175,7 @@ module Adornment
           end
 
           def apply(value, _depth)
-            unless ::String === value && value.instance_of?(::String)
+            unless (text = ::String) === value && value.instance_of?(text)
               return if nil.equal?(value) && @nullable
               return @type_error unless @coercer
 

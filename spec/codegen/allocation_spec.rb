@@ -150,8 +150,15 @@ RSpec.describe "Model allocations" do
 
   describe "validate_json failures" do
     # Why 1, not 0: the Failure keeps the source (Error#input); its nodes are shared.
+    # Ruby 4.1 makes an object of its own for a `return` out of a method that has a `rescue`.
+    def early_return
+      return if true # rubocop:disable Lint/LiteralAsCondition
+    rescue ArgumentError
+      nil
+    end
+
     it "allocates only the Failure for a source that is not a String" do
-      expect(allocations { flat.validate_json(5) }).to eq(1)
+      expect(allocations { flat.validate_json(5) }).to eq(1 + allocations { early_return })
     end
 
     # The parser's own objects (its exception, its message; on json 2.x the keyword Hash of
@@ -175,5 +182,15 @@ RSpec.describe "Model allocations" do
         expect(allocations { order.validate_attributes(input) }).to eq(1 + 3 + 1) # the instances and the list
       end
     end
+  end
+
+  it "builds each error once when a Failure's errors are read, its path too in a nested class" do
+    stub_const("Zip", dto { Field(Integer); attr_reader :code; Field(Integer); attr_reader :area })
+    klass = dto("Placed") { Field(Integer); attr_reader :id; Field(Zip); attr_reader :zip }
+    failure = klass.validate({ "id" => "x", "zip" => { "code" => "y", "area" => nil } }.freeze)
+    expect(failure.errors.map { |error| [error.path, error.input] }).to eq([[[:id], "x"], [%i[zip code], "y"], [%i[zip area], nil]])
+    outer, inner = [:zip], [:code]
+    path = allocations { [*outer, *inner] } # two objects on Ruby 3.3
+    expect(allocations { failure.errors }).to eq(1 + 3 + (2 * path)) # the list, three errors, two paths
   end
 end

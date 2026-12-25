@@ -7,7 +7,7 @@ Depends on adornment-core and json. Ruby >= 3.3.
 The design is in [docs/codegen-proposal.md](docs/codegen-proposal.md); speed in
 [BENCHMARKS.md](BENCHMARKS.md).
 
-Version 0.2.2, a beta ([CHANGELOG.md](CHANGELOG.md)): scalar fields, times and dates, nested DTOs, lists,
+Version 0.2.3, a beta ([CHANGELOG.md](CHANGELOG.md)): scalar fields, times and dates, nested DTOs, lists,
 maps, `Optional`, `AnyOf`, `Any` and defaults, inheritance, custom validators, key casing,
 `validate_json`, `validate_attributes`, `to_h`, `to_json`, JSON Schema and `TypeAdapter`.
 
@@ -55,7 +55,8 @@ User.__model_source                                        # the generated code
 - `include Adornment::Model[mode:, extra:, keys:, max_depth:, pattern_timeout:, frozen:, description:]`: `mode: :lax` (default) coerces text and
   numbers with the rules in `Coerce::LAX` (Boolean: the Integers 1 and 0,
   and `true`/`false`, `1`/`0`, `yes`/`no`, `on`/`off`, `t`/`f`, `y`/`n` in any case); `:strict`
-  takes exact types only. `extra: :ignore`
+  takes exact types only, and from `validate_json` also what JSON has no other way to write: text for a
+  `Symbol`, a `Time` or a `Date`, and a whole number for a `Float`. `extra: :ignore`
   (default) drops undeclared keys; `:forbid` reports them. `keys: :string` (default) or `:symbol`
   is the key style `validate` reads.
 - `Field(type, **constraints)` above exactly one `attr_reader`. Types: `Integer`, `Float` (finite),
@@ -70,11 +71,11 @@ User.__model_source                                        # the generated code
   the [JSON Schema](#descriptions) and change nothing about validation.
 - `max_depth:` (default 64, at most 256): for classes that nest themselves (directly, through
   others, through a list or through an `AnyOf`), how deep one input may go; deeper input is a
-  `depth_exceeded` error. The default fits a Fiber's stack on every engine. Above about 110, some
-  shapes need more stack than a Fiber has by default (maps of the class on `:rules`, and `==`, `hash`
-  and `inspect` of an instance nested that deep): on a Fiber-based server set
-  `RUBY_FIBER_VM_STACK_SIZE` higher (with 524288 a list of maps 256 deep validates on `:rules`), or keep
-  `max_depth:` lower.
+  `depth_exceeded` error. The default fits a Fiber's stack on every engine. Above about 100, two things
+  need more stack than a Fiber has by default, so on a Fiber-based server keep `max_depth:` lower, or set:
+  - `RUBY_FIBER_VM_STACK_SIZE` for maps of the class on `:rules` (with 524288, a list of maps 256 deep validates);
+  - `RUBY_FIBER_MACHINE_STACK_SIZE` for `==`, `hash` and `inspect` of an instance nested that deep (2097152 is
+    enough for 256). Without it they raise a `SystemStackError`; Ruby 3.4 with YJIT on Linux crashed.
 - `pattern:` and untrusted input (ReDoS): a match is bounded by the Regexp's own `timeout:`
   (`Regexp.new(source, timeout: 0.1)`), else by `pattern_timeout: 0.1` (seconds, default nil,
   inherited), else by the global `Regexp.timeout`. A match past it is the value's
@@ -322,8 +323,13 @@ attr_reader :break_start # Unset, nil or a String
 ## AnyOf
 
 `AnyOf[String, Integer]` takes a value of one of several types. They are tried in order and strictly,
-whatever the class's `mode:`, so `"5"` stays a String and `5` an Integer. A member may be a model class
-(`AnyOf[String, FilterOperators]`), which validates with its own `mode:`. `in:` is the only constraint.
+whatever the class's `mode:`, so `"5"` stays a String and `5` an Integer. A value that is none of the types is
+then read as JSON writes them: `AnyOf[Integer, Date]` takes `"2026-10-25"` as a Date, `AnyOf[Integer, Symbol]`
+`"open"` as a Symbol and `AnyOf[Float, String]` `1` as `1.0`, also inside a `List` or a `Map`. With a String among
+the types text stays text: `AnyOf[Date, String]` never reads a Date. A `mode: :strict` class reads them from
+`validate_json` only. A member may be a model class
+(`AnyOf[String, FilterOperators]`), which validates with its own `mode:`; it, or a list or map of it, is tried
+once, in its place in the order. `in:` is the only constraint.
 A class may reach itself through an `AnyOf` (`Field AnyOf[Integer, Expr]` in `Expr`, or a list of it):
 `max_depth:` bounds it, and a value nested deeper is a `union_type` error at the outermost `AnyOf`, as
 any value is that none of the types accepts.
@@ -398,15 +404,16 @@ validators' results:
 - a mutable String, Array, Hash or Set, subclasses included, becomes its plain base class,
   frozen, its contents copied the same way; a Hash loses its `default` and `default_proc` and
   keeps identity comparison, and its keys are kept as they are;
-- a value that is already deeply frozen (`Ractor.shareable?`) is kept, the very object;
+- a value that is already deeply frozen (`Ractor.shareable?`) is kept, the very object (its
+  levels are counted first, which takes about half as long as a copy);
 - an exact Time or Date that is not frozen becomes a frozen copy (`Time#localtime` would change
   it in place);
 - any other object (a Proc, an IO, a Struct, a model instance) is kept by reference, not
   frozen: freezing it would change the caller's object. Values from `validate_json` are plain
   data, so they are always deeply frozen;
 - no method of the value is called (a subclass's own `dup`, `each` or `hash` never runs), and
-  a value nested deeper than the class's `max_depth` (64) is a `depth_exceeded` error, never a
-  stack overflow. A Set whose elements cannot be hashed again is kept as given.
+  a value of Arrays, Hashes and Sets nested deeper than the class's `max_depth` (64) is a
+  `depth_exceeded` error, never a stack overflow. A Set whose elements cannot be hashed again is kept as given.
 
 Nothing is checked inside: invalid UTF-8, NaN and Infinity pass as they are.
 
@@ -464,7 +471,7 @@ values. `format:` (one format or a list, tried in order) says what text a field 
 
 - Ruby's own field parsers read the text; the value is built only when the text matched completely
   and names a real day and clock time. `2026-02-30`, `24:00`, `23:59:60`, an offset past 23:59,
-  trailing text and a two-digit ISO year are errors, never rolled over or guessed (`Time.iso8601`
+  text or whitespace around it and a two-digit ISO year are errors, never rolled over or guessed (`Time.iso8601`
   would answer March 2, the next day, the server's zone). Text with no offset is UTC.
 - A Date reads a date-time only at midnight (`2026-10-25T00:00:00Z`); anything else is
   `date_parsing`.
@@ -485,7 +492,8 @@ through `Adornment::Model::JSONOutput.generate`, which is `JSON.generate` for ev
 ## JSON
 
 `validate_json(source)` (and `validate_json!`) returns what `validate(JSON.parse(source))` would,
-for a class's `keys:` style, but never raises: a source that is not a String is a `json_type`
+for a class's `keys:` style (a `mode: :strict` class takes a little more from JSON: see [Declaring](#declaring)),
+but never raises: a source that is not a String is a `json_type`
 error, one that is not JSON a `json_invalid` error (`ctx: {error:}` holds the parser's message),
 both at the input's path with the source as their `input`. It runs a generated variant that trusts JSON.parse's
 plain output, and skips the per-object entry guard and the subclass checks. It keeps the text
@@ -502,7 +510,8 @@ that did not come from `validate_json` can be deeper.
 
 A gem may set `Adornment::Model.json_reader` to something that reads the text faster (adornment-model-native,
 experimental, does it in Rust). It returns an instance or gives up, so results and errors stay the same; the
-contract is in `lib/adornment/model/json_reader.rb`.
+contract is in `lib/adornment/model/json_reader.rb`. `Adornment::Model.json_writer` is the same the other way: it
+writes an output as JSON text, for a framework that asks it to. This gem never does.
 
 ## Application objects
 
@@ -572,7 +581,7 @@ allocates nothing more for it.
 |---|---|---|---|
 | key missing | `missing` | Field required | |
 | undeclared key, `extra: :forbid` | `extra_forbidden` | Extra inputs are not permitted | |
-| Integer | `int_type`; lax: `int_parsing` (text), `int_from_float` (1.5), `finite_number` (NaN) | Input should be a valid integer[, unable to parse string as an integer] | |
+| Integer | `int_type`; lax: `int_parsing` (text; all of more than 10 000 characters), `int_from_float` (1.5), `finite_number` (NaN) | Input should be a valid integer[, unable to parse string as an integer] | |
 | Float | `float_type`; lax: `float_parsing` (text) | Input should be a valid number[, ...] | |
 | Float not finite | `finite_number` | Input should be a finite number | |
 | Boolean | `bool_type`; lax: `bool_parsing` (text, or an Integer other than 1 and 0) | Input should be a valid boolean[, unable to interpret input] | |
@@ -596,7 +605,8 @@ allocates nothing more for it.
 | a validator raised | `validator_error` (own) | Validator check_name raised ArgumentError | `{validator: :check_name, error: "ArgumentError"}` |
 | `Adornment::Model.error(msg)` | `custom` (or its `code:`) | your message | |
 
-Strict mode gives the `*_type` error whatever the value is; the lax ones depend on what the value
+Strict mode gives the `*_type` error whatever the value is, but for text that `validate_json` reads as a Symbol, a
+Time or a Date; the lax ones depend on what the value
 was. The input itself not being a Hash is `model_type` too, with the message "Input should be a
 valid dictionary".
 
@@ -741,7 +751,7 @@ ruby benchmarks/check_rules.rb   # speed gate of the rules engine: its speed aga
 SEED=random SCHEMAS=1000 bundle exec rspec spec/fuzz/differential_spec.rb   # a new seed (local or nightly)
 ```
 
-CI (.github/workflows/ci.yml) runs the specs on Ruby 3.3, 3.4 and 4.0, with and without YJIT,
+CI (.github/workflows/ci.yml) runs the specs on Ruby 3.3, 3.4, 4.0 and 4.1, with and without YJIT,
 with the oldest supported json (2.13.x, or the one that ships with that Ruby when it is newer)
 and with the newest json 3.x (`JSON_GEM=oldest|latest`, read by the Gemfile), and checks the
 built gem once installed. Pushing a version tag publishes the gem (.github/workflows/release.yml).

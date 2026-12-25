@@ -9,7 +9,8 @@ module Adornment
     #   Field AnyOf[String, FilterOperators]                               # text, or an object
     #
     # The types are tried in order in strict mode, whatever the class's `mode:`, so a value is never
-    # converted into another of the types; a nested class validates with its own `mode:`. `in:` is
+    # converted into another of the types; one that is none of them is read as JSON writes them (text for a
+    # Date, `1` for 1.0). A nested class validates with its own `mode:`. `in:` is
     # the only constraint. A class may reach itself through an `AnyOf`: its {AnyOf::Reader} counts the
     # depth, and `max_depth:` bounds it.
     module AnyOf

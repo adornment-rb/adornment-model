@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   specs:
-    # Ruby 3.3 / 3.4 / 4.0 x json (the oldest supported: 2.13.x, or the json that ships with that
+    # Ruby 3.3 / 3.4 / 4.0 / 4.1 x json (the oldest supported: 2.13.x, or the json that ships with that
     # Ruby when it is newer; or the newest 3.x) x YJIT. validate_json's text checks depend on it.
     name: Ruby ${{ matrix.ruby }} / json ${{ matrix.json }}${{ matrix.yjit && ' / YJIT' || '' }}
     runs-on: ubuntu-latest
@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ruby: ["3.3", "3.4", "4.0"]
+        ruby: ["3.3", "3.4", "4.0", "4.1"]
         json: [oldest, latest]
         yjit: [false, true]
     env:

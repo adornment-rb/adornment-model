@@ -150,5 +150,21 @@ module Adornment::Model
       expect(klass.schema[:fields].first).to include(required: false, default: nil)
       expect(klass.schema[:features]).to include(:nullable, :nullable_items).and(satisfy { |f| !f.include?(:defaults) })
     end
+
+    it "reads nil items wherever they are: first, last, alone, and beside items that are converted or refused" do
+      numbers = dto("NNumbers") { Field(List[Optional[Integer], gt: 0], min_items: 1, max_items: 4); attr_reader :v }
+      texts = dto("NTexts") { Field(List[Optional[String]]); attr_reader :v }
+      { [nil] => [nil], [nil, nil] => [nil, nil], [nil, 1, nil] => [nil, 1, nil], [nil, "2", nil, 3] => [nil, 2, nil, 3] }.each do |given, kept|
+        expect(numbers.validate("v" => given).v).to eq(kept).and be_frozen
+      end
+      expect(error_list(numbers.validate("v" => [nil, 0, nil, "x"]))).to eq([[[:v, 1], :greater_than], [[:v, 3], :int_parsing]])
+      expect(error_list(numbers.validate("v" => []))).to eq([[[:v], :too_short]])
+      expect(error_list(numbers.validate("v" => [nil] * 5))).to eq([[[:v], :too_long]])
+      given = [+"a", nil, +"b", nil]
+      stored = texts.validate("v" => given).v
+      expect(stored).to eq(["a", nil, "b", nil]).and be_frozen.and all(be_frozen)
+      expect(given).to satisfy { |list| !list.frozen? && !list.first.frozen? }
+      expect(error_list(texts.validate("v" => [nil, "\xFF", nil]))).to eq([[[:v, 1], :string_unicode]])
+    end
   end
 end

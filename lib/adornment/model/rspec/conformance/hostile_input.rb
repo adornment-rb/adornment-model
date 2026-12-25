@@ -345,7 +345,9 @@ module Adornment::Model
       end
       classes.each do |klass|
         check_case(klass, valid, "#{klass.name} valid JSON", via: :validate_json)
-        expect(klass.validate_json(valid)).to eq(klass.validate(JSON.parse(valid)))
+        parsed = JSON.parse(valid)
+        parsed["y"] = parsed["y"].to_sym if klass.model_config.mode == :strict # read from text on the JSON path only
+        expect(klass.validate_json(valid)).to eq(klass.validate(parsed))
         sources.each_with_index { |source, i| check_case(klass, source, "#{klass.name}: source ##{i}", via: :validate_json) }
       end
       expect(tally[:dto]).to be >= 4 # not vacuous: the lax class and the subclass take the valid source

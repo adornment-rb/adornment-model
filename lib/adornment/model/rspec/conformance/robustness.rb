@@ -198,9 +198,9 @@ module Adornment::Model
     describe "R4: a text is matched against a pattern once" do
       # @param matched [Array<String>] gets every text the Regexp is asked to match
       def recording(matched, &match)
-        re = Regexp.new('\A[a-z]+\z')
-        re.define_singleton_method(:match?) { |text| (matched << text) && (match ? match.call : super(text)) }
-        re.freeze
+        Class.new(Regexp) do
+          define_method(:match?) { |text| (matched << text) && (match ? match.call : super(text)) }
+        end.new('\A[a-z]+\z').freeze
       end
 
       def texts(re)

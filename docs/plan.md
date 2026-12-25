@@ -2,51 +2,66 @@
 
 What is still to be implemented. What is done is in the CHANGELOG.
 
-## Next release (after 0.2.2)
+## Next release
 
-Found while measuring 0.2.0 (2026-12-23, Ruby 4.0.5, Apple M5). Nothing here changes a result.
+Checked again on 2026-12-25 (Ruby 4.0.5, Apple M5; the depths in Docker too: Ruby 3.3.14, 3.4.13 and 4.0.10, arm64
+Linux). Nothing here changes a result.
 
-1. **Invalid lax input, slower since 2026-10-23.** The four words added to Boolean text after that day's run were
-   about two thirds of it, and are fast again (0.2.1). Find the rest.
-2. **Speed with YJIT that depends on earlier input.** Some calls stay slower when the class was first used with
-   other input: `:rules` with defaults used takes 108 ns alone and 196 ns after inputs that gave every field, and
-   some rows of `benchmarks/json.rb` change with their order. An application sees such mixed input, so find the
-   cause first. A likely one, seen before in `validate_attributes`: a constant that is first read in a branch which
-   runs only after YJIT compiled the method. Then either fix it, or say in BENCHMARKS.md what it costs; and measure
-   every input of `json.rb` in a process of its own.
-3. **`:rules`, invalid input.** Four wrong values in strict mode run at 0.69 of codegen's speed (0.82 with YJIT),
-   and rule objects give no more. What is left is the call of the rule, the test of what it returned and the call
-   that adds the error, where codegen has the lines in its method; and errors in a nested class, at 0.73 with and
-   without YJIT. See "Making `:rules` the default" below.
+1. **`:rules`, invalid input.** See "Making `:rules` the default" below.
+2. **Recursive classes in a Fiber at `max_depth: 256`.** All shapes pass at the default 64 on every engine. How many
+   levels `validate` reads at most (the same on macOS and Linux, on every Ruby):
 
-From the audit of 2026-12-23 (reports/adornment-model-audit.md in the monorepo):
+   | what holds the class | codegen | `:rules` | `:plain` |
+   |---|---|---|---|
+   | a field | 256 | 256 | 256 |
+   | a list | 256 | 256 | 189 |
+   | a map | 256 | 256 | 166 |
+   | a list of maps | 256 | 211 | 118 |
+   | a list, a map or a list of maps, with a validator on each item | 256 | 242, 232, 154 | 188, 165, 118 |
 
-4. **`:rules` and `:plain` in a Fiber at `max_depth: 256`.** A map of the class reaches 235 levels on `:rules`, a
-   list of maps 157, the same with custom validators 174; `:plain` reaches 119 to 188. Codegen reaches 256. Done when
-   the conformance suite's Fiber example covers a map, a list of maps and validators, and passes on every engine.
-5. **`==`, `hash` and `inspect` of an instance nested deeper than about 130 in a Fiber** overflow its stack
-   (`hash` at 136, `inspect` at 173, `==` at 176).
-6. **Deeply nested frozen containers in an `Any`.** `Ractor.shareable?` walks them to the end before the depth is
-   counted, and overflows the stack on 200,000 levels. No parser gives such input by default. A rescue of the
-   overflow is not reliable: a test of it killed the test process (SIGILL) under a TracePoint.
-7. **Whitespace around Time and Date text** (`"2024-01-01\n"` is accepted, `" 2024-01-01"` is not), and **text of
-   millions of digits** for an Integer field (0.22 s per million digits, as `JSON.parse` takes for a number): decide.
+   `validate_to_h` reaches the same but for a map with validators (220 on codegen and `:rules`) and a list of maps
+   with validators (149, and 144 with YJIT). More is not to be had cheaply: each rule on the way is a frame of the
+   stack, and the ones that could be merged are. Reading on in a new Fiber was thought of and dropped: a custom
+   validator would find other `Thread.current[]` values there. Decide whether the README's advice is enough.
+3. **`==`, `hash` and `inspect` of a deeply nested instance in a Fiber.** Each level is a call from Ruby to C and
+   back, and they overflow the Fiber's machine stack. A list of maps is the first to: at 105 to 139 levels, by the
+   Ruby; a list at 151 to 211. Usually that is a `SystemStackError`; Ruby 3.4 with YJIT on Linux ended the process
+   (`hash` and `==`). `RUBY_FIBER_MACHINE_STACK_SIZE=2097152` is enough for 256 (README). A fix would walk the
+   instances without recursion.
+4. **YJIT and what ran before, in smaller parts.** A constant in code that YJIT compiles before it ever ran keeps
+   that code slow ({Codegen::Emitter} says where it may stand, and spec/late_use_spec.rb watches it). What was left
+   when that was fixed: the second member of an `AnyOf` in a field, first given late, takes 1.14 times as long on
+   codegen; and on Ruby 3.4 a map is now and then (twice in nine runs) at about 1.5 times. Why YJIT does not
+   compile the code again is not known, and the behaviour is not reported to Ruby.
+5. **Frozen objects in an `Any`, one inside the other** (a Struct in a Struct, in a frozen list): `max_depth:` counts
+   Arrays, Hashes and Sets, and Ruby walks the objects to the end when it tells whether the list is deeply frozen.
+   1,000 are fine in a Fiber, 20,000 overflow its stack. Only Ruby code makes such a value.
 
 ## Making `:rules` the default
 
 Asked for on 2026-12-23, and not done: two things do not hold yet. `benchmarks/check_rules.rb` and the conformance
 suite say when they do.
 
-1. **Speed in the interpreter.** The target was 0.85 times codegen's speed on every case. With YJIT every case is
-   at 0.82 or above but errors in a nested class (0.74). In the interpreter, input that is refused or converted
-   is at 0.69 to 0.8: one Ruby method call
-   for each such value, which no change inside the rules removes. What would: printing the type error of a strict
-   scalar into the generated method, as codegen does. That makes the method longer for every field, so it is a
-   decision, not a fix.
-2. **Depth in a Fiber at `max_depth: 256`** (item 4 above). Codegen reads every shape 256 levels deep in a Fiber's
-   stack. `:rules` reads a class in a field or a list 256 deep, in a map 236, in a list of maps 158, and 139 with a
-   validator on each item: a rule is a frame of the stack. All shapes pass at the default 64 (conformance suite,
-   "whatever holds the class").
+1. **Speed.** The target was 0.85 times codegen's speed on every case, and rule objects do not reach it. With YJIT
+   every case is at about 0.8 or above but errors in a nested class (0.73). In the interpreter, input that is refused or
+   converted is at 0.67 to 0.79 (the gate's limit there is 0.65): what is left is the call of the rule, the test of
+   what it returned and the call that adds the error, where codegen has the lines in its method. (Four wrong values in
+   strict mode are at the limit itself: 0.64 to 0.69, so the gate fails now and then.)
+
+   **Lists of lists or maps, and of a class that may be nil**, are slower on input that is valid as given, for each
+   item is a call of its rule (`FastCheck#items` has no condition for them). In the interpreter and with YJIT: ten
+   lists of ten Integers 0.57 and 0.75, the same in a map 0.65 and 0.77, 100 objects of a class that may be nil 0.72
+   and 0.86. A list of Strings of which half are nil is at 0.74 and 0.80. The gate has
+   them since 2026-12-25 with a limit of their own (0.5 and 0.65). It has no map whose values may be nil: each is a
+   call of its rule too, and 100 Integers of which half are nil are at 0.71 and 0.79. `FastCheck#entries` could take
+   nil as `items` does.
+
+   Printing the type error of a strict scalar into the method was tried on 2026-12-25 (five more lines for each
+   such field): four wrong values in strict mode went from 0.65 to 0.80, 0.82 to 0.90 with YJIT, and valid input
+   stayed as it was. Lax mode gained nothing (0.73), for its coercer has to be called. So either the target is lower
+   for input that is refused, or `:rules` stays the engine one chooses. Decide.
+2. **Depth in a Fiber at `max_depth: 256`** (item 2 above): all but a list of maps, and items with validators. All
+   shapes pass at the default 64 (conformance suite, "whatever holds the class").
 
 Then, as the audit's proposal says: adornment-api's suite on `:rules`; the specs tied to codegen's layout moved or
 dropped; `Codegen::Literal` moved to a shared place.
@@ -76,11 +91,6 @@ What is decided: the refactoring comes after this release. What is not: whether 
 The public API freeze, with the error contract: error types and messages, and `ctx` and `input` on every error
 (`Error#to_h` as `type, loc, msg, input, ctx`). Pinned by spec/api_snapshot_spec.rb: `extra:` defaults to `:ignore`,
 `to_h` keys by Symbol.
-
-## Benchmarks
-
-- `Any` and `Map` profiles in `compare.rb`.
-- A nested-list profile (lists of lists, `Optional` items), for information.
 
 ## API support
 

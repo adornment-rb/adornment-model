@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
-# One process per class, round and JIT: ONLY="flat lax" ruby [--yjit] json_suite.rb. For each JSON source of it,
-# prints one JSON line per way of validating it (iterations per second, error, allocations):
+# One process per case, round and JIT: ONLY="flat lax invalid" ruby [--yjit] json_suite.rb. Prints one JSON line
+# per way of validating the case's JSON source (iterations per second, error, allocations). ONLY=list prints the
+# cases. The ways:
 #
 # - "parse+validate":          klass.validate(JSON.parse(source))
 # - "parse(freeze)+validate":  klass.validate(JSON.parse(source, freeze: true))
@@ -47,7 +48,12 @@ ensure
   GC.enable
 end
 
-SOURCES.select { |name, _| name.start_with?(ENV.fetch("ONLY")) }.each do |name, (klass, source, expected)|
+if ENV.fetch("ONLY") == "list"
+  puts SOURCES.keys
+  exit
+end
+
+SOURCES.slice(ENV.fetch("ONLY")).each do |name, (klass, source, expected)|
   results = WAYS.transform_values { |way| way.call(klass, source) }
   results.each do |way, result|
     got = result.failure? ? :error : :ok

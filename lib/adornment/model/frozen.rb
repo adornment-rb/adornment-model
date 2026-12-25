@@ -11,7 +11,7 @@ module Adornment
     #   and keeps identity comparison; its keys are kept as they are (never hashed again: an
     #   ordinary Hash already holds String keys as frozen copies).
     # - A value that is already deeply frozen (`Ractor.shareable?`) is kept as it is, class
-    #   included.
+    #   included. Its depth is counted first.
     # - Anything else (numbers, Symbols, nil, Procs, IO, model instances, any other object) is
     #   kept by reference, not frozen: freezing it would change the caller's object.
     # - Cycles and shared parts are copied once.
@@ -25,8 +25,11 @@ module Adornment
 
       IDENTITY = ::Hash.instance_method(:compare_by_identity?)
       EACH_PAIR = ::Hash.instance_method(:each_pair)
+      FLATTEN = ::Hash.instance_method(:flatten)
       SET_EACH = ::Set.instance_method(:each)
-      private_constant :IDENTITY, :EACH_PAIR, :SET_EACH
+      SET_TO_A = ::Set.instance_method(:to_a)
+      FROZEN = ::Kernel.instance_method(:frozen?)
+      private_constant :IDENTITY, :EACH_PAIR, :FLATTEN, :SET_EACH, :SET_TO_A, :FROZEN
 
       class << self
         # @param value [Object]
@@ -51,11 +54,18 @@ module Adornment
           elsif ::Array === value || ::Hash === value || ::Set === value
             # The container's own checks are here, not in a method of their own: every level of a nested
             # value costs the stack one frame less, and a Fiber's stack is small.
-            return value if ::Ractor.shareable?(value)
+            return seen[value] if seen&.key?(value)
+
+            # (The value's own `frozen?` only where no class can have its own; `bind_call` allocates.)
+            if value.instance_of?(::Array) || value.instance_of?(::Hash) ? value.frozen? : FROZEN.bind_call(value)
+              return TOO_DEEP if max_depth && deeper?(value, max_depth - depth, nil)
+              if ::Ractor.shareable?(value)
+                seen[value] = value if seen
+                return value
+              end
+            end
 
             seen ||= {}.compare_by_identity
-            return seen[value] if seen.key?(value)
-
             depth += 1
             return TOO_DEEP if max_depth && depth > max_depth
 
@@ -66,6 +76,32 @@ module Adornment
           else
             value
           end
+        end
+
+        # Whether a frozen container has more than `levels` levels of containers, itself included. Asked before
+        # `Ractor.shareable?`: that walks a frozen value to its end in C, and overflows the stack on a deep one.
+        # The parts are taken in the order it takes them, a Hash's keys too, and each once.
+        # @param counted [Hash{Object => true}, nil] the containers met so far (identity)
+        def deeper?(value, levels, counted)
+          return true if levels.zero?
+
+          parts = if ::Array === value then value.instance_of?(::Array) ? value : ::Array.new(value)
+                  elsif ::Hash === value then FLATTEN.bind_call(value)
+                  elsif ::Set === value then SET_TO_A.bind_call(value)
+                  else return false
+                  end
+          container = ::Enumerable # which the three are, and no text or number
+          i = 0
+          size = parts.size
+          while i < size
+            part = parts[i]
+            if container === part && !(counted ||= {}.compare_by_identity).key?(part)
+              counted[part] = true
+              return true if deeper?(part, levels - 1, counted)
+            end
+            i += 1
+          end
+          false
         end
 
         # Copied in C (`Array.new`), then each element replaced in the copy.

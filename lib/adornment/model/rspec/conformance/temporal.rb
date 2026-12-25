@@ -172,5 +172,24 @@ module Adornment::Model
       expect { dto("TBad9") { Field(List[Time], format: :unix); attr_reader :t } }.to raise_error(DefinitionError, /applies to the items/)
       expect { dto("TBad10") { Field(Time, in: [Time.utc(2020)]); attr_reader :t } }.to raise_error(DefinitionError, /in: is not a constraint of Time/)
     end
+
+    it "reads the text alone: whitespace before or after it is an error in every format" do
+      padded = dto("TPadded") do
+        Field(Date); attr_reader :day
+        Field(Time); attr_reader :at
+        Field(Time, format: :httpdate); attr_reader :http
+        Field(Time, format: :rfc2822); attr_reader :mail
+        Field(Time, format: :unix); attr_reader :unix
+        Field(Date, format: "%d %m %Y"); attr_reader :pattern
+      end
+      input = { "day" => "2024-02-29", "at" => "2024-02-29T10:00:00Z", "http" => "Mon, 01 Jan 2024 10:00:00 GMT",
+                "mail" => "Mon, 01 Jan 2024 10:00:00 +0000", "unix" => "1700000000", "pattern" => "01 02 2024" }
+      expect(padded.validate(input)).to be_an_instance_of(padded)
+      ["\n", " ", "\t", "   ", "\r\n"].each do |space|
+        [->(text) { text + space }, ->(text) { space + text }].each do |pad|
+          expect(padded.validate(input.transform_values(&pad)).errors.map(&:path)).to eq(input.keys.map { |key| [key.to_sym] }), space.inspect
+        end
+      end
+    end
   end
 end

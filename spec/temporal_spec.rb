@@ -99,7 +99,8 @@ RSpec.describe "Time and Date fields" do
 
   describe "ISO 8601 text read directly (PLAIN_DATE, PLAIN_TIME)" do
     temporal = Model::Temporal
-    # What Ruby's own parser makes of the text, and whether the direct read gives exactly that.
+    # What Ruby's own parser makes of the text, and whether the direct read gives exactly that. (Whitespace around
+    # the text is the one difference: a field refuses it, conformance/temporal.rb.)
     slow = ->(kind, text) { temporal.build(kind, Date._iso8601(text)) || Model::INVALID }
     parts = lambda do |value|
       next [value.class, value, value.frozen?] unless value.is_a?(Time)
@@ -121,7 +122,7 @@ RSpec.describe "Time and Date fields" do
     it "gives what Ruby's parser gives for clock times, fractions and offsets" do
       clocks = %w[00:00:00 23:59:59 24:00:00 13:60:00 13:45:60 9:00:00 13:45]
       fractions = ["", ".5", ".123", ".123456789", ".1234567891", ".", ",5"]
-      offsets = ["", "Z", "z", "+00:00", "-00:00", "+02:00", "-03:30", "+23:59", "+24:00", "+0200", "+02", " Z", "Z\n"]
+      offsets = ["", "Z", "z", "+00:00", "-00:00", "+02:00", "-03:30", "+23:59", "+24:00", "+0200", "+02", " Z"]
       texts = clocks.product(fractions, offsets).map { |clock, fraction, offset| "2026-10-25T#{clock}#{fraction}#{offset}" }
       expect(texts.reject { |text| same.(:time, text) && same.(:date, text) }).to eq([])
       expect(texts.count { |text| temporal::PLAIN_TIME.match?(text) }).to eq(2 * 4 * 7)

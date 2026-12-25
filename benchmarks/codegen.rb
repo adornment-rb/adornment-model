@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 # adornment-model only: what a change to the code generator could move.
-#   runtime   validate / validate_json / new on flat, nested, recursive and 1000-item profiles,
-#             valid and invalid input, and to_h / to_wire / validate_to_h on valid input: iterations
-#             per second (benchmark-ips) and objects per call
+#   runtime   validate / validate_json / new on flat, nested, recursive and 1000-item profiles, and on
+#             maps, lists of lists and `Any` values, valid and invalid input, and to_h / to_wire /
+#             validate_to_h on valid input: iterations per second (benchmark-ips) and objects per call
 #   json      the trusted __model_json_* against __model_validate_* on the same JSON.parse output
 #             (freeze: true, as validate_json parses), per profile
 #   compile   compiling 1, 50 and 500 fresh classes (the gem already loaded): ms and objects
@@ -122,6 +122,40 @@ module Bench
     end
   end
 
+  def map
+    price = dto(extra: :forbid) do
+      Field(Integer, gt: 0)
+      attr_reader :cents
+      Field(String, in: %w[EUR USD])
+      attr_reader :currency
+    end
+    dto(extra: :forbid) do
+      Field(Adornment::Model::Map[String, Integer])
+      attr_reader :stock
+      Field(Adornment::Model::Map[String, price], max_entries: 100)
+      attr_reader :prices
+    end
+  end
+
+  # Lists of lists, and items that may be nil.
+  def lists
+    dto(extra: :forbid) do
+      Field(Adornment::Model::List[Adornment::Model::List[Integer]])
+      attr_reader :grid
+      Field(Adornment::Model::List[Adornment::Model::Optional[String]])
+      attr_reader :notes
+    end
+  end
+
+  def any
+    dto(extra: :forbid) do
+      Field(Integer)
+      attr_reader :id
+      Field(Adornment::Model::Any)
+      attr_reader :data
+    end
+  end
+
   tree = ->(d, v) { { "v" => v, "kids" => d.zero? ? [] : Array.new(3) { tree.(d - 1, v) } } }
   # profile => [class builder, valid input, invalid input] (JSON-able Hashes, string keys)
   PROFILES = {
@@ -132,7 +166,13 @@ module Bench
     "patterns" => [method(:patterns), { "code" => "ABC-1234", "email" => "ada@example.com" }, { "code" => "abc-12", "email" => "nope" }],
     "recursive" => [method(:recursive), tree.(4, 1), tree.(4, 0)], # 121 nodes; invalid: every v is 0
     "array 1000" => [method(:array), { "items" => Array.new(1000) { |i| { "sku" => "SKU-#{i}", "qty" => 1 + (i % 5), "price" => 9.99 } } },
-                     { "items" => Array.new(1000) { |i| { "sku" => "bad sku #{i}", "qty" => 0, "price" => 9.99 } } }]
+                     { "items" => Array.new(1000) { |i| { "sku" => "bad sku #{i}", "qty" => 0, "price" => 9.99 } } }],
+    "map" => [method(:map), { "stock" => (1..10).to_h { |i| ["sku-#{i}", i] }, "prices" => (1..10).to_h { |i| ["sku-#{i}", { "cents" => i, "currency" => "EUR" }] } },
+              { "stock" => (1..10).to_h { |i| ["sku-#{i}", "x"] }, "prices" => (1..10).to_h { |i| ["sku-#{i}", { "cents" => 0, "currency" => "EUR" }] } }],
+    "lists" => [method(:lists), { "grid" => Array.new(10) { (1..10).to_a }, "notes" => ["a", nil] * 10 },
+                { "grid" => Array.new(10) { [1, "x", 3] }, "notes" => [1, nil] * 10 }],
+    "any" => [method(:any), { "id" => 1, "data" => { "tags" => %w[a b], "rows" => Array.new(10) { |i| { "k" => i, "v" => "text" } } } },
+              { "id" => "x", "data" => { "tags" => %w[a b] } }]
   }.freeze
 
   def symbolize(value)

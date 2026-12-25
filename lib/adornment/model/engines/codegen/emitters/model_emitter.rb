@@ -34,8 +34,7 @@ module Adornment
           # Between two classes of a recursive cycle, the depth goes one down.
           def call(node, at, klass)
             depth = ", depth + 1" if @writer.recursive? && IR.recursive?(node[:class])
-            line "#{at.var} = #{klass}.#{at.entry.name}(#{at.var}#{depth})"
-            failed = "#{at.var}.instance_of?(MODEL_FAILURE)"
+            failed = "MODEL_FAILURE === (#{at.var} = #{klass}.#{at.entry.name}(#{at.var}#{depth}))"
             failure = "(errors ||= []) << #{nested(at, at.var)}"
             return line("#{failure} if #{failed}") unless at.field?
 

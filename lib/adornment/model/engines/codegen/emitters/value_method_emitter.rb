@@ -12,8 +12,8 @@ module Adornment
           def emit(node, entry)
             at = Place.value(entry)
             block("def self.validate(#{at.var})") do
+              line "errors = nil" # first: no constant may follow it ({Emitter})
               line "given = #{at.var}"
-              line "errors = nil"
               value_in_place(node, at)
               line "return MODEL_FAILURE.new(errors, given, #{ref(:node) { node }}, :#{part.input_casing || part.style}) if errors"
               line at.var

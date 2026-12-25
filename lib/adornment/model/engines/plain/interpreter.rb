@@ -77,9 +77,10 @@ module Adornment
           # @param node [Hash] an IR type node
           # @param config [Hash] a schema's `config:`
           # @param casing [Symbol] one of {Casing::STYLES}
-          def initialize(node, config, casing)
+          # @param json [Boolean] whether the values come from JSON.parse
+          def initialize(node, config, casing, json)
             renamed = casing unless casing == :declared
-            @spec = Planner.new(nil, { config: config, recursive: false }, casing: renamed).value(node)
+            @spec = Planner.new(nil, { config: config, recursive: false }, casing: renamed).value(node, json)
             @node = node
             @keys = renamed || :string
             freeze
@@ -169,10 +170,11 @@ module Adornment
           end
 
           # @param node [Hash] an IR type node
+          # @param json [Boolean] as in {#plan}
           # @return [Spec] a value's outside any class: its own errors have the path `[]`
-          def value(node)
+          def value(node, json)
             record = ->(code, ctx = nil) { Rejected.one(Error.of(Checks::EMPTY_PATH, code, ctx)) }
-            value_spec(node, :string, Checks::EMPTY_PATH, record, nil, 0, false)
+            value_spec(node, :string, Checks::EMPTY_PATH, record, nil, 0, json)
           end
 
           private
@@ -204,11 +206,11 @@ module Adornment
           def value_spec(type, style, path, record, name, depth, json, key: false)
             kind = type[:kind]
             facts = Constraints::KINDS.fetch(kind)
-            coercer = key && json ? Coerce::JSON_KEYS.fetch(kind) : Coerce.for(type, @mode, json, casing: @casing)
+            coercer = key ? Coerce.for_key(type, @mode, json) : Coerce.for(type, @mode, json, casing: @casing)
             failures = {}
             failures[:depth_exceeded] = record.(:depth_exceeded, depth_ctx) if kind == :any
             # A nested class reports its own `model_type` (its input is not a Hash).
-            failures[:type] = TypeFailures.new(kind, !coercer.nil?, type[:format]) { |code, ctx| record.(code, ctx) } if Messages::TYPE_CODES.key?(kind)
+            failures[:type] = TypeFailures.new(kind, Coerce.reads_text?(coercer), type[:format]) { |code, ctx| record.(code, ctx) } if Messages::TYPE_CODES.key?(kind)
             failures[:string_unicode] = record.(:string_unicode) if facts.text
             failures[:finite_number] = record.(:finite_number) if facts.finite
             failures[:duplicate_key] = record.(:duplicate_key) if key

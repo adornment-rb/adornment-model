@@ -58,9 +58,8 @@ module Adornment
                   item = list[i]
                   if self === item
                     #{"item = #{entry.output.method_name}(item)" if entry.dump?}
-                  else
-                    item = #{entry.name}(item#{depth})
-                    (errors ||= []) << ::Adornment::Model::Nested.new(path, i, item) if ::Adornment::Model::Failure === item
+                  elsif ::Adornment::Model::Failure === (item = #{entry.name}(item#{depth}))
+                    (errors ||= []) << ::Adornment::Model::Nested.new(path, i, item)
                   end
                   out[i] = item
                   i += 1
@@ -100,15 +99,15 @@ module Adornment
             return @errors[:min_items] if @min && size < @min
 
             # A subclass is copied before its own `[]` runs.
-            list = value.instance_of?(::Array) ? value : ::Array.new(value)
-            @models ? @item.klass.__send__(@models, list, @path, @deeper ? depth + 1 : 0) : items(list, depth)
-          end
+            array = ::Array
+            list = value.instance_of?(array) ? value : array.new(value)
+            return @item.klass.__send__(@models, list, @path, @deeper ? depth + 1 : 0) if @models
 
-          private
-
-          # The caller's Array when it is frozen and no item changed, else a frozen copy: made first, for a
-          # custom validator may change the caller's while its items are read.
-          def items(list, depth)
+            # The items are read here, not in a method of their own: every level of a recursive class costs the
+            # stack one frame less, and a Fiber's stack is small. ({MapRule} the same.)
+            #
+            # The result is the caller's Array when it is frozen and no item changed, else a frozen copy: made
+            # first, for a custom validator may change the caller's while its items are read.
             own = @freeze && !list.frozen?
             list = list.dup if own
             errors = nil
@@ -138,8 +137,7 @@ module Adornment
           def initialize(node, path, context, coercer)
             super
             key = node[:key]
-            coercer = context.entry.json ? Coerce::JSON_KEYS.fetch(key[:kind]) : Coerce::TABLES.fetch(context.config[:mode])[key[:kind]]
-            @key = Rule.build(key, Map::KEY_PATH, context, coercer: coercer)
+            @key = Rule.build(key, Map::KEY_PATH, context, coercer: Coerce.for_key(key, context.config[:mode], context.entry.json))
             @value = Rule.build(node[:value], EMPTY_PATH, context)
             @min, @max = node[:constraints].values_at(:min_entries, :max_entries)
             @duplicate = context.rejected(Map::KEY_PATH, :duplicate_key)
@@ -155,14 +153,11 @@ module Adornment
             return @errors[:max_entries] if @max && size > @max
             return @errors[:min_entries] if @min && size < @min
 
-            entries(value, Map.keys(value), Map.values(value), depth)
-          end
-
-          private
-
-          # The entries in input order, in a new Hash (the caller's when it is a frozen plain one and
-          # nothing changed). An entry's errors are put under the key as given.
-          def entries(map, keys, values, depth)
+            # The entries in input order, in a new Hash (the caller's when it is a frozen plain one and
+            # nothing changed). An entry's errors are put under the key as given.
+            map = value
+            keys = Map.keys(map)
+            values = Map.values(map)
             out = {}
             errors = nil
             changed = !(@freeze && Map.reusable?(map))

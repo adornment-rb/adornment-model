@@ -10,11 +10,12 @@ module Adornment
         # ({Messages}) are shared by all engines.
         # @api private
         module Conditions
-          # Kind => whether a value is of exactly that type. (A nested class and an `Any` have no such check.)
+          # Kind => whether a value is of exactly that type. (A nested class and an `Any` have no such check.
+          # Why a String's class is in a local variable: {Emitter}.)
           EXACT = {
             integer: "(::Integer === %<v>s)",
             float: "(::Float === %<v>s)",
-            string: "(::String === %<v>s && %<v>s.instance_of?(::String))",
+            string: "((text = ::String) === %<v>s && %<v>s.instance_of?(text))",
             symbol: "(::Symbol === %<v>s)",
             boolean: "(true.equal?(%<v>s) || false.equal?(%<v>s))",
             # Exactly a Time or a Date ({Temporal.time?}): no subclass, no TimeWithZone.

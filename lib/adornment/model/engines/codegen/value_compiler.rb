@@ -12,14 +12,16 @@ module Adornment
           # @param node [Hash] an IR type node
           # @param config [Hash] a schema's `config:`
           # @param casing [Symbol] one of {Casing::STYLES}
+          # @param json [Boolean] whether the values come from JSON.parse
           # @return [Module]
-          def self.build(node, config, casing) = new(node, config, casing).build
+          def self.build(node, config, casing, json) = new(node, config, casing, json).build
 
-          def initialize(node, config, casing)
+          def initialize(node, config, casing, json)
             # The part whose methods nested classes are validated with.
             part = casing == :declared ? Part.keys(:string) : Part.fetch(:"casing_#{casing}")
             super(Module.new, { config: config, recursive: false, fields: [] }, part)
             @node = node
+            @json = json
           end
 
           # @return [Module]
@@ -38,7 +40,7 @@ module Adornment
             writer = Writer.new(@part, @ir)
             writer.header("mode: #{@ir[:config][:mode]}")
             writer.line("# #{Comments.type(@node)}")
-            ValueMethodEmitter.new(writer).emit(@node, EntryPoint.new(name: @part.validators.key(false), trusted: false, dump: false))
+            ValueMethodEmitter.new(writer).emit(@node, EntryPoint.new(name: @part.validators.key(@json), trusted: @json, dump: false))
             writer
           end
         end

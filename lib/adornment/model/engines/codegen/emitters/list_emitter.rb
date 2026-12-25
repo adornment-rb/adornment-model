@@ -12,11 +12,11 @@ module Adornment
             line "#{at.var} = MODEL_ATTRIBUTES.list(#{at.var}) unless ::Array === #{at.var}" if part.attributes?
             branches do
               allow_nil(node, at)
-              check(at, "!(::Array === #{at.var})", :list_type)
+              check(at, "!(#{at.trusted? ? '::Array' : '(array = ::Array)'} === #{at.var})", :list_type)
               constraints(node, at)
               otherwise do
                 # JSON.parse returns exact Arrays. In Ruby input, a subclass is copied before its `[]` runs.
-                line "#{at.var} = ::Array.new(#{at.var}) unless #{at.var}.instance_of?(::Array)" unless at.trusted?
+                line "#{at.var} = array.new(#{at.var}) unless #{at.var}.instance_of?(array)" unless at.trusted?
                 node[:item][:kind] == :dto ? instances(node[:item], at) : values(node[:item], at)
               end
             end
@@ -28,7 +28,7 @@ module Adornment
           def instances(node, list)
             out = list.local("o")
             line "#{out} = ::Array.new(#{list.var}.size)"
-            each_item(list) do |item, index|
+            each_item(node, list) do |item, index|
               validated_item(node, item, list)
               line "#{out}[#{index}] = #{item.var}"
             end
@@ -40,7 +40,7 @@ module Adornment
           def values(node, list)
             out = list.local("o")
             line "#{out} = nil"
-            each_item(list) do |item, index|
+            each_item(node, list) do |item, index|
               given = "#{list.var}[#{index}]"
               copy = "(#{out} ||= #{list.var}.dup)[#{index}]"
               if scalar?(node) && node[:validators].empty?
@@ -60,12 +60,13 @@ module Adornment
             branch("!#{item.var}.equal?(#{given})") { line "#{copy} = #{item.var}" } if node[:kind] == :any || coercer(node, item)
           end
 
-          def each_item(list)
+          def each_item(node, list)
             index, size = list.locals("i", "n")
             item = list.item(index)
             line "#{index} = 0"
             line "#{size} = #{list.var}.size"
             block("while #{index} < #{size}") do
+              line "#{list.local('e')} = #{ERROR_COUNT}" unless node[:validators].empty? # first: no constant may follow it ({Emitter})
               line "#{item.var} = #{list.var}[#{index}]"
               yield item, index
               line "#{index} += 1"
@@ -74,12 +75,8 @@ module Adornment
 
           # An item, then its own custom validators.
           def validated_item(node, item, list)
-            return value(node, item) if node[:validators].empty?
-
-            before = list.local("e")
-            line "#{before} = #{ERROR_COUNT}"
             value(node, item)
-            custom_validators(node, item, before)
+            custom_validators(node, item, list.local("e"))
           end
         end
       end

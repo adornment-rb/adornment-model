@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       matrix:
-        ruby: ["3.3", "3.4", "4.0"]
+        ruby: ["3.3", "3.4", "4.0", "4.1"]
     steps:
       - uses: actions/checkout@v4
       # As in ci.yml: the Gemfile's json requirement depends on JSON_GEM (unset here), so the

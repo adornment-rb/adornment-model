@@ -117,7 +117,7 @@ module Adornment
       def ==(other) = other.instance_of?(self.class) && other.__model_values == __model_values
       # {#==} with the values compared by `eql?`, as {#hash} needs (`1 == 1.0`, but not `eql?`).
       def eql?(other) = other.instance_of?(self.class) && other.__model_values.eql?(__model_values)
-      def hash = [self.class, __model_values].hash
+      def hash = [self.class, *__model_values].hash
 
       # @return [String] `#<User id=1, name="Ada">` (nested values with their own `inspect`)
       def inspect

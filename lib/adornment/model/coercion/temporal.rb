@@ -38,6 +38,8 @@ module Adornment
       UNIX_TEXT = /\A[+-]?[0-9]+(?:\.[0-9]+)?\z/
       # ISO 8601 text starts with the whole year.
       FULL_YEAR = /\A[0-9]{4}-/
+      # Whitespace around the text, which Ruby's parsers of the named formats skip.
+      PADDED = /\A\s|\s\z/
       # A day every calendar year has, as `2026-10-25`. February 29 is left to Ruby's own parser.
       DAY = /(?!0000)[0-9]{4}-(?:(?:0[1-9]|1[0-2])-(?:0[1-9]|1[0-9]|2[0-8])|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31)/
       # The ISO 8601 text nearly every API sends (RFC 3339): `2026-10-25`, and
@@ -239,6 +241,8 @@ module Adornment
         private
 
         def parse(text, format)
+          return if ::Symbol === format && PADDED.match?(text)
+
           case format
           # A four-digit year first: Ruby's parser would expand `26-10-25` to 2026, a guess.
           when :iso8601 then plain(text) || (Temporal.build(@kind, ::Date._iso8601(text)) if FULL_YEAR.match?(text))

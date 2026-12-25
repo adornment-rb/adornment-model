@@ -153,4 +153,25 @@ RSpec.describe Adornment::Model::TypeAdapter do
     expect { described_class[List[String], key: "names", max_items: 1] }.to raise_error(Model::DefinitionError, /: key: belongs to Field/)
     expect(described_class[Model::Field.new(Integer, default: 1, key: "n")].validate("2")).to eq(2) # a built Field may have both
   end
+
+  it "reads what JSON.parse returned as validate_json does, with for_json: the text of a Date and of a map's key in strict classes" do
+    day = dto("AdapterDay", mode: :strict) { Field(Date); attr_reader :the_day; Field(Map[Integer, String], default: {}); attr_reader :seats }
+    input = [{ "the_day" => "2026-10-25", "seats" => { "7" => "Ada" } }]
+    adapter = described_class[List[day]]
+    expect(adapter.validate(input).errors.map(&:code)).to eq(%i[date_type int_type])
+    expect(adapter.for_json.validate(input).first).to have_attributes(the_day: Date.new(2026, 10, 25), seats: { 7 => "Ada" })
+    expect(adapter.for_json.with_casing(:camel).validate([{ "theDay" => "2026-10-25" }]).first.the_day).to eq(Date.new(2026, 10, 25))
+    expect(described_class[Date, mode: :strict].for_json.validate("2026-10-25")).to eq(Date.new(2026, 10, 25))
+    expect(described_class[Integer, mode: :strict].for_json.validate("1")).to be_a(Model::Failure)
+    [described_class[Date], adapter.for_json].each { |same| expect(same.for_json).to equal(same) } # no difference to make
+  end
+
+  it "reads a strict class inside an AnyOf from JSON with for_json too" do
+    day = dto("AdapterAnyDay", mode: :strict) { Field(Date); attr_reader :on; Field(Float, default: 0.0); attr_reader :price }
+    adapter = described_class[Model::AnyOf[Integer, day]]
+    input = { "on" => "2026-10-25", "price" => 2 }
+    expect(adapter.validate(input).errors.map(&:code)).to eq([:union_type])
+    expect(adapter.for_json.validate(input)).to have_attributes(on: Date.new(2026, 10, 25), price: 2.0)
+    expect(described_class[Model::AnyOf[Integer, Date]].validate("2026-10-25")).to eq(Date.new(2026, 10, 25))
+  end
 end

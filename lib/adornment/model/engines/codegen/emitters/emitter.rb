@@ -13,6 +13,13 @@ module Adornment
         #
         # The code of a value is one `if` with a branch per check. A valid value takes none of them, or one
         # of the branches after them (a String copied and frozen), or the `else` (a list's or a map's loop).
+        #
+        # **Where a constant is read.** YJIT (Ruby 3.4 and 4.0) also compiles code that never ran: a class first
+        # used when its caller is compiled already, a branch no input took so far. There, a constant right after
+        # a value or a local variable (`x.instance_of?(::String)`, `seen += 1` and then `::String === x`) kept
+        # the method slow for good, about three times on a small class. So a type is read into a local variable
+        # by the first test of it (`(text = ::String) === x && x.instance_of?(text)`), and a count is written
+        # after the checks, not before them. spec/late_use_spec.rb tells when it happens again.
         # @api private
         class Emitter
           # How many errors are recorded so far.
@@ -152,12 +159,11 @@ module Adornment
           # Whether a mutable value is stored as a frozen copy. (A dump stores nothing.)
           def copied?(node, at) = Conditions.freeze?(node[:kind]) && !at.dump?
 
-          # What converts a value that is not of the type already, or nil. A map's keys are converted from
-          # JSON in both modes: JSON has only String keys.
+          # What converts a value that is not of the type already, or nil.
           def coercer(node, at)
-            return Coerce.for(node, config[:mode], at.trusted?, casing: part.input_casing) unless at.key?
+            return Coerce.for_key(node, config[:mode], at.trusted?) if at.key?
 
-            at.trusted? ? Coerce::JSON_KEYS.fetch(node[:kind]) : Coerce::TABLES.fetch(config[:mode])[node[:kind]]
+            Coerce.for(node, config[:mode], at.trusted?, casing: part.input_casing)
           end
 
           # The `ctx` of `depth_exceeded`.

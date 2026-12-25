@@ -46,10 +46,10 @@ module Adornment
             key = map.key("MODEL_MAP.at(#{given})")
             item = map.item("MODEL_MAP.at(#{given})")
 
+            line "#{before} = #{ERROR_COUNT}" # first: no constant may follow it ({Emitter})
             line "#{key.var} = #{given} = #{keys}[#{index}]"
             line "#{key.var} = MODEL_CASING.read_key(#{key.var}) # into snake_case" if part.input_casing && !map.dump?
             line "#{item.var} = #{given_value}"
-            line "#{before} = #{ERROR_COUNT}"
             value(node[:key], key)
             custom_validators(node[:key], key, before)
             # Two keys may be one once converted. Only a key without an error of its own is asked.

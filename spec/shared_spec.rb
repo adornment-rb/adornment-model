@@ -124,4 +124,16 @@ RSpec.describe "Model shared methods" do
     expect(Model::Messages.message(:greater_than, { gt: 0 })).to eq("Input should be greater than 0").and be_frozen
     expect(Model::Messages.message(:missing)).to eq("Field required").and be_frozen
   end
+
+  # A stack that overflows inside `hash` or `==` may end the process (README, "max_depth:"), so the default must fit.
+  it "hashes, compares and inspects a nested instance within a Fiber's stack: 64 lists of maps deep, `hash` 210 fields" do
+    in_maps = dto("SharedInMaps") { Field(Optional[List[Map[String, SharedInMaps]]], default: nil); attr_reader :inner }
+    nested = 64.times.reduce({}) { |inner, _| { "inner" => [{ "k" => inner }] } }
+    one, same = Array.new(2) { in_maps.validate(nested) }
+    expect(Fiber.new { [one.hash == same.hash, one == same, one.eql?(same), one.inspect.size] }.resume).to eq([true, true, true, one.inspect.size])
+
+    in_fields = dto("SharedInFields", max_depth: 256) { Field(Optional[SharedInFields], default: nil); attr_reader :inner }
+    deep = in_fields.validate(210.times.reduce({}) { |inner, _| { "inner" => inner } })
+    expect(Fiber.new { deep.hash }.resume).to eq(deep.hash)
+  end
 end

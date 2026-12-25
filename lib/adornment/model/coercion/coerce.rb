@@ -46,6 +46,9 @@ module Adornment
     module Coerce
       # Integer text.
       INTEGER_TEXT = /\A[+-]?[0-9]+\z/
+      # The longest Integer text that is read, in bytes: the time to read one grows faster than its length (ten
+      # million digits take eight seconds). The modulus of a 16384-bit key has under 5 000 digits.
+      INTEGER_TEXT_SIZE = 10_000
       # Float text (digits on either side of the point, optional exponent).
       FLOAT_TEXT = /\A[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\z/
       # Boolean text, in ASCII letters of either case.
@@ -64,14 +67,17 @@ module Adornment
       BOOLEAN_TEXT_SIZE = BOOLEAN_TEXT.each_key.map(&:bytesize).max
 
       # A String subclass as a plain String (C-level copy): coercers never call a subclass's methods.
-      def self.plain(string) = string.instance_of?(::String) ? string : ::String.new(string)
+      def self.plain(string)
+        text = ::String # first, for YJIT ({Engines::Codegen::Emitter})
+        string.instance_of?(text) ? string : text.new(string)
+      end
 
       # Integer from integer text or an integral finite Float.
       module LaxInteger
         def self.coerce(value)
           if ::String === value
             value = Coerce.plain(value)
-            Text.valid?(value) && INTEGER_TEXT.match?(value) ? value.to_i : INVALID
+            value.bytesize <= INTEGER_TEXT_SIZE && Text.valid?(value) && INTEGER_TEXT.match?(value) ? value.to_i : INVALID
           elsif ::Float === value
             value.finite? && value == value.floor ? value.to_i : INVALID
           else
@@ -135,6 +141,11 @@ module Adornment
         end
       end
 
+      # Float from an Integer: JSON has one kind of number, and `1` is how most writers write 1.0.
+      module JsonFloat
+        def self.coerce(value) = ::Integer === value ? value.to_f : INVALID
+      end
+
       # An Integer map key from JSON: JSON.parse gives every object key as a String (or, with
       # `keys: :symbol`, a Symbol), so a map's keys are converted in both modes.
       module JsonIntegerKey
@@ -146,8 +157,10 @@ module Adornment
               symbol: LaxSymbol }.freeze
       # `mode: :strict`: exact types only.
       STRICT = {}.freeze
-      # Mode => table.
-      TABLES = { lax: LAX, strict: STRICT }.freeze
+      # `mode: :strict` on the JSON path: what JSON has no other way to write (a Time and a Date too, see {.for}).
+      STRICT_JSON = { float: JsonFloat, symbol: LaxSymbol }.freeze
+      # Mode => table. A class's `mode:` is one of the first two.
+      TABLES = { lax: LAX, strict: STRICT, strict_json: STRICT_JSON }.freeze
       # Map key kind => its coercer on the JSON path, in both modes (JSON object keys are Strings, or
       # Symbols with `keys: :symbol`).
       JSON_KEYS = { string: LaxString, integer: JsonIntegerKey, symbol: LaxSymbol }.freeze
@@ -155,22 +168,31 @@ module Adornment
       # The coercer of a value of type `node` (an IR or {Field#node} type node), or nil for none.
       # A Time or Date field reads text in its formats ({Temporal::Parser}) in lax mode, and in
       # strict mode only on the JSON path, where text is all JSON has for
-      # them; every other kind takes its mode's table.
+      # them; an `AnyOf` reads what JSON writes for its types ({AnyOf::Reader}) in the same places; every
+      # other kind takes its mode's table.
       # @param node [Hash]
-      # @param mode [Symbol] `:lax` or `:strict`
+      # @param mode [Symbol] a key of {TABLES}
       # @param json [Boolean] whether the value comes from JSON.parse
       # @param casing [Symbol, nil] the casing an `AnyOf`'s model members read ({Casing})
       # @return [#coerce, nil]
       def self.for(node, mode, json, casing: nil)
         kind = node[:kind]
-        if kind == :any_of
-          reader = AnyOf::Reader.of(node)
-          return casing.nil? || casing == :declared ? reader : reader.in_casing(casing)
-        end
+        mode = :strict_json if json && mode == :strict
+        return AnyOf::Reader.of(node, written: mode != :strict, json: json, casing: casing || :declared) if kind == :any_of
         return TABLES.fetch(mode)[kind] unless Temporal::KINDS.include?(kind)
 
-        Temporal::Parser.new(kind, node[:format] || Temporal::DEFAULT) if mode == :lax || json
+        Temporal::Parser.new(kind, node[:format] || Temporal::DEFAULT) unless mode == :strict
       end
+
+      # The same for a map's key: JSON has only String keys, so they are converted in both modes there.
+      # @return [#coerce, nil]
+      def self.for_key(node, mode, json) = (json || mode == :strict_json ? JSON_KEYS : TABLES.fetch(mode))[node[:kind]]
+
+      # Whether what a coercer refuses can be text it could not read, which is an error of its own
+      # ({Messages.type_code}).
+      # @param coercer [#coerce, nil]
+      # @return [Boolean]
+      def self.reads_text?(coercer) = !coercer.nil? && !JsonFloat.equal?(coercer)
     end
   end
 end
